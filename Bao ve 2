@@ -1,1 +1,1 @@
-loadstring(game:HttpGet("https://thubscript.vercel.app/uikey"))()
+loadstring(game:HttpGet("https://thubscript.vercel.app/loader"))()
