@@ -271,11 +271,10 @@ end
 local CONFIG_FOLDER = "T_HUB_Configs"
 Library.ConfigFolder = CONFIG_FOLDER
 
-function Library:SaveConfig(name)
-    local safeName = SanitizeConfigName(name)
+local function BuildTHUBConfigSnapshot()
     local data = {
         Version = 1,
-        Theme = "T HUB Blue",
+        Theme = tostring(getgenv().THUBTheme or "T HUB Blue"),
         UIScale = tonumber(getgenv().THUBUIScale) or 1,
         ReducedMotion = getgenv().THUBReducedMotion == true,
         BackgroundBlur = getgenv().THUBBackgroundBlur == true,
@@ -289,6 +288,41 @@ function Library:SaveConfig(name)
             if ok then data.Controls[control.ConfigKey] = CopyConfigValue(value) end
         end
     end
+    return data
+end
+
+local function ApplyTHUBConfigSnapshot(library, data)
+    if type(data) ~= "table" then return false, "Config data is invalid." end
+    if type(data.Theme) == "string" then
+        local themeOk = library:SetTheme(data.Theme)
+        if not themeOk then library:SetTheme("T HUB Blue") end
+    else
+        library:SetTheme("T HUB Blue")
+    end
+    if type(data.ReducedMotion) == "boolean" then library:SetReducedMotion(data.ReducedMotion) end
+    if type(data.BackgroundBlur) == "boolean" then library:SetBackgroundBlur(data.BackgroundBlur) end
+    if type(data.DragLocked) == "boolean" then library:SetDragLock(data.DragLocked) end
+    if type(data.NotificationsEnabled) == "boolean" then library:SetNotificationsEnabled(data.NotificationsEnabled) end
+    if type(data.UIScale) == "number" and type(getgenv().THUBSetUIScale) == "function" then
+        pcall(getgenv().THUBSetUIScale, data.UIScale * 100)
+    end
+
+    local loaded = 0
+    if type(data.Controls) == "table" then
+        for _, control in ipairs(getgenv().THUBConfigControls or {}) do
+            local value = control.ConfigKey and data.Controls[control.ConfigKey]
+            if value ~= nil and type(control.ConfigSet) == "function" then
+                local okSet = pcall(control.ConfigSet, CopyConfigValue(value))
+                if okSet then loaded = loaded + 1 end
+            end
+        end
+    end
+    return true, "Loaded " .. tostring(loaded) .. " control(s)."
+end
+
+function Library:SaveConfig(name)
+    local safeName = SanitizeConfigName(name)
+    local data = BuildTHUBConfigSnapshot()
     local okEncode, encoded = pcall(function() return HttpService:JSONEncode(data) end)
     if not okEncode then return false, tostring(encoded) end
     getgenv().THUBSavedConfigs[safeName] = encoded
@@ -304,7 +338,7 @@ function Library:SaveConfig(name)
     return true, "Saved in memory (file API is unavailable)."
 end
 
-function Library:LoadConfig(name)
+local function ReadTHUBConfig(name)
     local safeName = SanitizeConfigName(name)
     local path = CONFIG_FOLDER .. "/" .. safeName .. ".json"
     local encoded
@@ -315,29 +349,73 @@ function Library:LoadConfig(name)
             if okRead and type(contents) == "string" then encoded = contents end
         end
     end
-    encoded = encoded or getgenv().THUBSavedConfigs[safeName]
+    encoded = encoded or (getgenv().THUBSavedConfigs and getgenv().THUBSavedConfigs[safeName])
+    return safeName, encoded, path
+end
+
+function Library:ExportConfigCode(name)
+    local encoded
+    if name ~= nil and tostring(name) ~= "" then
+        local _, saved = ReadTHUBConfig(name)
+        if type(saved) ~= "string" then return nil, "Config not found." end
+        encoded = saved
+    else
+        local okEncode, result = pcall(function() return HttpService:JSONEncode(BuildTHUBConfigSnapshot()) end)
+        if not okEncode then return nil, tostring(result) end
+        encoded = result
+    end
+    return "THUBCFG:" .. encoded
+end
+
+local function CopyTHUBText(text)
+    local env = getgenv()
+    for _, name in ipairs({ "setclipboard", "toclipboard", "set_clipboard" }) do
+        local clipboard = env[name]
+        if type(clipboard) ~= "function" then
+            local okGlobal, globalClipboard = pcall(function() return _G[name] end)
+            if okGlobal then clipboard = globalClipboard end
+        end
+        if type(clipboard) == "function" then
+            local okCopy = pcall(clipboard, text)
+            if okCopy then return true, name end
+        end
+    end
+    return false, "Clipboard API is not available in this executor."
+end
+
+function Library:CopyConfigCode(name)
+    local code, err = self:ExportConfigCode(name)
+    if not code then return false, err end
+    local copied, result = CopyTHUBText(code)
+    if copied then return true, "Config code copied to clipboard.", code end
+    return false, result, code
+end
+
+function Library:ImportConfigCode(code, targetName)
+    if type(code) ~= "string" then return false, "Paste a config code string." end
+    local clean = code:match("^%s*(.-)%s*$") or ""
+    if clean:sub(1, 8):upper() == "THUBCFG:" then clean = clean:sub(9) end
+    if clean == "" then return false, "Config code is empty." end
+    if #clean > 1000000 then return false, "Config code is too large." end
+
+    local okDecode, data = pcall(function() return HttpService:JSONDecode(clean) end)
+    if not okDecode or type(data) ~= "table" then return false, "Config code is invalid or corrupt." end
+    if type(data.Controls) ~= "table" then return false, "Config code has no control data." end
+    local loaded, message = ApplyTHUBConfigSnapshot(self, data)
+    if loaded and targetName ~= nil and tostring(targetName) ~= "" then
+        local saved, saveMessage = self:SaveConfig(targetName)
+        if not saved then return true, message .. " Import applied, but saving failed: " .. tostring(saveMessage) end
+        return true, message .. " Saved as " .. SanitizeConfigName(targetName) .. "."
+    end
+    return loaded, message
+end
+
+function Library:LoadConfig(name)
+    local safeName, encoded = ReadTHUBConfig(name)
     if type(encoded) ~= "string" then return false, "Config not found." end
     local okDecode, data = pcall(function() return HttpService:JSONDecode(encoded) end)
     if not okDecode or type(data) ~= "table" then return false, "Config is invalid or corrupt." end
-    self:SetTheme("T HUB Blue")
-    if type(data.ReducedMotion) == "boolean" then self:SetReducedMotion(data.ReducedMotion) end
-    if type(data.BackgroundBlur) == "boolean" then self:SetBackgroundBlur(data.BackgroundBlur) end
-    if type(data.DragLocked) == "boolean" then self:SetDragLock(data.DragLocked) end
-    if type(data.NotificationsEnabled) == "boolean" then self:SetNotificationsEnabled(data.NotificationsEnabled) end
-    if type(data.UIScale) == "number" and type(getgenv().THUBSetUIScale) == "function" then
-        pcall(getgenv().THUBSetUIScale, data.UIScale * 100)
-    end
-    local loaded = 0
-    if type(data.Controls) == "table" then
-        for _, control in ipairs(getgenv().THUBConfigControls or {}) do
-            local value = control.ConfigKey and data.Controls[control.ConfigKey]
-            if value ~= nil and type(control.ConfigSet) == "function" then
-                local okSet = pcall(control.ConfigSet, CopyConfigValue(value))
-                if okSet then loaded = loaded + 1 end
-            end
-        end
-    end
-    return true, "Loaded " .. tostring(loaded) .. " control(s)."
+    return ApplyTHUBConfigSnapshot(self, data)
 end
 
 function Library:ListConfigs()
@@ -359,8 +437,7 @@ function Library:ListConfigs()
 end
 
 function Library:DeleteConfig(name)
-    local safeName = SanitizeConfigName(name)
-    local path = CONFIG_FOLDER .. "/" .. safeName .. ".json"
+    local safeName, _, path = ReadTHUBConfig(name)
     getgenv().THUBSavedConfigs[safeName] = nil
     if type(delfile) == "function" then
         local exists = true
@@ -374,6 +451,53 @@ function Library:DeleteConfig(name)
         end
     end
     return true, "Deleted config " .. safeName .. "."
+end
+
+function Library:RenameConfig(oldName, newName)
+    local oldSafe, encoded, oldPath = ReadTHUBConfig(oldName)
+    local newSafe = SanitizeConfigName(newName)
+    if oldSafe == newSafe then return false, "Config names are already the same." end
+    if type(encoded) ~= "string" then return false, "Source config not found." end
+
+    local newPath = CONFIG_FOLDER .. "/" .. newSafe .. ".json"
+    local _, existingTarget = ReadTHUBConfig(newSafe)
+    if type(existingTarget) == "string" then
+        return false, "A config with that name already exists."
+    end
+
+    local movedOnDisk = false
+    if type(writefile) == "function" then
+        if type(makefolder) == "function" then
+            pcall(function()
+                if type(isfolder) ~= "function" or not isfolder(CONFIG_FOLDER) then makefolder(CONFIG_FOLDER) end
+            end)
+        end
+        local okWrite = pcall(writefile, newPath, encoded)
+        movedOnDisk = okWrite
+    end
+
+    getgenv().THUBSavedConfigs[newSafe] = encoded
+    getgenv().THUBSavedConfigs[oldSafe] = nil
+    local oldFileRemoved = false
+    if movedOnDisk and type(delfile) == "function" then
+        local oldExists = true
+        if type(isfile) == "function" then
+            local okFile, exists = pcall(isfile, oldPath)
+            oldExists = okFile and exists == true
+        end
+        if oldExists then
+            oldFileRemoved = pcall(delfile, oldPath)
+        else
+            oldFileRemoved = true
+        end
+    end
+
+    if movedOnDisk and oldFileRemoved then
+        return true, "Renamed " .. oldSafe .. " to " .. newSafe .. "."
+    elseif movedOnDisk then
+        return true, "Copied to " .. newSafe .. "; old file may still remain."
+    end
+    return true, "Renamed in memory to " .. newSafe .. " (file API unavailable or write failed)."
 end
 
 function Library:ResetConfig()
@@ -2828,9 +2952,29 @@ addTMark(Ruafimg)
              Button_1.BackgroundTransparency = 1
              Button_1.Size = UDim2.new(1, 0,1, 0)
              Button_1.Font = Enum.Font.GothamBold
-             Button_1.Text = "Click"
+             local buttonActionText = tostring(Setting.ActionText or Setting.ButtonText or "Click")
+             local buttonLoadingText = tostring(Setting.LoadingText or "Loading...")
+             local buttonDisabled = Setting.Disabled == true
+             local buttonLoading = Setting.Loading == true
+             Button_1.Text = buttonActionText
              Button_1.TextColor3 = Color3.fromRGB(240, 240, 240)
              Button_1.TextSize = 13
+
+             local function UpdateButtonState()
+                 local unavailable = buttonDisabled or buttonLoading
+                 Button_1.Active = not unavailable
+                 Button_1.AutoButtonColor = false
+                 Button_1.Text = buttonLoading and buttonLoadingText or buttonActionText
+                 Button_1.TextTransparency = buttonDisabled and 0.25 or 0
+                 ClickArea_1.BackgroundTransparency = buttonDisabled and 0.4 or 0
+             end
+             local function FireButton(...)
+                 if buttonDisabled or buttonLoading then return false, "Button is disabled or loading." end
+                 local ok, result = pcall(Callback, ...)
+                 if not ok then warn("[T HUB] Button callback failed:", result) end
+                 return ok, result
+             end
+             UpdateButtonState()
 
              -- UIScale mặc định
              UIScale_1.Scale = 1
@@ -2840,6 +2984,7 @@ addTMark(Ruafimg)
              local scaleNormal = TweenService:Create(UIScale_1, TweenInfo.new(0.12, Enum.EasingStyle.Sine), { Scale = 1 })
              
              Button_1.MouseEnter:Connect(function()
+                if buttonDisabled or buttonLoading then return end
              	scaleHover:Play()
              end)
              
@@ -2848,6 +2993,7 @@ addTMark(Ruafimg)
              end)
              
                 Button_1.MouseButton1Down:Connect(function()
+                    if buttonDisabled or buttonLoading then return end
                     
                     -- Lấy kích thước thực tế của ClickArea
                     local w = ClickArea_1.AbsoluteSize.X
@@ -2884,12 +3030,43 @@ addTMark(Ruafimg)
                         ripple:Destroy()
                     end)
                     
-                    Callback()
+                    FireButton()
                 end)
                 BindTooltip(Button, Setting.Tooltip or Setting.Description or Setting.Desc)
                 local f = {}
                 function f:SetTitle(vl)
-                    TextColor_1.Text = vl
+                    TextColor_1.Text = tostring(vl or "")
+                    Title = tostring(vl or "")
+                end
+                function f:SetActionText(text)
+                    buttonActionText = tostring(text or "Click")
+                    UpdateButtonState()
+                    return self
+                end
+                function f:SetCallback(callback)
+                    if type(callback) ~= "function" then return false end
+                    Callback = callback
+                    return self
+                end
+                function f:SetDisabled(state)
+                    buttonDisabled = state == true
+                    UpdateButtonState()
+                    return self
+                end
+                function f:IsDisabled()
+                    return buttonDisabled
+                end
+                function f:SetLoading(state, text)
+                    buttonLoading = state == true
+                    if text ~= nil then buttonLoadingText = tostring(text) end
+                    UpdateButtonState()
+                    return self
+                end
+                function f:IsLoading()
+                    return buttonLoading
+                end
+                function f:Fire(...)
+                    return FireButton(...)
                 end
                 local controlData = {
                     Name = Title,
@@ -2904,6 +3081,227 @@ addTMark(Ruafimg)
                 return f
             end
         
+            function sectionFunction:AddTerminal(Setting)
+                local settings = type(Setting) == "table" and Setting or { Title = Setting }
+                local title = tostring(settings.Title or settings.Text or "Live Activity Log")
+                local maxLines = math.clamp(math.floor(tonumber(settings.MaxLines) or 80), 10, 300)
+                local viewportHeight = math.clamp(math.floor(tonumber(settings.Height) or 130), 80, 360)
+                local autoScroll = settings.AutoScroll ~= false
+                local serial = 0
+                local entries = {}
+
+                local TerminalFrame = Instance.new("Frame")
+                TerminalFrame.Name = "T_HUB_Terminal"
+                TerminalFrame.Parent = Section
+                TerminalFrame.Size = UDim2.new(1, -10, 0, viewportHeight + 38)
+                TerminalFrame.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+                TerminalFrame.BackgroundTransparency = 0.08
+                TerminalFrame.BorderSizePixel = 0
+                TerminalFrame.ClipsDescendants = true
+
+                local TerminalCorner = Instance.new("UICorner")
+                TerminalCorner.CornerRadius = UDim.new(0, 7)
+                TerminalCorner.Parent = TerminalFrame
+                local TerminalStroke = Instance.new("UIStroke")
+                TerminalStroke.Color = getgenv().UIColor["Border Color"]
+                TerminalStroke.Transparency = 0.55
+                TerminalStroke.Thickness = 1
+                TerminalStroke.Parent = TerminalFrame
+
+                local Header = Instance.new("Frame")
+                Header.Name = "TerminalHeader"
+                Header.Parent = TerminalFrame
+                Header.BackgroundTransparency = 1
+                Header.Position = UDim2.fromOffset(6, 3)
+                Header.Size = UDim2.new(1, -12, 0, 24)
+
+                local TitleLabel = Instance.new("TextLabel")
+                TitleLabel.Name = "TerminalTitle"
+                TitleLabel.Parent = Header
+                TitleLabel.BackgroundTransparency = 1
+                TitleLabel.Position = UDim2.fromOffset(2, 0)
+                TitleLabel.Size = UDim2.new(1, -158, 1, 0)
+                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Text = title
+                TitleLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
+                TitleLabel.TextSize = 12
+                TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+                TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+                local function MakeTerminalButton(name, text, width, rightOffset)
+                    local button = Instance.new("TextButton")
+                    button.Name = name
+                    button.Parent = Header
+                    button.AnchorPoint = Vector2.new(1, 0.5)
+                    button.Position = UDim2.new(1, -rightOffset, 0.5, 0)
+                    button.Size = UDim2.new(0, width, 0, 19)
+                    button.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+                    button.BorderSizePixel = 0
+                    button.AutoButtonColor = false
+                    button.Font = Enum.Font.GothamBold
+                    button.Text = text
+                    button.TextColor3 = getgenv().UIColor["Text Color"]
+                    button.TextSize = 9
+                    local corner = Instance.new("UICorner")
+                    corner.CornerRadius = UDim.new(0, 4)
+                    corner.Parent = button
+                    return button
+                end
+
+                local ClearButton = MakeTerminalButton("ClearLogs", "CLEAR", 40, 0)
+                local CopyButton = MakeTerminalButton("CopyLogs", "COPY", 40, 44)
+                local AutoButton = MakeTerminalButton("AutoScroll", autoScroll and "AUTO ON" or "AUTO OFF", 56, 88)
+                AutoButton.TextColor3 = autoScroll and getgenv().UIColor["Title Text Color"] or getgenv().UIColor["Text Color"]
+
+                local LogViewport = Instance.new("ScrollingFrame")
+                LogViewport.Name = "LogViewport"
+                LogViewport.Parent = TerminalFrame
+                LogViewport.Position = UDim2.new(0, 6, 0, 30)
+                LogViewport.Size = UDim2.new(1, -12, 0, viewportHeight)
+                LogViewport.BackgroundColor3 = getgenv().UIColor["Background Main Color"]
+                LogViewport.BackgroundTransparency = 0.08
+                LogViewport.BorderSizePixel = 0
+                LogViewport.CanvasSize = UDim2.new(0, 0, 0, 0)
+                LogViewport.ScrollBarThickness = 4
+                LogViewport.ScrollBarImageColor3 = getgenv().UIColor["Border Color"]
+                LogViewport.ScrollingDirection = Enum.ScrollingDirection.Y
+                LogViewport.ClipsDescendants = true
+                local ViewportCorner = Instance.new("UICorner")
+                ViewportCorner.CornerRadius = UDim.new(0, 5)
+                ViewportCorner.Parent = LogViewport
+                local ViewportPadding = Instance.new("UIPadding")
+                ViewportPadding.PaddingTop = UDim.new(0, 5)
+                ViewportPadding.PaddingBottom = UDim.new(0, 5)
+                ViewportPadding.PaddingLeft = UDim.new(0, 5)
+                ViewportPadding.PaddingRight = UDim.new(0, 5)
+                ViewportPadding.Parent = LogViewport
+                local LogLayout = Instance.new("UIListLayout")
+                LogLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                LogLayout.Padding = UDim.new(0, 3)
+                LogLayout.Parent = LogViewport
+
+                local terminal = {
+                    Type = "Terminal",
+                    Element = TerminalFrame,
+                    Viewport = LogViewport,
+                    MaxLines = maxLines,
+                }
+                local levels = {
+                    INFO = getgenv().UIColor["GUI Text Color"],
+                    SUCCESS = Color3.fromRGB(112, 210, 155),
+                    OK = Color3.fromRGB(112, 210, 155),
+                    WARN = Color3.fromRGB(245, 190, 78),
+                    WARNING = Color3.fromRGB(245, 190, 78),
+                    ERROR = Color3.fromRGB(238, 100, 100),
+                    FAIL = Color3.fromRGB(238, 100, 100),
+                }
+
+                local function UpdateCanvas(scrollToBottom)
+                    task.defer(function()
+                        if not LogViewport.Parent then return end
+                        local contentHeight = LogLayout.AbsoluteContentSize.Y + 10
+                        LogViewport.CanvasSize = UDim2.new(0, 0, 0, contentHeight)
+                        if scrollToBottom and autoScroll then
+                            LogViewport.CanvasPosition = Vector2.new(0, math.max(0, contentHeight - LogViewport.AbsoluteSize.Y))
+                        end
+                    end)
+                end
+
+                function terminal:Log(levelOrMessage, optionalMessage)
+                    if not TerminalFrame.Parent then return self end
+                    local level, message
+                    if optionalMessage == nil then
+                        level, message = "INFO", tostring(levelOrMessage or "")
+                    else
+                        level, message = tostring(levelOrMessage or "INFO"):upper(), tostring(optionalMessage or "")
+                    end
+                    serial = serial + 1
+                    local timestamp = os.date("%H:%M:%S")
+                    local plain = string.format("[%s] [%s] %s", timestamp, level, message)
+                    local line = Instance.new("TextLabel")
+                    line.Name = "LogLine_" .. tostring(serial)
+                    line.Parent = LogViewport
+                    line.LayoutOrder = serial
+                    line.BackgroundTransparency = 1
+                    line.Size = UDim2.new(1, -4, 0, 0)
+                    line.AutomaticSize = Enum.AutomaticSize.Y
+                    line.Font = Enum.Font.Code
+                    line.Text = plain
+                    line.TextColor3 = levels[level] or getgenv().UIColor["GUI Text Color"]
+                    line.TextSize = 11
+                    line.TextWrapped = true
+                    line.TextXAlignment = Enum.TextXAlignment.Left
+                    line.TextYAlignment = Enum.TextYAlignment.Top
+                    line.RichText = false
+                    table.insert(entries, { Instance = line, Plain = plain })
+                    while #entries > maxLines do
+                        local oldest = table.remove(entries, 1)
+                        if oldest and oldest.Instance then oldest.Instance:Destroy() end
+                    end
+                    UpdateCanvas(true)
+                    return self
+                end
+                function terminal:Info(message) return self:Log("INFO", message) end
+                function terminal:Success(message) return self:Log("SUCCESS", message) end
+                function terminal:Warn(message) return self:Log("WARN", message) end
+                function terminal:Error(message) return self:Log("ERROR", message) end
+                function terminal:GetText()
+                    local lines = {}
+                    for _, entry in ipairs(entries) do table.insert(lines, entry.Plain) end
+                    return table.concat(lines, "\n")
+                end
+                function terminal:Clear()
+                    for _, entry in ipairs(entries) do
+                        if entry.Instance then entry.Instance:Destroy() end
+                    end
+                    table.clear(entries)
+                    UpdateCanvas(false)
+                    return self
+                end
+                function terminal:SetAutoScroll(enabled)
+                    autoScroll = enabled == true
+                    AutoButton.Text = autoScroll and "AUTO ON" or "AUTO OFF"
+                    AutoButton.TextColor3 = autoScroll and getgenv().UIColor["Title Text Color"] or getgenv().UIColor["Text Color"]
+                    return self
+                end
+                function terminal:GetAutoScroll()
+                    return autoScroll
+                end
+                function terminal:SetVisible(enabled)
+                    TerminalFrame.Visible = enabled == true
+                    return self
+                end
+                function terminal:Destroy()
+                    if TerminalFrame.Parent then TerminalFrame:Destroy() end
+                end
+
+                ClearButton.MouseButton1Click:Connect(function() terminal:Clear() end)
+                CopyButton.MouseButton1Click:Connect(function()
+                    local copied = CopyTHUBText(terminal:GetText())
+                    CopyButton.Text = copied and "COPIED" or "NO CLIP"
+                    task.delay(1.2, function()
+                        if CopyButton.Parent then CopyButton.Text = "COPY" end
+                    end)
+                end)
+                AutoButton.MouseButton1Click:Connect(function()
+                    terminal:SetAutoScroll(not autoScroll)
+                end)
+
+                local controlData = {
+                    Name = title,
+                    Section = Section,
+                    Element = TerminalFrame,
+                    SectionName = Section_Name,
+                    TabName = Page_Name,
+                    TabButton = PageName,
+                }
+                table.insert(getgenv().AllControls, controlData)
+                if settings.InitialMessage ~= nil then terminal:Info(settings.InitialMessage) end
+                BindTooltip(TerminalFrame, settings.Tooltip or settings.Description or settings.Desc)
+                return terminal
+            end
+            sectionFunction.AddLogBox = sectionFunction.AddTerminal
+
 			function sectionFunction:AddLabel(text)
 				local Title = text
                 local LabelFrame = Instance.new("Frame")
