@@ -803,6 +803,8 @@ function Library:Notify(Setting, bypass)
 end
 
 function Library:CreateWindow(Setting)
+    local PlayersService = game:GetService("Players")
+    local LocalPlayer = PlayersService.LocalPlayer
     local TitleNameMain = Setting.Title or "T HUB"
     getgenv().MainDesc = Setting.Desc or Setting.Subtitle or ""
     
@@ -1037,11 +1039,12 @@ addTMark(Ruafimg)
 	TextLabelMain.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	TextLabelMain.BackgroundTransparency = 1.000
 	TextLabelMain.Position = UDim2.new(0, 38, 0, 0)
-	TextLabelMain.Size = UDim2.new(1, -110, 1, 0)
+	TextLabelMain.Size = UDim2.new(1, -125, 1, 0)
 	TextLabelMain.Font = Enum.Font.GothamBold
 	TextLabelMain.RichText = true
 	TextLabelMain.TextSize = 16.000
-	TextLabelMain.TextWrapped = true
+	TextLabelMain.TextWrapped = false
+    TextLabelMain.TextTruncate = Enum.TextTruncate.AtEnd
 	TextLabelMain.TextXAlignment = Enum.TextXAlignment.Left
 	TextLabelMain.TextColor3 = getgenv().UIColor["GUI Text Color"]
 
@@ -1074,11 +1077,15 @@ addTMark(Ruafimg)
     end
 
     local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 22, -31)
+    local ZoomUIButton = CreateHeaderButton("ZoomUIButton", "□", 22, -57)
     local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 22, -5)
+    local CloseProfileDetailsPanel
 
     BindTooltip(CloseUIButton, "Ẩn giao diện T HUB. Dùng nút nổi để mở lại.")
+    BindTooltip(ZoomUIButton, "Phóng to giao diện; bấm lần nữa để khôi phục.")
     BindTooltip(DeleteUIButton, "Xóa UI T HUB sau khi xác nhận.")
     CloseUIButton.MouseButton1Click:Connect(function()
+        if CloseProfileDetailsPanel then CloseProfileDetailsPanel() end
         Library.ToggleUI()
     end)
 
@@ -1168,6 +1175,7 @@ addTMark(Ruafimg)
     end)
     DeleteUIButton.MouseButton1Click:Connect(function()
         HideTooltip()
+        if CloseProfileDetailsPanel then CloseProfileDetailsPanel() end
         DeleteConfirmOverlay.Visible = true
     end)
 
@@ -1204,7 +1212,7 @@ addTMark(Ruafimg)
 	ControlList.BorderColor3 = Color3.fromRGB(27, 42, 53)
 	ControlList.BorderSizePixel = 0
 	ControlList.Position = UDim2.new(0, 0, 0, 30)
-	ControlList.Size = UDim2.new(1, -5, 1, -30)
+	ControlList.Size = UDim2.new(1, -5, 1, -90)
 	ControlList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
 	ControlList.CanvasSize = UDim2.new(0, 0, 0, 0)
 	ControlList.ScrollBarThickness = 7
@@ -1279,6 +1287,360 @@ addTMark(Ruafimg)
     SearchBox.TextColor3 = Color3.fromRGB(235, 235, 230)
     SearchBox.TextSize = 14
     SearchBox.TextXAlignment = Enum.TextXAlignment.Left
+
+    -- Sora-inspired account row: T HUB keeps its blue identity and shows the local Roblox account.
+    local ProfileCard = Instance.new("TextButton")
+    ProfileCard.Name = "T_HUB_PlayerProfile"
+    ProfileCard.Parent = PageControl
+    ProfileCard.AnchorPoint = Vector2.new(0, 1)
+    ProfileCard.Position = UDim2.new(0, 7, 1, -7)
+    ProfileCard.Size = UDim2.new(1, -14, 0, 50)
+    ProfileCard.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+    ProfileCard.BackgroundTransparency = 0.14
+    ProfileCard.BorderSizePixel = 0
+    ProfileCard.AutoButtonColor = false
+    ProfileCard.Text = ""
+    ProfileCard.ZIndex = 20
+    ProfileCard.ClipsDescendants = true
+    local ProfileCardCorner = Instance.new("UICorner")
+    ProfileCardCorner.CornerRadius = UDim.new(0, 9)
+    ProfileCardCorner.Parent = ProfileCard
+    local ProfileCardStroke = Instance.new("UIStroke")
+    ProfileCardStroke.Color = getgenv().UIColor["Border Color"]
+    ProfileCardStroke.Transparency = 0.45
+    ProfileCardStroke.Thickness = 1
+    ProfileCardStroke.Parent = ProfileCard
+    local ProfileCardGradient = Instance.new("UIGradient")
+    ProfileCardGradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 2 Color"]),
+        ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 3 Color"])
+    }
+    ProfileCardGradient.Rotation = 15
+    ProfileCardGradient.Parent = ProfileCard
+
+    local ProfileAvatar = Instance.new("ImageLabel")
+    ProfileAvatar.Name = "ProfileAvatar"
+    ProfileAvatar.Parent = ProfileCard
+    ProfileAvatar.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+    ProfileAvatar.BackgroundTransparency = 0
+    ProfileAvatar.BorderSizePixel = 0
+    ProfileAvatar.Position = UDim2.fromOffset(7, 7)
+    ProfileAvatar.Size = UDim2.fromOffset(36, 36)
+    ProfileAvatar.Image = LocalPlayer and ("rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=150&h=150") or ""
+    ProfileAvatar.ScaleType = Enum.ScaleType.Crop
+    ProfileAvatar.ZIndex = 22
+    local ProfileAvatarCorner = Instance.new("UICorner")
+    ProfileAvatarCorner.CornerRadius = UDim.new(1, 0)
+    ProfileAvatarCorner.Parent = ProfileAvatar
+    local ProfileAvatarStroke = Instance.new("UIStroke")
+    ProfileAvatarStroke.Color = getgenv().UIColor["Title Text Color"]
+    ProfileAvatarStroke.Thickness = 1
+    ProfileAvatarStroke.Transparency = 0.2
+    ProfileAvatarStroke.Parent = ProfileAvatar
+    local ProfilePresence = Instance.new("Frame")
+    ProfilePresence.Name = "ProfilePresence"
+    ProfilePresence.Parent = ProfileCard
+    ProfilePresence.AnchorPoint = Vector2.new(1, 1)
+    ProfilePresence.Position = UDim2.new(0, 42, 0, 43)
+    ProfilePresence.Size = UDim2.fromOffset(8, 8)
+    ProfilePresence.BackgroundColor3 = Color3.fromRGB(72, 210, 145)
+    ProfilePresence.BorderSizePixel = 0
+    ProfilePresence.ZIndex = 24
+    local ProfilePresenceCorner = Instance.new("UICorner")
+    ProfilePresenceCorner.CornerRadius = UDim.new(1, 0)
+    ProfilePresenceCorner.Parent = ProfilePresence
+    local ProfilePresenceStroke = Instance.new("UIStroke")
+    ProfilePresenceStroke.Color = getgenv().UIColor["Background 2 Color"]
+    ProfilePresenceStroke.Thickness = 1.5
+    ProfilePresenceStroke.Parent = ProfilePresence
+
+    local ProfileDisplayName = Instance.new("TextLabel")
+    ProfileDisplayName.Name = "ProfileDisplayName"
+    ProfileDisplayName.Parent = ProfileCard
+    ProfileDisplayName.BackgroundTransparency = 1
+    ProfileDisplayName.Position = UDim2.fromOffset(50, 8)
+    ProfileDisplayName.Size = UDim2.new(1, -78, 0, 16)
+    ProfileDisplayName.Font = Enum.Font.GothamBold
+    ProfileDisplayName.Text = LocalPlayer and tostring(LocalPlayer.DisplayName) or "T HUB Player"
+    ProfileDisplayName.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    ProfileDisplayName.TextSize = 12
+    ProfileDisplayName.TextXAlignment = Enum.TextXAlignment.Left
+    ProfileDisplayName.TextTruncate = Enum.TextTruncate.AtEnd
+    ProfileDisplayName.ZIndex = 23
+
+    local ProfileUsername = Instance.new("TextLabel")
+    ProfileUsername.Name = "ProfileUsername"
+    ProfileUsername.Parent = ProfileCard
+    ProfileUsername.BackgroundTransparency = 1
+    ProfileUsername.Position = UDim2.fromOffset(50, 26)
+    ProfileUsername.Size = UDim2.new(1, -78, 0, 14)
+    ProfileUsername.Font = Enum.Font.Gotham
+    ProfileUsername.Text = LocalPlayer and ("@" .. tostring(LocalPlayer.Name)) or "Roblox account"
+    ProfileUsername.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+    ProfileUsername.TextSize = 10
+    ProfileUsername.TextXAlignment = Enum.TextXAlignment.Left
+    ProfileUsername.TextTruncate = Enum.TextTruncate.AtEnd
+    ProfileUsername.ZIndex = 23
+
+    local ProfileChevron = Instance.new("TextLabel")
+    ProfileChevron.Name = "ProfileChevron"
+    ProfileChevron.Parent = ProfileCard
+    ProfileChevron.BackgroundTransparency = 1
+    ProfileChevron.AnchorPoint = Vector2.new(1, 0.5)
+    ProfileChevron.Position = UDim2.new(1, -7, 0.5, 0)
+    ProfileChevron.Size = UDim2.fromOffset(16, 22)
+    ProfileChevron.Font = Enum.Font.GothamBold
+    ProfileChevron.Text = "⌄"
+    ProfileChevron.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    ProfileChevron.TextSize = 14
+    ProfileChevron.ZIndex = 23
+
+    local ProfileDetailsPanel = Instance.new("Frame")
+    ProfileDetailsPanel.Name = "T_HUB_ProfileDetails"
+    ProfileDetailsPanel.Parent = MainContainer
+    ProfileDetailsPanel.AnchorPoint = Vector2.new(0, 1)
+    ProfileDetailsPanel.Position = UDim2.new(0, 8, 1, -65)
+    ProfileDetailsPanel.Size = UDim2.fromOffset(260, 222)
+    ProfileDetailsPanel.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+    ProfileDetailsPanel.BackgroundTransparency = 0.04
+    ProfileDetailsPanel.BorderSizePixel = 0
+    ProfileDetailsPanel.Visible = false
+    ProfileDetailsPanel.ClipsDescendants = true
+    ProfileDetailsPanel.Active = true
+    ProfileDetailsPanel.ZIndex = 70
+    local ProfileDetailsCorner = Instance.new("UICorner")
+    ProfileDetailsCorner.CornerRadius = UDim.new(0, 11)
+    ProfileDetailsCorner.Parent = ProfileDetailsPanel
+    local ProfileDetailsStroke = Instance.new("UIStroke")
+    ProfileDetailsStroke.Color = getgenv().UIColor["Border Color"]
+    ProfileDetailsStroke.Thickness = 1
+    ProfileDetailsStroke.Transparency = 0.1
+    ProfileDetailsStroke.Parent = ProfileDetailsPanel
+    local ProfileDetailsGradient = Instance.new("UIGradient")
+    ProfileDetailsGradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 1 Color"]),
+        ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 2 Color"])
+    }
+    ProfileDetailsGradient.Rotation = 90
+    ProfileDetailsGradient.Parent = ProfileDetailsPanel
+
+    local ProfileDetailsTitle = Instance.new("TextLabel")
+    ProfileDetailsTitle.Name = "ProfileDetailsTitle"
+    ProfileDetailsTitle.Parent = ProfileDetailsPanel
+    ProfileDetailsTitle.BackgroundTransparency = 1
+    ProfileDetailsTitle.Position = UDim2.fromOffset(12, 8)
+    ProfileDetailsTitle.Size = UDim2.new(1, -50, 0, 22)
+    ProfileDetailsTitle.Font = Enum.Font.GothamBold
+    ProfileDetailsTitle.Text = "Tài khoản & phiên chơi"
+    ProfileDetailsTitle.TextColor3 = getgenv().UIColor["Title Text Color"]
+    ProfileDetailsTitle.TextSize = 13
+    ProfileDetailsTitle.TextXAlignment = Enum.TextXAlignment.Left
+    ProfileDetailsTitle.ZIndex = 72
+
+    local ProfileDetailsClose = Instance.new("TextButton")
+    ProfileDetailsClose.Name = "ProfileDetailsClose"
+    ProfileDetailsClose.Parent = ProfileDetailsPanel
+    ProfileDetailsClose.AnchorPoint = Vector2.new(1, 0)
+    ProfileDetailsClose.Position = UDim2.new(1, -7, 0, 7)
+    ProfileDetailsClose.Size = UDim2.fromOffset(24, 24)
+    ProfileDetailsClose.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+    ProfileDetailsClose.BackgroundTransparency = 0.18
+    ProfileDetailsClose.BorderSizePixel = 0
+    ProfileDetailsClose.AutoButtonColor = true
+    ProfileDetailsClose.Font = Enum.Font.GothamBold
+    ProfileDetailsClose.Text = "×"
+    ProfileDetailsClose.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    ProfileDetailsClose.TextSize = 18
+    ProfileDetailsClose.ZIndex = 73
+    local ProfileDetailsCloseCorner = Instance.new("UICorner")
+    ProfileDetailsCloseCorner.CornerRadius = UDim.new(0, 6)
+    ProfileDetailsCloseCorner.Parent = ProfileDetailsClose
+
+    local ProfileDetailsAvatar = Instance.new("ImageLabel")
+    ProfileDetailsAvatar.Name = "ProfileDetailsAvatar"
+    ProfileDetailsAvatar.Parent = ProfileDetailsPanel
+    ProfileDetailsAvatar.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+    ProfileDetailsAvatar.Position = UDim2.fromOffset(12, 36)
+    ProfileDetailsAvatar.Size = UDim2.fromOffset(40, 40)
+    ProfileDetailsAvatar.Image = ProfileAvatar.Image
+    ProfileDetailsAvatar.ScaleType = Enum.ScaleType.Crop
+    ProfileDetailsAvatar.ZIndex = 72
+    local ProfileDetailsAvatarCorner = Instance.new("UICorner")
+    ProfileDetailsAvatarCorner.CornerRadius = UDim.new(1, 0)
+    ProfileDetailsAvatarCorner.Parent = ProfileDetailsAvatar
+    local ProfileDetailsAvatarStroke = Instance.new("UIStroke")
+    ProfileDetailsAvatarStroke.Color = getgenv().UIColor["Border Color"]
+    ProfileDetailsAvatarStroke.Thickness = 1
+    ProfileDetailsAvatarStroke.Parent = ProfileDetailsAvatar
+
+    local ProfileDetailsName = Instance.new("TextLabel")
+    ProfileDetailsName.Name = "ProfileDetailsName"
+    ProfileDetailsName.Parent = ProfileDetailsPanel
+    ProfileDetailsName.BackgroundTransparency = 1
+    ProfileDetailsName.Position = UDim2.fromOffset(61, 38)
+    ProfileDetailsName.Size = UDim2.new(1, -74, 0, 18)
+    ProfileDetailsName.Font = Enum.Font.GothamBold
+    ProfileDetailsName.Text = ProfileDisplayName.Text
+    ProfileDetailsName.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    ProfileDetailsName.TextSize = 13
+    ProfileDetailsName.TextXAlignment = Enum.TextXAlignment.Left
+    ProfileDetailsName.TextTruncate = Enum.TextTruncate.AtEnd
+    ProfileDetailsName.ZIndex = 72
+
+    local ProfileDetailsUsername = Instance.new("TextLabel")
+    ProfileDetailsUsername.Name = "ProfileDetailsUsername"
+    ProfileDetailsUsername.Parent = ProfileDetailsPanel
+    ProfileDetailsUsername.BackgroundTransparency = 1
+    ProfileDetailsUsername.Position = UDim2.fromOffset(61, 59)
+    ProfileDetailsUsername.Size = UDim2.new(1, -74, 0, 15)
+    ProfileDetailsUsername.Font = Enum.Font.Gotham
+    ProfileDetailsUsername.Text = ProfileUsername.Text
+    ProfileDetailsUsername.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+    ProfileDetailsUsername.TextSize = 11
+    ProfileDetailsUsername.TextXAlignment = Enum.TextXAlignment.Left
+    ProfileDetailsUsername.TextTruncate = Enum.TextTruncate.AtEnd
+    ProfileDetailsUsername.ZIndex = 72
+
+    local ProfileDetailsDivider = Instance.new("Frame")
+    ProfileDetailsDivider.Name = "ProfileDetailsDivider"
+    ProfileDetailsDivider.Parent = ProfileDetailsPanel
+    ProfileDetailsDivider.Position = UDim2.fromOffset(12, 84)
+    ProfileDetailsDivider.Size = UDim2.new(1, -24, 0, 1)
+    ProfileDetailsDivider.BackgroundColor3 = getgenv().UIColor["Border Color"]
+    ProfileDetailsDivider.BackgroundTransparency = 0.55
+    ProfileDetailsDivider.BorderSizePixel = 0
+    ProfileDetailsDivider.ZIndex = 72
+
+    local function CreateProfileMetric(name, value, x, y, width)
+        local card = Instance.new("Frame")
+        card.Name = "ProfileMetric_" .. name:gsub("%s+", "")
+        card.Parent = ProfileDetailsPanel
+        card.Position = UDim2.fromOffset(x, y)
+        card.Size = UDim2.fromOffset(width, 36)
+        card.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+        card.BackgroundTransparency = 0.28
+        card.BorderSizePixel = 0
+        card.ZIndex = 71
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 6)
+        corner.Parent = card
+        local title = Instance.new("TextLabel")
+        title.Parent = card
+        title.BackgroundTransparency = 1
+        title.Position = UDim2.fromOffset(7, 3)
+        title.Size = UDim2.new(1, -14, 0, 11)
+        title.Font = Enum.Font.GothamBold
+        title.Text = string.upper(name)
+        title.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+        title.TextSize = 9
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.TextTruncate = Enum.TextTruncate.AtEnd
+        title.ZIndex = 72
+        local valueLabel = Instance.new("TextLabel")
+        valueLabel.Name = "Value"
+        valueLabel.Parent = card
+        valueLabel.BackgroundTransparency = 1
+        valueLabel.Position = UDim2.fromOffset(7, 15)
+        valueLabel.Size = UDim2.new(1, -14, 0, 17)
+        valueLabel.Font = Enum.Font.GothamBold
+        valueLabel.Text = tostring(value or "—")
+        valueLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
+        valueLabel.TextSize = 11
+        valueLabel.TextXAlignment = Enum.TextXAlignment.Left
+        valueLabel.TextTruncate = Enum.TextTruncate.AtEnd
+        valueLabel.ZIndex = 72
+        return valueLabel
+    end
+
+    local ProfileUserIdValue = CreateProfileMetric("User ID", LocalPlayer and LocalPlayer.UserId or "—", 12, 94, 114)
+    local ProfilePlaceIdValue = CreateProfileMetric("Place ID", game.PlaceId, 134, 94, 114)
+    local ProfileGameIdValue = CreateProfileMetric("Game ID", game.GameId, 12, 136, 114)
+    local ProfileFPSValue = CreateProfileMetric("FPS", "—", 134, 136, 114)
+    local ProfilePingValue = CreateProfileMetric("Ping", "—", 12, 178, 236)
+
+    local ProfilePanelOpen = false
+    local ProfilePanelTransition = 0
+    local function SetProfilePanelOpen(value)
+        value = value == true
+        if value == ProfilePanelOpen then return end
+        ProfilePanelOpen = value
+        ProfilePanelTransition = ProfilePanelTransition + 1
+        local transition = ProfilePanelTransition
+        ProfileChevron.Text = value and "⌃" or "⌄"
+        if value then
+            ProfileDetailsPanel.Visible = true
+            ProfileDetailsPanel.Position = UDim2.new(0, 8, 1, -56)
+            ProfileDetailsPanel.BackgroundTransparency = 0.28
+            TweenService:Create(ProfileDetailsPanel, TweenInfo.new(DisableAnimation and 0 or 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Position = UDim2.new(0, 8, 1, -65),
+                BackgroundTransparency = 0.04
+            }):Play()
+        else
+            TweenService:Create(ProfileDetailsPanel, TweenInfo.new(DisableAnimation and 0 or 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                Position = UDim2.new(0, 8, 1, -54),
+                BackgroundTransparency = 0.3
+            }):Play()
+            task.delay(DisableAnimation and 0 or 0.13, function()
+                if transition == ProfilePanelTransition and not ProfilePanelOpen and ProfileDetailsPanel.Parent then
+                    ProfileDetailsPanel.Visible = false
+                end
+            end)
+        end
+    end
+    CloseProfileDetailsPanel = function() SetProfilePanelOpen(false) end
+    ProfileCard.MouseEnter:Connect(function()
+        TweenService:Create(ProfileCard, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.04 }):Play()
+        TweenService:Create(ProfileCardStroke, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.08 }):Play()
+    end)
+    ProfileCard.MouseLeave:Connect(function()
+        TweenService:Create(ProfileCard, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.14 }):Play()
+        TweenService:Create(ProfileCardStroke, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.45 }):Play()
+    end)
+    ProfileCard.MouseButton1Click:Connect(function()
+        SetProfilePanelOpen(not ProfilePanelOpen)
+    end)
+    ProfileDetailsClose.MouseButton1Click:Connect(function()
+        SetProfilePanelOpen(false)
+    end)
+    BindTooltip(ProfileCard, "Mở thông tin tài khoản và phiên chơi hiện tại.")
+
+    local ProfileFrameCount, ProfileElapsed = 0, 0
+    local function ReadProfilePing()
+        local ok, value = pcall(function()
+            local stats = game:GetService("Stats")
+            local network = stats:FindFirstChild("Network")
+            local serverStats = network and network:FindFirstChild("ServerStatsItem")
+            local pingItem = serverStats and serverStats:FindFirstChild("Data Ping")
+            if not pingItem then return nil end
+            local text = pingItem:GetValueString()
+            if type(text) == "string" and text ~= "" then return text end
+            return tostring(math.floor(pingItem:GetValue() + 0.5)) .. " ms"
+        end)
+        if ok and value then return tostring(value) end
+        if LocalPlayer then
+            local pingOk, pingSeconds = pcall(function() return LocalPlayer:GetNetworkPing() end)
+            if pingOk and type(pingSeconds) == "number" then
+                return tostring(math.floor(pingSeconds * 1000 + 0.5)) .. " ms"
+            end
+        end
+        return "N/A"
+    end
+    local ProfileStatsConnection = RunService.RenderStepped:Connect(function(deltaTime)
+        if not ProfileDetailsPanel.Visible then
+            ProfileFrameCount, ProfileElapsed = 0, 0
+            return
+        end
+        ProfileFrameCount = ProfileFrameCount + 1
+        ProfileElapsed = ProfileElapsed + deltaTime
+        if ProfileElapsed >= 0.75 then
+            ProfileFPSValue.Text = tostring(math.floor(ProfileFrameCount / ProfileElapsed + 0.5))
+            ProfilePingValue.Text = ReadProfilePing()
+            ProfileFrameCount, ProfileElapsed = 0, 0
+        end
+    end)
+    ProfileDetailsPanel.Destroying:Connect(function()
+        if ProfileStatsConnection and ProfileStatsConnection.Connected then ProfileStatsConnection:Disconnect() end
+    end)
 
 	MainPage.Name = "MainPage"
 	MainPage.Parent = Concacmain
@@ -1464,6 +1826,9 @@ addTMark(Ruafimg)
     end)
 
 	local Main_Function = {}
+    local WindowZoomed = false
+    local WindowZoomRestoreScale
+    local WindowZoomScaleChange = false
 
     function Main_Function:SetUIScale(percent)
         local value = tonumber(percent) or 100
@@ -1472,6 +1837,11 @@ addTMark(Ruafimg)
         local scale = value / 100
         MainUIScale.Scale = scale
         getgenv().THUBUIScale = scale
+        if not WindowZoomScaleChange then
+            WindowZoomed = false
+            WindowZoomRestoreScale = nil
+            ZoomUIButton.Text = "□"
+        end
         return scale
     end
     function Main_Function:GetUIScale()
@@ -1482,7 +1852,38 @@ addTMark(Ruafimg)
     end
     Main_Function:SetUIScale((tonumber(getgenv().THUBUIScale) or 1) * 100)
 
-    -- UI zoom buttons were removed; programmatic UIScale API remains available.
+    local function ApplyWindowZoom(scale)
+        WindowZoomScaleChange = true
+        Main_Function:SetUIScale(scale * 100)
+        WindowZoomScaleChange = false
+    end
+    local function GetViewportZoomCap()
+        local camera = workspace.CurrentCamera
+        if not camera then return 1.25 end
+        local viewport = camera.ViewportSize
+        local widthCap = (viewport.X - 32) / 629
+        local heightCap = (viewport.Y - 32) / 359
+        return math.clamp(math.min(1.25, widthCap, heightCap), 0.75, 1.25)
+    end
+    ZoomUIButton.MouseButton1Click:Connect(function()
+        if WindowZoomed then
+            local restoreScale = WindowZoomRestoreScale or 1
+            WindowZoomed = false
+            WindowZoomRestoreScale = nil
+            ApplyWindowZoom(restoreScale)
+            ZoomUIButton.Text = "□"
+        else
+            local currentScale = MainUIScale.Scale
+            local viewportCap = GetViewportZoomCap()
+            local targetScale = math.min(viewportCap, 1.25, math.max(currentScale + 0.2, currentScale * 1.2))
+            if targetScale > currentScale + 0.01 then
+                WindowZoomRestoreScale = currentScale
+                WindowZoomed = true
+                ApplyWindowZoom(targetScale)
+                ZoomUIButton.Text = "▣"
+            end
+        end
+    end)
 
 	local LayoutOrderBut = -1
 	local LayoutOrder = -1
