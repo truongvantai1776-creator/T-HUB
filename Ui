@@ -1,4 +1,5 @@
 -- T HUB UI | blue/black theme
+if type(getgenv().THUBCleanup) == "function" then pcall(getgenv().THUBCleanup, "reload") end
 if getgenv().THUB then 
 	if game.CoreGui:FindFirstChild("T HUB GUI") then
 		for i, v in ipairs(game.CoreGui:GetChildren()) do
@@ -54,20 +55,204 @@ getgenv().AllControls = {}
 getgenv().THUBConfigControls = {}
 getgenv().THUBConfigKeyCounts = {}
 if type(getgenv().THUBSavedConfigs) ~= "table" then getgenv().THUBSavedConfigs = {} end
-getgenv().THUBTheme = "T HUB Blue"
-getgenv().THUBUIScale = 1
+getgenv().THUBTheme = tostring(getgenv().THUBTheme or "T HUB Blue")
+getgenv().THUBUIScale = tonumber(getgenv().THUBUIScale) or 1
 getgenv().THUBReducedMotion = getgenv().THUBReducedMotion == true
 getgenv().THUBBackgroundBlur = getgenv().THUBBackgroundBlur == true
 getgenv().THUBDragLocked = getgenv().THUBDragLocked == true
 getgenv().THUBNotificationsEnabled = getgenv().THUBNotificationsEnabled ~= false
+getgenv().THUBAnimationsEnabled = getgenv().THUBAnimationsEnabled ~= false
+getgenv().THUBAnimationSpeed = tostring(getgenv().THUBAnimationSpeed or "Normal")
+getgenv().THUBVFXLevel = tostring(getgenv().THUBVFXLevel or "Low")
+getgenv().THUBDragStyle = tostring(getgenv().THUBDragStyle or "Direct")
+getgenv().THUBAfterimageTrail = getgenv().THUBAfterimageTrail == true
+getgenv().THUBAdaptiveLayout = getgenv().THUBAdaptiveLayout ~= false
+getgenv().THUBDensity = tostring(getgenv().THUBDensity or "Default")
+getgenv().THUBCornerRadius = tonumber(getgenv().THUBCornerRadius) or 8
+getgenv().THUBMinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl")
+getgenv().THUBMinimizeOnStart = getgenv().THUBMinimizeOnStart == true
+getgenv().THUBAntiAFK = getgenv().THUBAntiAFK == true
+getgenv().THUBMaskIdentity = getgenv().THUBMaskIdentity == true
+getgenv().THUBMaskAvatar = getgenv().THUBMaskAvatar == true
+getgenv().THUBBackgroundDim = getgenv().THUBBackgroundDim == true
+getgenv().THUBTransparency = tonumber(getgenv().THUBTransparency) or 0
+getgenv().THUBPillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover")
 getgenv().UIToggled = true
 
-
 local currcolor = {}
-local Library = {};
+local Library = {}
 local Library_Function = {}
+local THUBGroupReflowRegistry = {}
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
+local PersistTHUBSettings
+local ApplyPaletteToObject
+local THUBSettingsPersistTimer
+local THUBCleanupTasks = {}
+local THUBUnloadCallbacks = {}
+
+local function SafeTHUBHexColor(value)
+    if type(value) ~= "string" then return nil end
+    local hex = value:gsub("^#", "")
+    if #hex ~= 6 or not tonumber(hex, 16) then return nil end
+    return Color3.fromRGB(tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16))
+end
+
+local function LoadTHUBPersistentSettings()
+    local saved = getgenv().THUBPersistentSettings
+    if type(saved) ~= "table" and type(readfile) == "function" then
+        local okRead, raw = pcall(function()
+            if type(isfile) == "function" then
+                local okExists, exists = pcall(isfile, "T_HUB_Settings.json")
+                if not okExists or not exists then return nil end
+            end
+            return readfile("T_HUB_Settings.json")
+        end)
+        if okRead and type(raw) == "string" then
+            local okDecode, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+            if okDecode and type(decoded) == "table" then saved = decoded end
+        end
+    end
+    if type(saved) ~= "table" then return end
+    getgenv().THUBPersistentSettings = saved
+    if type(saved.Theme) == "string" then getgenv().THUBTheme = saved.Theme end
+    if type(saved.UIScale) == "number" then getgenv().THUBUIScale = math.clamp(saved.UIScale, 0.75, 1.25) end
+    for key, globalName in pairs({
+        ReducedMotion = "THUBReducedMotion", BackgroundBlur = "THUBBackgroundBlur", DragLocked = "THUBDragLocked",
+        NotificationsEnabled = "THUBNotificationsEnabled", AnimationsEnabled = "THUBAnimationsEnabled",
+        AfterimageTrail = "THUBAfterimageTrail", AdaptiveLayout = "THUBAdaptiveLayout", MinimizeOnStart = "THUBMinimizeOnStart",
+        AntiAFK = "THUBAntiAFK", MaskIdentity = "THUBMaskIdentity", MaskAvatar = "THUBMaskAvatar", BackgroundDim = "THUBBackgroundDim",
+    }) do
+        if type(saved[key]) == "boolean" then getgenv()[globalName] = saved[key] end
+    end
+    for key, globalName in pairs({
+        AnimationSpeed = "THUBAnimationSpeed", VFXLevel = "THUBVFXLevel", DragStyle = "THUBDragStyle",
+        Density = "THUBDensity", MinimizeKey = "THUBMinimizeKey", PillPreview = "THUBPillPreview",
+    }) do
+        if type(saved[key]) == "string" then getgenv()[globalName] = saved[key] end
+    end
+    if type(saved.CornerRadius) == "number" then getgenv().THUBCornerRadius = math.clamp(saved.CornerRadius, 4, 18) end
+    if type(saved.Transparency) == "number" then getgenv().THUBTransparency = math.clamp(saved.Transparency, 0, 0.85) end
+    if type(saved.AutoLoadConfig) == "string" then getgenv().THUBAutoLoadConfig = saved.AutoLoadConfig end
+    local accent = SafeTHUBHexColor(saved.CustomAccent)
+    if accent then getgenv().THUBCustomAccent = accent end
+    local customBackground = SafeTHUBHexColor(saved.CustomBackground)
+    if customBackground then getgenv().THUBCustomBackground = customBackground end
+    local customElement = SafeTHUBHexColor(saved.CustomElement)
+    if customElement then getgenv().THUBCustomElement = customElement end
+end
+
+PersistTHUBSettings = function()
+    if THUBSettingsPersistTimer then
+        if task and task.cancel then pcall(task.cancel, THUBSettingsPersistTimer) end
+        THUBSettingsPersistTimer = nil
+    end
+    local accent = getgenv().THUBCustomAccent
+    local data = {
+        Theme = tostring(getgenv().THUBTheme or "T HUB Blue"),
+        CustomAccent = typeof(accent) == "Color3" and string.format("#%02X%02X%02X", math.floor(accent.R * 255 + 0.5), math.floor(accent.G * 255 + 0.5), math.floor(accent.B * 255 + 0.5)) or nil,
+        CustomBackground = typeof(getgenv().THUBCustomBackground) == "Color3" and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomBackground.R * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.G * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.B * 255 + 0.5)) or nil,
+        CustomElement = typeof(getgenv().THUBCustomElement) == "Color3" and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomElement.R * 255 + 0.5), math.floor(getgenv().THUBCustomElement.G * 255 + 0.5), math.floor(getgenv().THUBCustomElement.B * 255 + 0.5)) or nil,
+        UIScale = tonumber(getgenv().THUBUIScale) or 1,
+        ReducedMotion = getgenv().THUBReducedMotion == true,
+        BackgroundBlur = getgenv().THUBBackgroundBlur == true,
+        DragLocked = getgenv().THUBDragLocked == true,
+        NotificationsEnabled = getgenv().THUBNotificationsEnabled ~= false,
+        AnimationsEnabled = getgenv().THUBAnimationsEnabled ~= false,
+        AnimationSpeed = tostring(getgenv().THUBAnimationSpeed or "Normal"),
+        VFXLevel = tostring(getgenv().THUBVFXLevel or "Low"),
+        DragStyle = tostring(getgenv().THUBDragStyle or "Direct"),
+        AfterimageTrail = getgenv().THUBAfterimageTrail == true,
+        AdaptiveLayout = getgenv().THUBAdaptiveLayout ~= false,
+        Density = tostring(getgenv().THUBDensity or "Default"),
+        CornerRadius = tonumber(getgenv().THUBCornerRadius) or 8,
+        MinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl"),
+        MinimizeOnStart = getgenv().THUBMinimizeOnStart == true,
+        AntiAFK = getgenv().THUBAntiAFK == true,
+        MaskIdentity = getgenv().THUBMaskIdentity == true,
+        MaskAvatar = getgenv().THUBMaskAvatar == true,
+        BackgroundDim = getgenv().THUBBackgroundDim == true,
+        Transparency = tonumber(getgenv().THUBTransparency) or 0,
+        PillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover"),
+        AutoLoadConfig = type(getgenv().THUBAutoLoadConfig) == "string" and getgenv().THUBAutoLoadConfig or nil,
+    }
+    getgenv().THUBPersistentSettings = data
+    local okEncode, encoded = pcall(function() return HttpService:JSONEncode(data) end)
+    if okEncode and type(writefile) == "function" then
+        local okWrite = pcall(writefile, "T_HUB_Settings.json", encoded)
+        return okWrite, okWrite and "Saved interface settings." or "Settings kept in memory; file write failed."
+    end
+    return true, "Settings kept in memory (filesystem API unavailable)."
+end
+
+local function ScheduleTHUBSettingsPersist()
+    if THUBSettingsPersistTimer and task and task.cancel then pcall(task.cancel, THUBSettingsPersistTimer) end
+    THUBSettingsPersistTimer = nil
+    if task and task.delay then
+        local ok, timer = pcall(task.delay, 0.45, function()
+            THUBSettingsPersistTimer = nil
+            if type(PersistTHUBSettings) == "function" then pcall(PersistTHUBSettings) end
+        end)
+        if ok then THUBSettingsPersistTimer = timer; return true end
+    end
+    if type(PersistTHUBSettings) == "function" then return PersistTHUBSettings() end
+    return false
+end
+
+local function CleanupTHUBItem(item)
+    if item == nil then return end
+    if type(item) == "function" then pcall(item); return end
+    if typeof(item) == "RBXScriptConnection" then pcall(function() item:Disconnect() end); return end
+    if typeof(item) == "Instance" then pcall(function() item:Destroy() end); return end
+    if type(item) == "thread" and task and task.cancel then pcall(task.cancel, item); return end
+    if type(item) == "table" then
+        for _, method in ipairs({ "DoCleaning", "Destroy", "Disconnect", "Cancel" }) do
+            if type(item[method]) == "function" then pcall(function() item[method](item) end); return end
+        end
+    end
+end
+
+function Library:AddCleanup(item)
+    if item ~= nil then table.insert(THUBCleanupTasks, item) end
+    return item
+end
+Library.Track = Library.AddCleanup
+Library.GiveTask = Library.AddCleanup
+
+function Library:OnUnload(callback)
+    if type(callback) == "function" then table.insert(THUBUnloadCallbacks, callback) end
+    return self
+end
+
+function Library:_ReflowGroups()
+    for frame, callback in pairs(THUBGroupReflowRegistry) do
+        if frame and frame.Parent and type(callback) == "function" then
+            pcall(callback)
+        else
+            THUBGroupReflowRegistry[frame] = nil
+        end
+    end
+    return self
+end
+
+function Library:Cleanup(reason)
+    if self._Cleaning then return self end
+    self._Cleaning = true
+    getgenv().THUBAutoLoadGeneration = (getgenv().THUBAutoLoadGeneration or 0) + 1
+    if THUBSettingsPersistTimer then
+        if task and task.cancel then pcall(task.cancel, THUBSettingsPersistTimer) end
+        THUBSettingsPersistTimer = nil
+        if type(PersistTHUBSettings) == "function" then pcall(PersistTHUBSettings) end
+    end
+    for index = #THUBUnloadCallbacks, 1, -1 do
+        pcall(THUBUnloadCallbacks[index], tostring(reason or "manual"))
+    end
+    table.clear(THUBUnloadCallbacks)
+    for index = #THUBCleanupTasks, 1, -1 do CleanupTHUBItem(THUBCleanupTasks[index]) end
+    table.clear(THUBCleanupTasks)
+    self._Cleaning = false
+    return self
+end
 
 local function RegisterConfigControl(controlData, stableId, kind, getter, setter, defaultValue, enabled)
     if enabled == false or type(getter) ~= "function" or type(setter) ~= "function" then return end
@@ -144,24 +329,91 @@ end
 
 local THUBButtonLogoAsset = LoadTHUBButtonLogo()
 
+local function MakeTHUBTheme(accent, main, background1, background2, background3, textColor, secondaryText)
+    return {
+        ["Border Color"] = accent,
+        ["Click Effect Color"] = Color3.fromRGB(230, 230, 230),
+        ["Setting Icon Color"] = textColor,
+        ["Search Icon Color"] = textColor,
+        ["Search Icon Highlight Color"] = accent,
+        ["GUI Text Color"] = textColor,
+        ["Text Color"] = textColor,
+        ["Placeholder Text Color"] = secondaryText,
+        ["Title Text Color"] = accent,
+        ["Background Main Color"] = main,
+        ["Background 1 Color"] = background1,
+        ["Background 1 Transparency"] = 0.1,
+        ["Background 2 Color"] = background2,
+        ["Background 3 Color"] = background3,
+        ["Page Selected Color"] = accent,
+        ["Section Text Color"] = textColor,
+        ["Section Underline Color"] = accent,
+        ["Toggle Border Color"] = accent,
+        ["Toggle Checked Color"] = accent,
+        ["Toggle Desc Color"] = secondaryText,
+        ["Button Color"] = Color3.fromRGB(math.floor(accent.R * 145), math.floor(accent.G * 145), math.floor(accent.B * 145)),
+        ["Label Color"] = background2,
+        ["Dropdown Icon Color"] = textColor,
+        ["Dropdown Selected Color"] = accent,
+        ["Dropdown Selected Check Color"] = accent,
+        ["Textbox Highlight Color"] = accent,
+        ["Box Highlight Color"] = accent,
+        ["Slider Line Color"] = accent,
+        ["Slider Highlight Color"] = Color3.new(
+            math.min(1, accent.R + 0.25),
+            math.min(1, accent.G + 0.25),
+            math.min(1, accent.B + 0.25)
+        ),
+        ["Text Stroke Transparency"] = 0.5,
+    }
+end
+
 local THUBThemePresets = {
-    ["T HUB Blue"] = {
-        ["Border Color"] = Color3.fromRGB(60, 165, 255), ["Title Text Color"] = Color3.fromRGB(60, 165, 255),
-        ["Search Icon Highlight Color"] = Color3.fromRGB(105, 195, 255), ["Page Selected Color"] = Color3.fromRGB(60, 165, 255),
-        ["Section Underline Color"] = Color3.fromRGB(60, 165, 255), ["Toggle Border Color"] = Color3.fromRGB(60, 165, 255),
-        ["Dropdown Selected Color"] = Color3.fromRGB(60, 165, 255), ["Dropdown Selected Check Color"] = Color3.fromRGB(60, 165, 255),
-        ["Textbox Highlight Color"] = Color3.fromRGB(60, 165, 255), ["Box Highlight Color"] = Color3.fromRGB(60, 165, 255),
-        ["Slider Line Color"] = Color3.fromRGB(60, 165, 255), ["Slider Highlight Color"] = Color3.fromRGB(145, 215, 255),
-        ["Button Color"] = Color3.fromRGB(24, 100, 175), ["Background Main Color"] = Color3.fromRGB(6, 18, 46),
-        ["Background 1 Color"] = Color3.fromRGB(10, 32, 74), ["Background 2 Color"] = Color3.fromRGB(14, 50, 112),
-        ["Background 3 Color"] = Color3.fromRGB(19, 68, 145),
-    },
+    ["T HUB Blue"] = MakeTHUBTheme(Color3.fromRGB(60, 165, 255), Color3.fromRGB(6, 18, 46), Color3.fromRGB(10, 32, 74), Color3.fromRGB(14, 50, 112), Color3.fromRGB(19, 68, 145), Color3.fromRGB(235, 235, 230), Color3.fromRGB(170, 170, 160)),
+    ["T HUB Dark"] = MakeTHUBTheme(Color3.fromRGB(65, 155, 245), Color3.fromRGB(5, 10, 20), Color3.fromRGB(10, 18, 34), Color3.fromRGB(16, 28, 50), Color3.fromRGB(23, 40, 68), Color3.fromRGB(241, 245, 249), Color3.fromRGB(155, 169, 189)),
+    ["T HUB Aurora"] = MakeTHUBTheme(Color3.fromRGB(99, 102, 241), Color3.fromRGB(10, 13, 25), Color3.fromRGB(16, 22, 42), Color3.fromRGB(24, 34, 63), Color3.fromRGB(33, 47, 82), Color3.fromRGB(242, 245, 255), Color3.fromRGB(163, 175, 205)),
+    ["T HUB Obsidian"] = MakeTHUBTheme(Color3.fromRGB(56, 189, 248), Color3.fromRGB(8, 10, 16), Color3.fromRGB(13, 17, 27), Color3.fromRGB(20, 27, 42), Color3.fromRGB(29, 38, 58), Color3.fromRGB(246, 248, 255), Color3.fromRGB(152, 164, 190)),
+    ["T HUB Graphite"] = MakeTHUBTheme(Color3.fromRGB(129, 140, 248), Color3.fromRGB(14, 16, 24), Color3.fromRGB(20, 23, 34), Color3.fromRGB(28, 33, 48), Color3.fromRGB(38, 45, 64), Color3.fromRGB(248, 249, 255), Color3.fromRGB(168, 178, 204)),
+    ["T HUB Light"] = MakeTHUBTheme(Color3.fromRGB(32, 105, 190), Color3.fromRGB(240, 244, 249), Color3.fromRGB(229, 236, 245), Color3.fromRGB(215, 226, 240), Color3.fromRGB(202, 216, 233), Color3.fromRGB(24, 34, 48), Color3.fromRGB(83, 99, 120)),
+    ["T HUB Serpent"] = MakeTHUBTheme(Color3.fromRGB(0, 220, 130), Color3.fromRGB(7, 14, 10), Color3.fromRGB(12, 21, 16), Color3.fromRGB(18, 31, 23), Color3.fromRGB(26, 44, 32), Color3.fromRGB(236, 255, 242), Color3.fromRGB(139, 176, 151)),
+    ["T HUB Midnight"] = MakeTHUBTheme(Color3.fromRGB(59, 130, 246), Color3.fromRGB(8, 12, 20), Color3.fromRGB(13, 20, 32), Color3.fromRGB(19, 29, 46), Color3.fromRGB(27, 40, 61), Color3.fromRGB(248, 250, 252), Color3.fromRGB(148, 163, 184)),
+    ["T HUB Crimson"] = MakeTHUBTheme(Color3.fromRGB(239, 68, 68), Color3.fromRGB(14, 8, 8), Color3.fromRGB(22, 12, 12), Color3.fromRGB(31, 17, 17), Color3.fromRGB(44, 24, 24), Color3.fromRGB(255, 245, 245), Color3.fromRGB(200, 130, 130)),
+    ["T HUB Emerald"] = MakeTHUBTheme(Color3.fromRGB(16, 185, 129), Color3.fromRGB(8, 16, 12), Color3.fromRGB(12, 24, 18), Color3.fromRGB(17, 33, 25), Color3.fromRGB(24, 45, 34), Color3.fromRGB(240, 255, 248), Color3.fromRGB(130, 190, 155)),
+    ["T HUB Amethyst"] = MakeTHUBTheme(Color3.fromRGB(168, 85, 247), Color3.fromRGB(14, 10, 22), Color3.fromRGB(22, 16, 34), Color3.fromRGB(32, 23, 48), Color3.fromRGB(43, 31, 64), Color3.fromRGB(250, 246, 255), Color3.fromRGB(184, 163, 207)),
+    ["T HUB Sunset"] = MakeTHUBTheme(Color3.fromRGB(249, 115, 22), Color3.fromRGB(20, 12, 8), Color3.fromRGB(31, 19, 12), Color3.fromRGB(46, 28, 18), Color3.fromRGB(62, 38, 23), Color3.fromRGB(255, 247, 237), Color3.fromRGB(214, 174, 143)),
+    ["T HUB Aqua"] = MakeTHUBTheme(Color3.fromRGB(20, 184, 166), Color3.fromRGB(7, 17, 20), Color3.fromRGB(12, 27, 31), Color3.fromRGB(18, 39, 43), Color3.fromRGB(26, 53, 57), Color3.fromRGB(236, 254, 255), Color3.fromRGB(137, 183, 187)),
+    ["T HUB Rose"] = MakeTHUBTheme(Color3.fromRGB(244, 63, 94), Color3.fromRGB(20, 9, 14), Color3.fromRGB(32, 15, 22), Color3.fromRGB(46, 21, 31), Color3.fromRGB(61, 29, 41), Color3.fromRGB(255, 244, 247), Color3.fromRGB(204, 150, 167)),
 }
 Library.ThemePresets = THUBThemePresets
 
-local function ApplyPaletteToObject(obj, palette)
+local THUBAccentKeys = {
+    "Border Color", "Title Text Color", "Search Icon Highlight Color", "Page Selected Color",
+    "Section Underline Color", "Toggle Border Color", "Dropdown Selected Color",
+    "Dropdown Selected Check Color", "Textbox Highlight Color", "Box Highlight Color", "Slider Line Color",
+}
+
+local function ApplyCustomAccent(color)
+    if typeof(color) ~= "Color3" then return false end
+    for _, key in ipairs(THUBAccentKeys) do getgenv().UIColor[key] = color end
+    getgenv().UIColor["Slider Highlight Color"] = Color3.new(math.min(1, color.R + 0.25), math.min(1, color.G + 0.25), math.min(1, color.B + 0.25))
+    getgenv().UIColor["Button Color"] = Color3.fromRGB(math.floor(color.R * 145), math.floor(color.G * 145), math.floor(color.B * 145))
+    getgenv().THUBCustomAccent = color
+    local gui = Library_Function.Gui
+    if gui then
+        for _, obj in ipairs(gui:GetDescendants()) do
+            pcall(ApplyPaletteToObject, obj, getgenv().UIColor)
+            if obj:IsA("UIStroke") then obj.Color = color end
+        end
+    end
+    return true
+end
+
+ApplyPaletteToObject = function(obj, palette)
     if not obj or not obj.Parent then return end
     local name = obj.Name
+    if obj:IsA("UIStroke") then
+        obj.Color = palette["Border Color"] or obj.Color
+    end
     if obj:IsA("ImageLabel") then
         if name == "maingui" then obj.ImageColor3 = palette["Border Color"]
         elseif name == "checkbox" then obj.ImageColor3 = palette["Toggle Border Color"]
@@ -177,7 +429,9 @@ local function ApplyPaletteToObject(obj, palette)
         elseif name == "check" then obj.BackgroundColor3 = palette["Toggle Checked Color"]
         elseif name == "ClickArea" then obj.BackgroundColor3 = palette["Button Color"]
         elseif name == "Bar" then obj.BackgroundColor3 = palette["Slider Line Color"]
-        elseif name == "TextNSBoxLineeeee" then obj.BackgroundColor3 = palette["Box Highlight Color"] end
+        elseif name == "TextNSBoxLineeeee" then obj.BackgroundColor3 = palette["Box Highlight Color"]
+        elseif name == "T_HUB_Terminal" or name == "T_HUB_ColorPicker" then obj.BackgroundColor3 = palette["Background 1 Color"]
+        elseif name == "LogViewport" then obj.BackgroundColor3 = palette["Background Main Color"] end
     end
     if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
         if name == "GUITextColor" or name == "TextLabelMain" then obj.TextColor3 = palette["GUI Text Color"]
@@ -199,6 +453,14 @@ local function SetThemePalette(themeName, force)
         for key, value in pairs(palette) do getgenv().UIColor[key] = value end
     end
     getgenv().THUBTheme = themeName
+    if typeof(getgenv().THUBCustomAccent) == "Color3" then
+        for _, key in ipairs(THUBAccentKeys) do getgenv().UIColor[key] = getgenv().THUBCustomAccent end
+        local accent = getgenv().THUBCustomAccent
+        getgenv().UIColor["Slider Highlight Color"] = Color3.new(math.min(1, accent.R + 0.25), math.min(1, accent.G + 0.25), math.min(1, accent.B + 0.25))
+        getgenv().UIColor["Button Color"] = Color3.fromRGB(math.floor(accent.R * 145), math.floor(accent.G * 145), math.floor(accent.B * 145))
+    end
+    if typeof(getgenv().THUBCustomBackground) == "Color3" then getgenv().UIColor["Background Main Color"] = getgenv().THUBCustomBackground end
+    if typeof(getgenv().THUBCustomElement) == "Color3" then getgenv().UIColor["Background 1 Color"] = getgenv().THUBCustomElement end
     local gui = Library_Function.Gui
     if gui then
         for _, obj in ipairs(gui:GetDescendants()) do
@@ -209,18 +471,136 @@ local function SetThemePalette(themeName, force)
 end
 
 function Library:SetTheme(themeName)
-    if not SetThemePalette(tostring(themeName), false) then return false, "Unknown theme." end
-    return true, tostring(themeName)
+    themeName = tostring(themeName or "")
+    if not SetThemePalette(themeName, false) then return false, "Unknown theme." end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    if type(self._SyncThemeUI) == "function" then pcall(self._SyncThemeUI) end
+    return true, themeName
+end
+
+function Library:GetTheme()
+    return tostring(getgenv().THUBTheme or "T HUB Blue")
+end
+
+function Library:ListThemes()
+    local result = {}
+    for name in pairs(THUBThemePresets) do table.insert(result, name) end
+    table.sort(result)
+    return result
+end
+
+function Library:AddTheme(name, palette)
+    name = tostring(name or ""):gsub("[%c]", ""):sub(1, 40)
+    if name == "" or type(palette) ~= "table" then return false, "A name and palette table are required." end
+    local merged = {}
+    for key, value in pairs(getgenv().UIColor) do merged[key] = value end
+    for key, value in pairs(palette) do
+        if type(key) == "string" and merged[key] ~= nil then
+            local baseline = merged[key]
+            if typeof(baseline) == "Color3" then
+                if type(value) == "string" then value = SafeTHUBHexColor(value) end
+                if typeof(value) ~= "Color3" then return false, "Theme color values must be Color3 values or six-digit hex strings." end
+            elseif type(baseline) == "number" then
+                value = tonumber(value)
+                if not value then return false, "Theme numeric values must be numbers." end
+                if key:find("Transparency", 1, true) then value = math.clamp(value, 0, 1)
+                elseif key:find("Speed", 1, true) then value = math.clamp(value, 0, 5) end
+            elseif type(value) ~= type(baseline) then
+                return false, "Theme value type does not match palette key " .. key .. "."
+            end
+            merged[key] = value
+        end
+    end
+    THUBThemePresets[name] = merged
+    Library.ThemePresets = THUBThemePresets
+    if type(Library._RefreshThemeDropdown) == "function" then pcall(Library._RefreshThemeDropdown) end
+    return true, name
+end
+
+function Library:SetCustomAccent(color)
+    if color == nil then
+        getgenv().THUBCustomAccent = nil
+        SetThemePalette(getgenv().THUBTheme or "T HUB Blue", true)
+        if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+        if type(self._SyncThemeUI) == "function" then pcall(self._SyncThemeUI) end
+        return true
+    end
+    if type(color) == "string" then
+        local hex = color:gsub("^#", "")
+        if #hex ~= 6 or not tonumber(hex, 16) then return false, "Accent must be a Color3 or six-digit hex value." end
+        color = Color3.fromRGB(tonumber(hex:sub(1,2),16), tonumber(hex:sub(3,4),16), tonumber(hex:sub(5,6),16))
+    end
+    if not ApplyCustomAccent(color) then return false, "Accent must be a Color3 or six-digit hex value." end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    if type(self._SyncThemeUI) == "function" then pcall(self._SyncThemeUI) end
+    return true, getgenv().THUBCustomAccent
+end
+
+local function UpdateTHUBAnimationSpeeds()
+    local multipliers = { Fast = 0.65, Normal = 1, Slow = 1.7 }
+    local multiplier = multipliers[getgenv().THUBAnimationSpeed] or 1
+    local enabled = getgenv().THUBAnimationsEnabled ~= false and not getgenv().THUBReducedMotion and not DisableAnimation
+    getgenv().UIColor["Tween Animation 1 Speed"] = enabled and 0.25 * multiplier or 0
+    getgenv().UIColor["Tween Animation 2 Speed"] = enabled and 0.5 * multiplier or 0
+    getgenv().UIColor["Tween Animation 3 Speed"] = enabled and 0.1 * multiplier or 0
+    return enabled
+end
+
+function Library:SetCustomSurface(surface, color)
+    local key = tostring(surface or ""):lower()
+    local globalName, paletteKey
+    if key == "background" or key == "main" then
+        globalName, paletteKey = "THUBCustomBackground", "Background Main Color"
+    elseif key == "element" or key == "surface" or key == "card" then
+        globalName, paletteKey = "THUBCustomElement", "Background 1 Color"
+    else
+        return false, "Use Background or Element."
+    end
+    if color == nil then
+        getgenv()[globalName] = nil
+        SetThemePalette(getgenv().THUBTheme or "T HUB Blue", true)
+    else
+        if type(color) == "string" then color = SafeTHUBHexColor(color) end
+        if typeof(color) ~= "Color3" then return false, "Surface must be a Color3 or six-digit hex value." end
+        getgenv()[globalName] = color
+        getgenv().UIColor[paletteKey] = color
+        if Library_Function.Gui then
+            for _, obj in ipairs(Library_Function.Gui:GetDescendants()) do pcall(ApplyPaletteToObject, obj, getgenv().UIColor) end
+        end
+    end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    if type(self._SyncThemeUI) == "function" then pcall(self._SyncThemeUI) end
+    return true, getgenv()[globalName]
+end
+
+function Library:GetCustomSurface(surface)
+    local key = tostring(surface or ""):lower()
+    if key == "background" or key == "main" then return getgenv().THUBCustomBackground end
+    if key == "element" or key == "surface" or key == "card" then return getgenv().THUBCustomElement end
+    return nil
 end
 
 function Library:SetReducedMotion(enabled)
-    enabled = enabled == true
-    getgenv().THUBReducedMotion = enabled
-    local speed = enabled and 0 or 0.25
-    getgenv().UIColor["Tween Animation 1 Speed"] = speed
-    getgenv().UIColor["Tween Animation 2 Speed"] = enabled and 0 or 0.5
-    getgenv().UIColor["Tween Animation 3 Speed"] = enabled and 0 or 0.1
-    return true
+    getgenv().THUBReducedMotion = enabled == true
+    UpdateTHUBAnimationSpeeds()
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBReducedMotion
+end
+
+function Library:SetAnimationsEnabled(enabled)
+    getgenv().THUBAnimationsEnabled = enabled == true
+    UpdateTHUBAnimationSpeeds()
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBAnimationsEnabled
+end
+
+function Library:SetAnimationSpeed(speed)
+    speed = tostring(speed or "Normal")
+    if speed ~= "Fast" and speed ~= "Normal" and speed ~= "Slow" then return false, "Use Fast, Normal, or Slow." end
+    getgenv().THUBAnimationSpeed = speed
+    UpdateTHUBAnimationSpeeds()
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, speed
 end
 
 function Library:SetBackgroundBlur(enabled)
@@ -238,17 +618,161 @@ function Library:SetBackgroundBlur(enabled)
     elseif blur then
         blur:Destroy()
     end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
     return true
+end
+
+function Library:SetBackgroundDim(enabled)
+    getgenv().THUBBackgroundDim = enabled == true
+    if type(self._SetBackgroundDim) == "function" then pcall(self._SetBackgroundDim, getgenv().THUBBackgroundDim) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBBackgroundDim
+end
+
+function Library:SetTransparency(value)
+    local percent = tonumber(value) or 0
+    if percent >= 1 then percent = percent / 100 end
+    local normalized = math.clamp(percent, 0, 0.85)
+    local changed = math.abs((tonumber(getgenv().THUBTransparency) or 0) - normalized) > 0.0001
+    getgenv().THUBTransparency = normalized
+    if type(self._SetTransparency) == "function" then pcall(self._SetTransparency, normalized) end
+    if changed then ScheduleTHUBSettingsPersist() end
+    return normalized
 end
 
 function Library:SetDragLock(enabled)
     getgenv().THUBDragLocked = enabled == true
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
     return getgenv().THUBDragLocked
 end
 
 function Library:SetNotificationsEnabled(enabled)
     getgenv().THUBNotificationsEnabled = enabled == true
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
     return getgenv().THUBNotificationsEnabled
+end
+
+function Library:SetVFXLevel(level)
+    level = tostring(level or "Off")
+    if level ~= "Off" and level ~= "Low" and level ~= "Full" then return false, "Use Off, Low, or Full." end
+    getgenv().THUBVFXLevel = level
+    if type(self._ApplyVFXSettings) == "function" then pcall(self._ApplyVFXSettings, level) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, level
+end
+
+function Library:SetDragStyle(style)
+    style = tostring(style or "Direct")
+    if style ~= "Direct" and style ~= "Smooth" and style ~= "Ghost Outline" then return false, "Unknown drag style." end
+    getgenv().THUBDragStyle = style
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, style
+end
+
+function Library:SetAfterimageTrail(enabled)
+    getgenv().THUBAfterimageTrail = enabled == true
+    if type(self._ApplyDragSettings) == "function" then pcall(self._ApplyDragSettings, getgenv().THUBAfterimageTrail) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBAfterimageTrail
+end
+
+function Library:SetPillPreview(mode)
+    mode = tostring(mode or "Show on Hover")
+    if mode ~= "Show on Hover" and mode ~= "Click Only" and mode ~= "Off" then return false, "Unknown floating button preview mode." end
+    getgenv().THUBPillPreview = mode
+    if type(self._ApplyPillPreview) == "function" then pcall(self._ApplyPillPreview, mode) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, mode
+end
+
+function Library:SetAdaptiveLayout(enabled)
+    getgenv().THUBAdaptiveLayout = enabled == true
+    if type(self._ReflowGroups) == "function" then pcall(self._ReflowGroups) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBAdaptiveLayout
+end
+
+function Library:SetDensity(density)
+    density = tostring(density or "Default")
+    if density ~= "Compact" and density ~= "Default" and density ~= "Comfortable" then return false, "Unknown control density." end
+    getgenv().THUBDensity = density
+    if type(self._ApplyDensity) == "function" then pcall(self._ApplyDensity, density) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, density
+end
+
+function Library:SetCornerRadius(radius)
+    local normalized = math.clamp(math.floor(tonumber(radius) or 8), 4, 18)
+    local changed = (tonumber(getgenv().THUBCornerRadius) or 8) ~= normalized
+    getgenv().THUBCornerRadius = normalized
+    if type(self._ApplyCornerRadius) == "function" then pcall(self._ApplyCornerRadius, normalized) end
+    if changed then ScheduleTHUBSettingsPersist() end
+    return normalized
+end
+
+function Library:SetMinimizeKey(key)
+    local keyName = tostring(key or "RightControl"):gsub("^Enum%.KeyCode%.", "")
+    local ok, keyCode = pcall(function() return Enum.KeyCode[keyName] end)
+    if not ok or not keyCode then return false, "Unknown keyboard key." end
+    getgenv().THUBMinimizeKey = keyName
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, keyCode
+end
+
+function Library:SetMinimizeOnStart(enabled)
+    getgenv().THUBMinimizeOnStart = enabled == true
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBMinimizeOnStart
+end
+
+function Library:SetMaskIdentity(enabled)
+    getgenv().THUBMaskIdentity = enabled == true
+    if type(self._RefreshProfilePrivacy) == "function" then pcall(self._RefreshProfilePrivacy) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBMaskIdentity
+end
+
+function Library:SetMaskAvatar(enabled)
+    getgenv().THUBMaskAvatar = enabled == true
+    if type(self._RefreshProfilePrivacy) == "function" then pcall(self._RefreshProfilePrivacy) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return getgenv().THUBMaskAvatar
+end
+
+function Library:ResetTheme()
+    getgenv().THUBCustomAccent = nil
+    return self:SetTheme("T HUB Blue")
+end
+
+function Library:ResetSettings()
+    self:SetTheme("T HUB Blue")
+    self:SetCustomAccent(nil)
+    self:SetCustomSurface("Background", nil)
+    self:SetCustomSurface("Element", nil)
+    if type(getgenv().THUBSetUIScale) == "function" then pcall(getgenv().THUBSetUIScale, 100) else getgenv().THUBUIScale = 1 end
+    self:SetReducedMotion(false)
+    self:SetAnimationsEnabled(true)
+    self:SetAnimationSpeed("Normal")
+    self:SetBackgroundBlur(false)
+    self:SetBackgroundDim(false)
+    self:SetDragLock(false)
+    self:SetNotificationsEnabled(true)
+    self:SetVFXLevel("Low")
+    self:SetDragStyle("Direct")
+    self:SetAfterimageTrail(false)
+    self:SetAdaptiveLayout(true)
+    self:SetDensity("Default")
+    self:SetCornerRadius(8)
+    self:SetMinimizeKey("RightControl")
+    self:SetMinimizeOnStart(false)
+    self:SetMaskIdentity(false)
+    self:SetMaskAvatar(false)
+    self:SetTransparency(0)
+    self:SetPillPreview("Show on Hover")
+    self:SetAntiAFK(false)
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    if type(self._SyncSettingsUI) == "function" then pcall(self._SyncSettingsUI) end
+    return true
 end
 
 local function CopyConfigValue(value, seen)
@@ -280,6 +804,27 @@ local function BuildTHUBConfigSnapshot()
         BackgroundBlur = getgenv().THUBBackgroundBlur == true,
         DragLocked = getgenv().THUBDragLocked == true,
         NotificationsEnabled = getgenv().THUBNotificationsEnabled ~= false,
+        Settings = {
+            CustomAccent = getgenv().THUBCustomAccent and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomAccent.R * 255 + 0.5), math.floor(getgenv().THUBCustomAccent.G * 255 + 0.5), math.floor(getgenv().THUBCustomAccent.B * 255 + 0.5)) or nil,
+            CustomBackground = getgenv().THUBCustomBackground and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomBackground.R * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.G * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.B * 255 + 0.5)) or nil,
+            CustomElement = getgenv().THUBCustomElement and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomElement.R * 255 + 0.5), math.floor(getgenv().THUBCustomElement.G * 255 + 0.5), math.floor(getgenv().THUBCustomElement.B * 255 + 0.5)) or nil,
+            AnimationsEnabled = getgenv().THUBAnimationsEnabled ~= false,
+            AnimationSpeed = tostring(getgenv().THUBAnimationSpeed or "Normal"),
+            VFXLevel = tostring(getgenv().THUBVFXLevel or "Low"),
+            DragStyle = tostring(getgenv().THUBDragStyle or "Direct"),
+            AfterimageTrail = getgenv().THUBAfterimageTrail == true,
+            AdaptiveLayout = getgenv().THUBAdaptiveLayout ~= false,
+            Density = tostring(getgenv().THUBDensity or "Default"),
+            CornerRadius = tonumber(getgenv().THUBCornerRadius) or 8,
+            MinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl"),
+            MinimizeOnStart = getgenv().THUBMinimizeOnStart == true,
+            AntiAFK = getgenv().THUBAntiAFK == true,
+            MaskIdentity = getgenv().THUBMaskIdentity == true,
+            MaskAvatar = getgenv().THUBMaskAvatar == true,
+            BackgroundDim = getgenv().THUBBackgroundDim == true,
+            Transparency = tonumber(getgenv().THUBTransparency) or 0,
+            PillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover"),
+        },
         Controls = {},
     }
     for _, control in ipairs(getgenv().THUBConfigControls or {}) do
@@ -306,6 +851,27 @@ local function ApplyTHUBConfigSnapshot(library, data)
     if type(data.UIScale) == "number" and type(getgenv().THUBSetUIScale) == "function" then
         pcall(getgenv().THUBSetUIScale, data.UIScale * 100)
     end
+    local savedSettings = type(data.Settings) == "table" and data.Settings or data
+    if type(savedSettings.AnimationsEnabled) == "boolean" then library:SetAnimationsEnabled(savedSettings.AnimationsEnabled) end
+    if type(savedSettings.AnimationSpeed) == "string" then library:SetAnimationSpeed(savedSettings.AnimationSpeed) end
+    if type(savedSettings.VFXLevel) == "string" then library:SetVFXLevel(savedSettings.VFXLevel) end
+    if type(savedSettings.DragStyle) == "string" then library:SetDragStyle(savedSettings.DragStyle) end
+    if type(savedSettings.AfterimageTrail) == "boolean" then library:SetAfterimageTrail(savedSettings.AfterimageTrail) end
+    if type(savedSettings.AdaptiveLayout) == "boolean" then library:SetAdaptiveLayout(savedSettings.AdaptiveLayout) end
+    if type(savedSettings.Density) == "string" then library:SetDensity(savedSettings.Density) end
+    if type(savedSettings.CornerRadius) == "number" then library:SetCornerRadius(savedSettings.CornerRadius) end
+    if type(savedSettings.MinimizeKey) == "string" then library:SetMinimizeKey(savedSettings.MinimizeKey) end
+    if type(savedSettings.MinimizeOnStart) == "boolean" then library:SetMinimizeOnStart(savedSettings.MinimizeOnStart) end
+    if type(savedSettings.AntiAFK) == "boolean" then library:SetAntiAFK(savedSettings.AntiAFK) end
+    if type(savedSettings.MaskIdentity) == "boolean" then library:SetMaskIdentity(savedSettings.MaskIdentity) end
+    if type(savedSettings.MaskAvatar) == "boolean" then library:SetMaskAvatar(savedSettings.MaskAvatar) end
+    if type(savedSettings.BackgroundDim) == "boolean" then library:SetBackgroundDim(savedSettings.BackgroundDim) end
+    if type(savedSettings.Transparency) == "number" then library:SetTransparency(savedSettings.Transparency) end
+    if type(savedSettings.PillPreview) == "string" then library:SetPillPreview(savedSettings.PillPreview) end
+    if savedSettings.CustomAccent ~= nil then library:SetCustomAccent(savedSettings.CustomAccent) end
+    if savedSettings.CustomBackground ~= nil then library:SetCustomSurface("Background", savedSettings.CustomBackground) end
+    if savedSettings.CustomElement ~= nil then library:SetCustomSurface("Element", savedSettings.CustomElement) end
+    if type(library._SyncSettingsUI) == "function" then pcall(library._SyncSettingsUI) end
 
     local loaded = 0
     if type(data.Controls) == "table" then
@@ -401,7 +967,9 @@ function Library:ImportConfigCode(code, targetName)
     local okDecode, data = pcall(function() return HttpService:JSONDecode(clean) end)
     if not okDecode or type(data) ~= "table" then return false, "Config code is invalid or corrupt." end
     if type(data.Controls) ~= "table" then return false, "Config code has no control data." end
+    self.ConfigLoading = true
     local loaded, message = ApplyTHUBConfigSnapshot(self, data)
+    self.ConfigLoading = false
     if loaded and targetName ~= nil and tostring(targetName) ~= "" then
         local saved, saveMessage = self:SaveConfig(targetName)
         if not saved then return true, message .. " Import applied, but saving failed: " .. tostring(saveMessage) end
@@ -415,7 +983,10 @@ function Library:LoadConfig(name)
     if type(encoded) ~= "string" then return false, "Config not found." end
     local okDecode, data = pcall(function() return HttpService:JSONDecode(encoded) end)
     if not okDecode or type(data) ~= "table" then return false, "Config is invalid or corrupt." end
-    return ApplyTHUBConfigSnapshot(self, data)
+    self.ConfigLoading = true
+    local loaded, message = ApplyTHUBConfigSnapshot(self, data)
+    self.ConfigLoading = false
+    return loaded, message
 end
 
 function Library:ListConfigs()
@@ -450,6 +1021,7 @@ function Library:DeleteConfig(name)
             if not okDelete then return false, tostring(err) end
         end
     end
+    if getgenv().THUBAutoLoadConfig == safeName then self:SetAutoLoadConfig(nil) end
     return true, "Deleted config " .. safeName .. "."
 end
 
@@ -492,6 +1064,12 @@ function Library:RenameConfig(oldName, newName)
         end
     end
 
+    if getgenv().THUBAutoLoadConfig == oldSafe then
+        getgenv().THUBAutoLoadConfig = newSafe
+        if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+        local autoLoadPath = CONFIG_FOLDER .. "/autoload.txt"
+        if type(writefile) == "function" then pcall(writefile, autoLoadPath, newSafe) end
+    end
     if movedOnDisk and oldFileRemoved then
         return true, "Renamed " .. oldSafe .. " to " .. newSafe .. "."
     elseif movedOnDisk then
@@ -499,6 +1077,126 @@ function Library:RenameConfig(oldName, newName)
     end
     return true, "Renamed in memory to " .. newSafe .. " (file API unavailable or write failed)."
 end
+
+local AUTOLOAD_CONFIG_PATH = CONFIG_FOLDER .. "/autoload.txt"
+
+function Library:GetAutoLoadConfig()
+    local current = getgenv().THUBAutoLoadConfig
+    if type(current) == "string" and current ~= "" then return SanitizeConfigName(current) end
+    if type(readfile) == "function" then
+        local okRead, value = pcall(function()
+            if type(isfile) == "function" then
+                local okExists, exists = pcall(isfile, AUTOLOAD_CONFIG_PATH)
+                if not okExists or not exists then return nil end
+            end
+            return readfile(AUTOLOAD_CONFIG_PATH)
+        end)
+        if okRead and type(value) == "string" and value:gsub("%s", "") ~= "" then
+            current = SanitizeConfigName(value)
+            getgenv().THUBAutoLoadConfig = current
+            return current
+        end
+    end
+    return nil
+end
+
+function Library:SetAutoLoadConfig(name)
+    if name == nil or tostring(name):gsub("%s", "") == "" then
+        getgenv().THUBAutoLoadConfig = nil
+        if type(delfile) == "function" then
+            local exists = true
+            if type(isfile) == "function" then
+                local okExists, value = pcall(isfile, AUTOLOAD_CONFIG_PATH)
+                exists = okExists and value == true
+            end
+            if exists then pcall(delfile, AUTOLOAD_CONFIG_PATH) end
+        end
+        if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+        return true, "Auto-load disabled."
+    end
+    local safeName = SanitizeConfigName(name)
+    local _, encoded = ReadTHUBConfig(safeName)
+    if type(encoded) ~= "string" then return false, "Config not found." end
+    getgenv().THUBAutoLoadConfig = safeName
+    if type(makefolder) == "function" then
+        pcall(function() if type(isfolder) ~= "function" or not isfolder(CONFIG_FOLDER) then makefolder(CONFIG_FOLDER) end end)
+    end
+    local fileSaved = false
+    if type(writefile) == "function" then fileSaved = pcall(writefile, AUTOLOAD_CONFIG_PATH, safeName) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, fileSaved and ("Auto-load set to " .. safeName .. ".") or ("Auto-load set to " .. safeName .. " in memory.")
+end
+
+function Library:LoadAutoLoadConfig()
+    local name = self:GetAutoLoadConfig()
+    if not name then return false, "No auto-load config is selected." end
+    return self:LoadConfig(name)
+end
+
+function Library:QueueAutoLoadConfig()
+    local name = self:GetAutoLoadConfig()
+    if not name then return false end
+    local generation = (getgenv().THUBAutoLoadGeneration or 0) + 1
+    getgenv().THUBAutoLoadGeneration = generation
+    task.spawn(function()
+        local startTime = os.clock()
+        local lastCount = -1
+        local stableFor = 0
+        while os.clock() - startTime < 15 do
+            task.wait(0.25)
+            if generation ~= getgenv().THUBAutoLoadGeneration then return end
+            local count = #(getgenv().THUBConfigControls or {})
+            if count == lastCount then stableFor = stableFor + 0.25 else stableFor = 0; lastCount = count end
+            if os.clock() - startTime >= 2 and stableFor >= 1.5 then break end
+        end
+        if generation ~= getgenv().THUBAutoLoadGeneration or self:GetAutoLoadConfig() ~= name then return end
+        if #(getgenv().THUBConfigControls or {}) == 0 and os.clock() - startTime < 4 then return end
+        local ok, result = self:LoadConfig(name)
+        getgenv().THUBAutoLoadResult = { Name = name, Loaded = ok == true, Result = tostring(result or "") }
+        if ok and type(self.Notify) == "function" then
+            pcall(self.Notify, self, { Title = "T HUB Config", Description = "Auto-loaded " .. name .. ".", Duration = 3 })
+        end
+    end)
+    return true
+end
+
+function Library:ExportConfigJSON(name)
+    if name ~= nil and tostring(name) ~= "" then
+        local _, encoded = ReadTHUBConfig(name)
+        if type(encoded) ~= "string" then return nil, "Config not found." end
+        return encoded
+    end
+    local okEncode, encoded = pcall(function() return HttpService:JSONEncode(BuildTHUBConfigSnapshot()) end)
+    if not okEncode then return nil, tostring(encoded) end
+    return encoded
+end
+
+function Library:ImportConfigJSON(raw, targetName)
+    return self:ImportConfigCode(raw, targetName)
+end
+
+local THUBConfigAPI = {}
+function THUBConfigAPI:Save(name) return Library:SaveConfig(name) end
+function THUBConfigAPI:Load(name) return Library:LoadConfig(name) end
+function THUBConfigAPI:Rename(oldName, newName) return Library:RenameConfig(oldName, newName) end
+function THUBConfigAPI:Delete(name) return Library:DeleteConfig(name) end
+function THUBConfigAPI:GetConfigs() return Library:ListConfigs() end
+function THUBConfigAPI:BuildSnapshot() return BuildTHUBConfigSnapshot() end
+function THUBConfigAPI:Export(name) return Library:ExportConfigJSON(name) end
+function THUBConfigAPI:ExportCode(name) return Library:ExportConfigCode(name) end
+function THUBConfigAPI:Import(code, targetName) return Library:ImportConfigCode(code, targetName) end
+function THUBConfigAPI:SetAutoLoad(name) return Library:SetAutoLoadConfig(name) end
+function THUBConfigAPI:GetAutoLoad() return Library:GetAutoLoadConfig() end
+function THUBConfigAPI:LoadAutoLoad() return Library:LoadAutoLoadConfig() end
+function THUBConfigAPI:QueueAutoLoad() return Library:QueueAutoLoadConfig() end
+function THUBConfigAPI:GetAutoLoadState()
+    return { Name = Library:GetAutoLoadConfig(), Result = getgenv().THUBAutoLoadResult }
+end
+function THUBConfigAPI:GetPath(name) return CONFIG_FOLDER .. "/" .. SanitizeConfigName(name) .. ".json" end
+function THUBConfigAPI:NormalizeName(name) return SanitizeConfigName(name) end
+function THUBConfigAPI:IsLoading() return Library.ConfigLoading == true end
+Library.Config = THUBConfigAPI
+Library.SaveManager = THUBConfigAPI
 
 function Library:ResetConfig()
     local resetCount = 0
@@ -517,48 +1215,249 @@ function Library:ResetConfig()
     return resetCount
 end
 
--- Re-apply a previously selected preset after the base palette has been initialized.
-if THUBThemePresets[getgenv().THUBTheme] then SetThemePalette(getgenv().THUBTheme, true) end
+-- Restore saved T HUB preferences after palettes exist, then apply the requested theme.
+LoadTHUBPersistentSettings()
+if not THUBThemePresets[getgenv().THUBTheme] then getgenv().THUBTheme = "T HUB Blue" end
+if getgenv().THUBAnimationSpeed ~= "Fast" and getgenv().THUBAnimationSpeed ~= "Normal" and getgenv().THUBAnimationSpeed ~= "Slow" then getgenv().THUBAnimationSpeed = "Normal" end
+if getgenv().THUBVFXLevel ~= "Off" and getgenv().THUBVFXLevel ~= "Low" and getgenv().THUBVFXLevel ~= "Full" then getgenv().THUBVFXLevel = "Low" end
+if getgenv().THUBDragStyle ~= "Direct" and getgenv().THUBDragStyle ~= "Smooth" and getgenv().THUBDragStyle ~= "Ghost Outline" then getgenv().THUBDragStyle = "Direct" end
+if getgenv().THUBDensity ~= "Compact" and getgenv().THUBDensity ~= "Default" and getgenv().THUBDensity ~= "Comfortable" then getgenv().THUBDensity = "Default" end
+if getgenv().THUBPillPreview ~= "Show on Hover" and getgenv().THUBPillPreview ~= "Click Only" and getgenv().THUBPillPreview ~= "Off" then getgenv().THUBPillPreview = "Show on Hover" end
+local validMinimizeKey, resolvedMinimizeKey = pcall(function() return Enum.KeyCode[getgenv().THUBMinimizeKey] end)
+if not validMinimizeKey or not resolvedMinimizeKey then getgenv().THUBMinimizeKey = "RightControl" end
+if type(getgenv().THUBAutoLoadConfig) == "string" and getgenv().THUBAutoLoadConfig ~= "" then
+    getgenv().THUBAutoLoadConfig = SanitizeConfigName(getgenv().THUBAutoLoadConfig)
+end
+SetThemePalette(getgenv().THUBTheme, true)
+UpdateTHUBAnimationSpeeds()
 
 local TweenService = game:GetService('TweenService')
 local uis = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
+local AntiAFK = { Enabled = false, Connection = nil }
+local function SimulateTHUBActivity()
+    local okVirtual, virtualUser = pcall(function() return game:GetService("VirtualUser") end)
+    if okVirtual and virtualUser then
+        pcall(function()
+            virtualUser:CaptureController()
+            virtualUser:ClickButton2(Vector2.new(0, 0))
+        end)
+    end
+    local okInput, virtualInput = pcall(function() return game:GetService("VirtualInputManager") end)
+    if okInput and virtualInput then
+        pcall(function() virtualInput:SendMouseMoveEvent(1, 1, game) end)
+    end
+end
+
+function Library:SetAntiAFK(enabled)
+    enabled = enabled == true
+    if enabled == AntiAFK.Enabled and (not enabled or AntiAFK.Connection) then return true end
+    if AntiAFK.Connection then
+        pcall(function() AntiAFK.Connection:Disconnect() end)
+        AntiAFK.Connection = nil
+    end
+    AntiAFK.Enabled = enabled
+    getgenv().THUBAntiAFK = enabled
+    if enabled then
+        local player = game:GetService("Players").LocalPlayer
+        if not player then
+            AntiAFK.Enabled = false
+            getgenv().THUBAntiAFK = false
+            return false, "LocalPlayer is not available."
+        end
+        local okConnect, connection = pcall(function()
+            return player.Idled:Connect(function()
+                if AntiAFK.Enabled then SimulateTHUBActivity() end
+            end)
+        end)
+        if not okConnect or not connection then
+            AntiAFK.Enabled = false
+            getgenv().THUBAntiAFK = false
+            return false, "Could not subscribe to the idle event."
+        end
+        AntiAFK.Connection = connection
+        self:AddCleanup(function()
+            AntiAFK.Enabled = false
+            if AntiAFK.Connection then pcall(function() AntiAFK.Connection:Disconnect() end) end
+            AntiAFK.Connection = nil
+        end)
+    end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true
+end
+
+function Library:IsAntiAFK()
+    return AntiAFK.Enabled == true
+end
+
+function Library:IsOpen()
+    return not self._Destroyed and getgenv().UIToggled == true
+end
+
+function Library:Show()
+    if not getgenv().UIToggled and type(self.ToggleUI) == "function" then self.ToggleUI() end
+    return self
+end
+
+function Library:Hide()
+    if getgenv().UIToggled and type(self.ToggleUI) == "function" then self.ToggleUI() end
+    return self
+end
+
+function Library:Toggle()
+    if type(self.ToggleUI) == "function" then self.ToggleUI() end
+    return self
+end
+
+function Library:GetOption(id)
+    local query = tostring(id or "")
+    for _, control in ipairs(getgenv().THUBConfigControls or {}) do
+        if control.ConfigKey == query or control.Name == query or control.StableId == query then return control end
+    end
+    for _, control in ipairs(getgenv().AllControls or {}) do
+        if control.Name == query then return control end
+    end
+    return nil
+end
+
+function Library:StopAllFeatures()
+    local stopped = 0
+    for _, control in ipairs(getgenv().THUBConfigControls or {}) do
+        if control.ConfigType == "Toggle" and type(control.ConfigGet) == "function" and type(control.ConfigSet) == "function" then
+            local okGet, value = pcall(control.ConfigGet)
+            if okGet and value == true then
+                local okSet = pcall(control.ConfigSet, false)
+                if okSet then stopped = stopped + 1 end
+            end
+        end
+    end
+    self:SetAntiAFK(false)
+    self.LastStoppedFeatureCount = stopped
+    return stopped
+end
+
+
 local function makeDraggable(topBarObject, object)
-	local dragging = nil
-	local dragInput = nil
-	local dragStart = nil
-	local startPosition = nil
-	topBarObject.InputBegan:Connect(function(input)
+    local dragging = false
+    local dragInput
+    local dragStart
+    local startPosition
+    local activeTween
+    local lastTrailAt = 0
+    local trailIndex = 0
+    local trailFrames = {}
+
+    local ghost = Instance.new("Frame")
+    ghost.Name = "THUBDragGhost"
+    ghost.Parent = object.Parent
+    ghost.AnchorPoint = object.AnchorPoint
+    ghost.Size = object.Size
+    ghost.BackgroundTransparency = 1
+    ghost.BorderSizePixel = 0
+    ghost.Visible = false
+    ghost.ZIndex = math.max(2, object.ZIndex + 1)
+    local ghostStroke = Instance.new("UIStroke")
+    ghostStroke.Name = "THUBGhostStroke"
+    ghostStroke.Color = getgenv().UIColor["Title Text Color"]
+    ghostStroke.Thickness = 1
+    ghostStroke.Transparency = 0.16
+    ghostStroke.Parent = ghost
+    local ghostCorner = Instance.new("UICorner")
+    ghostCorner.CornerRadius = UDim.new(0, 6)
+    ghostCorner.Parent = ghost
+    Library:AddCleanup(ghost)
+
+    for index = 1, 4 do
+        local frame = Instance.new("Frame")
+        frame.Name = "THUBDragTrail_" .. tostring(index)
+        frame.Parent = object.Parent
+        frame.AnchorPoint = object.AnchorPoint
+        frame.Size = object.Size
+        frame.BackgroundTransparency = 1
+        frame.BorderSizePixel = 0
+        frame.Visible = false
+        frame.ZIndex = math.max(1, object.ZIndex)
+        local stroke = Instance.new("UIStroke")
+        stroke.Name = "THUBTrailStroke"
+        stroke.Color = getgenv().UIColor["Title Text Color"]
+        stroke.Thickness = 1
+        stroke.Transparency = 0.55
+        stroke.Parent = frame
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 6)
+        corner.Parent = frame
+        trailFrames[index] = frame
+        Library:AddCleanup(frame)
+    end
+
+    local function AddTrail(position)
+        if getgenv().THUBAfterimageTrail ~= true or os.clock() - lastTrailAt < 0.11 then return end
+        lastTrailAt = os.clock()
+        trailIndex = trailIndex % #trailFrames + 1
+        local frame = trailFrames[trailIndex]
+        if not frame or not frame.Parent then return end
+        frame.Position = position
+        frame.Size = object.Size
+        frame.Visible = true
+        local token = (frame:GetAttribute("THUBTrailToken") or 0) + 1
+        frame:SetAttribute("THUBTrailToken", token)
+        task.delay(0.32, function()
+            if frame.Parent and frame:GetAttribute("THUBTrailToken") == token then frame.Visible = false end
+        end)
+    end
+
+    local function UpdatePosition(input)
+        if not dragging or not dragStart or not startPosition then return end
+        local delta = input.Position - dragStart
+        local target = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+        local style = getgenv().THUBDragStyle or "Direct"
+        if style == "Ghost Outline" then
+            ghost.Position = target
+            ghost.Size = object.Size
+            ghost.AnchorPoint = object.AnchorPoint
+            ghost.Visible = true
+        elseif style == "Smooth" then
+            if activeTween then pcall(function() activeTween:Cancel() end) end
+            activeTween = TweenService:Create(object, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = target })
+            activeTween:Play()
+        else
+            object.Position = target
+        end
+        AddTrail(object.Position)
+    end
+
+    local began = topBarObject.InputBegan:Connect(function(input)
         if getgenv().THUBDragLocked then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			dragStart = input.Position
-			startPosition = object.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
-			end)
-		end
-	end)
-	topBarObject.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
-		end
-	end)
-	uis.InputChanged:Connect(function(input)
-		if input == dragInput and dragging then
-			local delta = input.Position - dragStart
-			if not djtmemay and cac then
-				TweenService:Create(object, TweenInfo.new(DisableAnimation and 0 or 0.35, Enum.EasingStyle.Linear, Enum.EasingDirection.Out), {
-					Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
-				}):Play()
-			elseif not djtmemay and not cac then
-				object.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
-			end
-		end
-	end)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPosition = object.Position
+            ghost.Position = object.Position
+            ghost.Size = object.Size
+            ghost.AnchorPoint = object.AnchorPoint
+        end
+    end)
+    local changed = topBarObject.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+    end)
+    local globalChanged = uis.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then UpdatePosition(input) end
+    end)
+    local ended = uis.InputEnded:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+            if ghost.Visible and ghost.Parent then object.Position = ghost.Position end
+            ghost.Visible = false
+            dragging = false
+            dragStart = nil
+            startPosition = nil
+            if activeTween then pcall(function() activeTween:Cancel() end); activeTween = nil end
+        end
+    end)
+    Library:AddCleanup(began)
+    Library:AddCleanup(changed)
+    Library:AddCleanup(globalChanged)
+    Library:AddCleanup(ended)
 end
 
 Library_Function.Gui = Instance.new('ScreenGui')
@@ -626,6 +1525,7 @@ UICornerBtnHide.Parent = btnHideFrame
 UICornerBtnHide.CornerRadius = UDim.new(1, 0)
 
 Library.ToggleUI = function()
+    if Library._Destroyed then return end
 	getgenv().UIToggled = not getgenv().UIToggled
     if not getgenv().UIToggled and type(Library._HideTooltip) == "function" then
         pcall(Library._HideTooltip)
@@ -647,7 +1547,12 @@ Library.ToggleUI = function()
 end
 
 Library.DestroyUI = function()
+    Library._Destroyed = true
+    getgenv().UIToggled = false
+    getgenv().THUBCleanup = nil
     if type(Library._HideTooltip) == "function" then pcall(Library._HideTooltip) end
+    if Library.SetAntiAFK then pcall(Library.SetAntiAFK, Library, false) end
+    if Library.Cleanup then pcall(Library.Cleanup, Library, "destroy") end
     if Library.SetBackgroundBlur then Library:SetBackgroundBlur(false) end
 	if game.CoreGui:FindFirstChild("T HUB GUI") then
 		for i, v in ipairs(game.CoreGui:GetChildren()) do
@@ -670,10 +1575,15 @@ if true then
 	-- Function to update the button's position
 	local function update(input)
 		local delta = input.Position - dragStart
-		button.Position = UDim2.new(
-			startPos.X.Scale, startPos.X.Offset + delta.X,
-			startPos.Y.Scale, startPos.Y.Offset + delta.Y
-		)
+            local targetPosition = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+            if getgenv().THUBDragStyle == "Smooth" or getgenv().THUBDragStyle == "Ghost Outline" then
+                TweenService:Create(button, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = targetPosition }):Play()
+            else
+                button.Position = targetPosition
+            end
 	end
 	
 	-- Function to detect the start of dragging (for both mouse and touch)
@@ -714,21 +1624,45 @@ if true then
 	button.InputChanged:Connect(onInputChanged)
 	
 	-- RenderStepped updates the position while dragging
-	RunService.RenderStepped:Connect(function()
-		if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
-			dragging = true
-		end
-	
-		if dragging and dragInput then
-			update(dragInput)
-		end
-	end)
-		
+    local floatingDragConnection = RunService.RenderStepped:Connect(function()
+        if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then dragging = true end
+        if dragging and dragInput then update(dragInput) end
+    end)
+    Library:AddCleanup(floatingDragConnection)
 end
 
+btnHide.MouseEnter:Connect(function()
+    if getgenv().THUBPillPreview ~= "Show on Hover" then return end
+    TweenService:Create(btnHideFrame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 0.04,
+        Size = UDim2.fromOffset(54, 54),
+    }):Play()
+end)
+btnHide.MouseLeave:Connect(function()
+    if getgenv().THUBPillPreview ~= "Show on Hover" then return end
+    TweenService:Create(btnHideFrame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundTransparency = getgenv().UIToggled and 0 or 0.25,
+        Size = UDim2.fromOffset(50, 50),
+    }):Play()
+end)
 btnHide.MouseButton1Click:Connect(function() 
 	Library.ToggleUI()
 end)
+
+local MinimizeKeyConnection = uis.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed or input.UserInputType ~= Enum.UserInputType.Keyboard or uis:GetFocusedTextBox() then return end
+    local keyName = getgenv().THUBMinimizeKey or "RightControl"
+    local okKey, keyCode = pcall(function() return Enum.KeyCode[keyName] end)
+    if okKey and keyCode and input.KeyCode == keyCode then Library.ToggleUI() end
+end)
+Library:AddCleanup(MinimizeKeyConnection)
+
+function Library:Destroy(reason)
+    self:Cleanup(reason or "manual")
+    if type(self.DestroyUI) == "function" then self.DestroyUI() end
+    return self
+end
+Library.Unload = Library.Destroy
 
 local NotiContainer = Instance.new("Frame")
 local NotiList = Instance.new("UIListLayout")
@@ -927,6 +1861,7 @@ function Library:Notify(Setting, bypass)
 end
 
 function Library:CreateWindow(Setting)
+    Library._Destroyed = false
     local PlayersService = game:GetService("Players")
     local LocalPlayer = PlayersService.LocalPlayer
     local TitleNameMain = Setting.Title or "T HUB"
@@ -963,6 +1898,9 @@ function Library:CreateWindow(Setting)
 	Main.Position = UDim2.new(0.5, 0, 0.5, 0)
 	Main.AnchorPoint = Vector2.new(0.5, 0.5)
 	Main.Size = UDim2.new(0, 629, 0, 359)
+    local THUBSidebarWidth = 160
+    local THUBContentX = THUBSidebarWidth + 10
+    local THUBContentWidth = math.max(120, 629 - THUBContentX - 4)
 
 	local MainUIScale = Instance.new("UIScale")
 	MainUIScale.Name = "T_HUB_UIScale"
@@ -988,10 +1926,31 @@ function Library:CreateWindow(Setting)
 
 	maingui.ImageColor3 = getgenv().UIColor['Title Text Color']
 
+    local BackgroundDimGui = Instance.new("ScreenGui")
+    BackgroundDimGui.Name = "T HUB Dim"
+    BackgroundDimGui.IgnoreGuiInset = true
+    BackgroundDimGui.ResetOnSpawn = false
+    BackgroundDimGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    BackgroundDimGui.DisplayOrder = (tonumber(Library_Function.Gui.DisplayOrder) or 0) - 1
+    BackgroundDimGui.Parent = Library_Function.Gui.Parent
+    local BackgroundDimOverlay = Instance.new("Frame")
+    BackgroundDimOverlay.Name = "THUBBackgroundDim"
+    BackgroundDimOverlay.Parent = BackgroundDimGui
+    BackgroundDimOverlay.Size = UDim2.fromScale(1, 1)
+    BackgroundDimOverlay.Position = UDim2.fromScale(0, 0)
+    BackgroundDimOverlay.BackgroundColor3 = Color3.new(0, 0, 0)
+    BackgroundDimOverlay.BackgroundTransparency = 0.55
+    BackgroundDimOverlay.BorderSizePixel = 0
+    BackgroundDimOverlay.Active = false
+    BackgroundDimOverlay.Visible = false
+    BackgroundDimOverlay.ZIndex = 1
+    Library:AddCleanup(BackgroundDimGui)
+
 	MainContainer = Instance.new("ImageLabel")
 	MainContainer.Name = "MainContainer"
 	MainContainer.Parent = Main
 	MainContainer.BackgroundColor3 = getgenv().UIColor["Background Main Color"]
+	MainContainer.BackgroundTransparency = math.clamp(tonumber(getgenv().THUBTransparency) or 0, 0, 0.85)
 	MainContainer.Size = UDim2.new(1, 0, 1, 0)
 
 	local uistr = Instance.new("UIStroke", MainContainer);
@@ -1008,6 +1967,88 @@ function Library:CreateWindow(Setting)
 		NumberSequenceKeypoint.new(0, 0.86),
 		NumberSequenceKeypoint.new(1, 0.93)
 	}
+
+    Library._SetTransparency = function(value)
+        local transparency = math.clamp(tonumber(value) or 0, 0, 0.85)
+        if MainContainer.Parent then MainContainer.BackgroundTransparency = transparency end
+        return transparency
+    end
+    Library._SetBackgroundDim = function(enabled)
+        BackgroundDimOverlay.Visible = enabled == true
+        return BackgroundDimOverlay.Visible
+    end
+    Library._ApplyVFXSettings = function(level)
+        if not uigradient.Parent then return false end
+        if level == "Off" then
+            uigradient.Transparency = NumberSequence.new(1)
+        elseif level == "Full" then
+            uigradient.Transparency = NumberSequence.new{
+                NumberSequenceKeypoint.new(0, 0.72),
+                NumberSequenceKeypoint.new(1, 0.84)
+            }
+        else
+            uigradient.Transparency = NumberSequence.new{
+                NumberSequenceKeypoint.new(0, 0.86),
+                NumberSequenceKeypoint.new(1, 0.93)
+            }
+        end
+        return true
+    end
+    Library._ApplyPillPreview = function(mode)
+        getgenv().THUBPillPreview = mode
+        btnHideFrame.Size = UDim2.fromOffset(50, 50)
+        if mode == "Off" then
+            btnHideFrame.BackgroundTransparency = 0.24
+            imgHide.ImageTransparency = 0.18
+        else
+            btnHideFrame.BackgroundTransparency = getgenv().UIToggled and 0 or 0.25
+            imgHide.ImageTransparency = 0
+        end
+        return mode
+    end
+
+    local densityFactors = { Compact = 0.9, Default = 1, Comfortable = 1.08 }
+    local densityBaselines = setmetatable({}, { __mode = "k" })
+    local function ApplyDensityToObject(obj)
+        if not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
+        local original = densityBaselines[obj]
+        if not original then original = obj.TextSize; densityBaselines[obj] = original end
+        local factor = densityFactors[getgenv().THUBDensity] or 1
+        obj.TextSize = math.max(8, math.floor(original * factor + 0.5))
+    end
+    Library._ApplyDensity = function()
+        for _, obj in ipairs(Library_Function.Gui:GetDescendants()) do ApplyDensityToObject(obj) end
+        return true
+    end
+    local densityConnection = Library_Function.Gui.DescendantAdded:Connect(function(obj)
+        task.defer(function() if obj.Parent then ApplyDensityToObject(obj) end end)
+    end)
+    Library:AddCleanup(densityConnection)
+
+    local cornerRadiusBaselines = setmetatable({}, { __mode = "k" })
+    local function ApplyCornerToObject(obj)
+        if not obj:IsA("UICorner") then return end
+        local original = cornerRadiusBaselines[obj]
+        if not original then original = obj.CornerRadius; cornerRadiusBaselines[obj] = original end
+        if original.Scale >= 0.9 then return end -- preserve circular avatars and indicators
+        obj.CornerRadius = UDim.new(0, math.clamp(tonumber(getgenv().THUBCornerRadius) or 8, 4, 18))
+    end
+    Library._ApplyCornerRadius = function()
+        for _, obj in ipairs(Library_Function.Gui:GetDescendants()) do ApplyCornerToObject(obj) end
+        return true
+    end
+    local cornerConnection = Library_Function.Gui.DescendantAdded:Connect(function(obj)
+        task.defer(function() if obj.Parent then ApplyCornerToObject(obj) end end)
+    end)
+    Library:AddCleanup(cornerConnection)
+
+    Library._SetBackgroundDim(getgenv().THUBBackgroundDim)
+    Library._SetTransparency(getgenv().THUBTransparency)
+    Library._ApplyVFXSettings(getgenv().THUBVFXLevel)
+    Library._ApplyDensity()
+    Library._ApplyCornerRadius()
+    Library._ApplyPillPreview(getgenv().THUBPillPreview)
+    Library:SetBackgroundBlur(getgenv().THUBBackgroundBlur)
 
 	getgenv().ReadyForGuiLoaded = true
 	
@@ -1306,7 +2347,7 @@ addTMark(Ruafimg)
 	PageControl.Name = "Background1"
 	PageControl.Parent = Concacmain
 	PageControl.Position = UDim2.new(0, 5, 0, 0)
-	PageControl.Size = UDim2.new(0, 180, 0, 325)
+	PageControl.Size = UDim2.new(0, THUBSidebarWidth, 0, 325)
 	PageControl.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 	PageControl.BackgroundTransparency = 0.1
 
@@ -1374,7 +2415,7 @@ addTMark(Ruafimg)
 	PageSearch.AnchorPoint = Vector2.new(1, 0)
 	PageSearch.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
 	PageSearch.Position = UDim2.new(1, -5, 0, 5)
-	PageSearch.Size = UDim2.new(0, 170, 0, 25)
+	PageSearch.Size = UDim2.new(0, math.max(130, THUBSidebarWidth - 16), 0, 25)
 	PageSearch.ClipsDescendants = true
 
 	PageSearchCorner.Parent = PageSearch
@@ -1625,6 +2666,21 @@ addTMark(Ruafimg)
     ProfileDetailsUsername.TextTruncate = Enum.TextTruncate.AtEnd
     ProfileDetailsUsername.ZIndex = 72
 
+    local OriginalProfileDisplayName = ProfileDisplayName.Text
+    local OriginalProfileUsername = ProfileUsername.Text
+    local OriginalProfileAvatar = ProfileAvatar.Image
+    Library._RefreshProfilePrivacy = function()
+        local maskIdentity = getgenv().THUBMaskIdentity == true
+        local maskAvatar = getgenv().THUBMaskAvatar == true
+        ProfileDisplayName.Text = maskIdentity and "T HUB Player" or OriginalProfileDisplayName
+        ProfileUsername.Text = maskIdentity and "@private" or OriginalProfileUsername
+        ProfileDetailsName.Text = maskIdentity and "T HUB Player" or OriginalProfileDisplayName
+        ProfileDetailsUsername.Text = maskIdentity and "@private" or OriginalProfileUsername
+        ProfileAvatar.Image = maskAvatar and "" or OriginalProfileAvatar
+        ProfileDetailsAvatar.Image = maskAvatar and "" or OriginalProfileAvatar
+    end
+    Library._RefreshProfilePrivacy()
+
     local ProfileDetailsDivider = Instance.new("Frame")
     ProfileDetailsDivider.Name = "ProfileDetailsDivider"
     ProfileDetailsDivider.Parent = ProfileDetailsPanel
@@ -1762,6 +2818,7 @@ addTMark(Ruafimg)
             ProfileFrameCount, ProfileElapsed = 0, 0
         end
     end)
+    Library:AddCleanup(ProfileStatsConnection)
     ProfileDetailsPanel.Destroying:Connect(function()
         if ProfileStatsConnection and ProfileStatsConnection.Connected then ProfileStatsConnection:Disconnect() end
     end)
@@ -1771,8 +2828,8 @@ addTMark(Ruafimg)
 	MainPage.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	MainPage.BackgroundTransparency = 1.000
 	MainPage.ClipsDescendants = true
-	MainPage.Position = UDim2.new(0, 190, 0, 0)
-	MainPage.Size = UDim2.new(0, 435, 0, 325)
+	MainPage.Position = UDim2.new(0, THUBContentX, 0, 0)
+	MainPage.Size = UDim2.new(0, THUBContentWidth, 0, 325)
 
 	UIPage.Name = "UIPage"
 	UIPage.Parent = MainPage
@@ -1959,8 +3016,10 @@ addTMark(Ruafimg)
         if value > 0 and value <= 2 then value = value * 100 end
         value = math.clamp(value, 75, 125)
         local scale = value / 100
+        local changed = math.abs((tonumber(getgenv().THUBUIScale) or 1) - scale) > 0.0001
         MainUIScale.Scale = scale
         getgenv().THUBUIScale = scale
+        if changed then ScheduleTHUBSettingsPersist() end
         if not WindowZoomScaleChange then
             WindowZoomed = false
             WindowZoomRestoreScale = nil
@@ -1974,6 +3033,18 @@ addTMark(Ruafimg)
     getgenv().THUBSetUIScale = function(value)
         return Main_Function:SetUIScale(value)
     end
+    function Library:SetUIScale(percent)
+        return Main_Function:SetUIScale(percent)
+    end
+    function Library:SetScale(scale)
+        local value = tonumber(scale) or 1
+        if value > 0 and value <= 2 then value = value * 100 end
+        return Main_Function:SetUIScale(value)
+    end
+    function Library:GetScale()
+        return tonumber(getgenv().THUBUIScale) or 1
+    end
+    Library.Window = Main_Function
     Main_Function:SetUIScale((tonumber(getgenv().THUBUIScale) or 1) * 100)
 
     local function ApplyWindowZoom(scale)
@@ -2124,8 +3195,8 @@ addTMark(Ruafimg)
 		PageContainer.Name = "Page" .. CurrentPage
 		PageContainer.Parent = MainPage
 		PageContainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
-		PageContainer.Position = UDim2.new(0, 190, 0, 30)
-		PageContainer.Size = UDim2.new(0, 435, 0, 325)
+		PageContainer.Position = UDim2.new(0, 0, 0, 0)
+		PageContainer.Size = UDim2.new(1, 0, 0, 325)
 		PageContainer.LayoutOrder = LayoutOrder
 		PageContainer.BackgroundTransparency = getgenv().UIColor["Background 1 Transparency"]
 
@@ -2433,7 +3504,7 @@ addTMark(Ruafimg)
                 if not GroupColumns.Parent then return end
                 local hasLeft = HasContent(LeftColumn)
                 local hasRight = HasContent(RightColumn)
-                local useTwoColumns = PageList.AbsoluteSize.X >= 380 and hasLeft and hasRight
+                local useTwoColumns = getgenv().THUBAdaptiveLayout ~= false and PageList.AbsoluteSize.X >= 380 and hasLeft and hasRight
                 GroupColumns.Visible = hasLeft or hasRight
                 LeftColumn.Visible = hasLeft
                 RightColumn.Visible = hasRight
@@ -2448,6 +3519,8 @@ addTMark(Ruafimg)
             end
             columns.Reflow = Reflow
             GroupColumnReflows[GroupColumns] = Reflow
+            THUBGroupReflowRegistry[GroupColumns] = Reflow
+            GroupColumns.Destroying:Connect(function() THUBGroupReflowRegistry[GroupColumns] = nil end)
             PageList:GetPropertyChangedSignal("AbsoluteSize"):Connect(Reflow)
             LeftColumn.ChildAdded:Connect(Reflow)
             LeftColumn.ChildRemoved:Connect(Reflow)
@@ -2680,9 +3753,20 @@ addTMark(Ruafimg)
             Section.ChildRemoved:Connect(UpdateSectionSize)
             SectionList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(UpdateSectionSize)
             UpdateSectionSize()
-			local sectionFunction = {}
-			function sectionFunction:AddToggle(idk,Setting)
-				local Title = tostring(Setting.Text or Setting.Title) or ""
+				local sectionFunction = {}
+                local function NormalizeSectionIdConfig(id, config, fallbackTitle)
+                    if type(id) == "table" and config == nil then
+                        config = id
+                        id = config.Id or config.Flag or config.ConfigKey or config.Name or config.Title
+                    end
+                    if type(config) ~= "table" then config = { Title = tostring(config or id or fallbackTitle) } end
+                    if config.Id == nil and config.Flag == nil and id ~= nil then config.Id = id end
+                    if config.Title == nil and config.Text == nil then config.Title = tostring(id or fallbackTitle) end
+                    return id, config
+                end
+				function sectionFunction:AddToggle(idk,Setting)
+                    idk, Setting = NormalizeSectionIdConfig(idk, Setting, "Toggle")
+					local Title = tostring(Setting.Text or Setting.Title) or ""
 				local Desc = Setting.Desc or Setting.Description
 				local Default = Setting.Default
 				if Default == nil then
@@ -2827,7 +3911,7 @@ addTMark(Ruafimg)
                     TabButton = PageName
                 }
                 table.insert(getgenv().AllControls, controlData)
-                RegisterConfigControl(controlData, idk, "Toggle",
+                RegisterConfigControl(controlData, Setting.ConfigKey or Setting.Id or idk, "Toggle",
                     function() return Default end,
                     function(value) if type(value) == "boolean" then toggleFunction.SetStage(value) end end,
                     Default, Setting.SaveToConfig ~= false)
@@ -2839,9 +3923,23 @@ addTMark(Ruafimg)
                 
 				return toggleFunction
 			end
-        function sectionFunction:AddButton(Setting, Callback)
-        	local Title = Setting.Title or Setting.Text or ""
-        	local Callback = Setting.Callback or Setting.Func or function() end
+        function sectionFunction:AddButton(Setting, Callback, callbackThird)
+            local config = {}
+            if type(Setting) == "table" then
+                for key, value in pairs(Setting) do config[key] = value end
+                if type(Callback) == "function" and config.Callback == nil and config.Func == nil then config.Callback = Callback end
+            elseif type(Callback) == "table" then
+                for key, value in pairs(Callback) do config[key] = value end
+                config.Id = config.Id or Setting
+                config.Title = config.Title or config.Text or tostring(Setting or "Button")
+            elseif type(Callback) == "string" and type(callbackThird) == "function" then
+                config = { Title = tostring(Setting or "Button"), Desc = Callback, Callback = callbackThird }
+            else
+                config = { Title = tostring(Setting or "Button"), Callback = type(Callback) == "function" and Callback or callbackThird }
+            end
+            Setting = config
+            local Title = tostring(Setting.Title or Setting.Text or "")
+            local CallbackFn = Setting.Callback or Setting.Func or function() end
             local Button = Instance.new("Frame")
             local RowBG_1 = Instance.new("Frame")
             local UICorner_1 = Instance.new("UICorner")
@@ -2970,7 +4068,7 @@ addTMark(Ruafimg)
              end
              local function FireButton(...)
                  if buttonDisabled or buttonLoading then return false, "Button is disabled or loading." end
-                 local ok, result = pcall(Callback, ...)
+                 local ok, result = pcall(CallbackFn, ...)
                  if not ok then warn("[T HUB] Button callback failed:", result) end
                  return ok, result
              end
@@ -3045,7 +4143,7 @@ addTMark(Ruafimg)
                 end
                 function f:SetCallback(callback)
                     if type(callback) ~= "function" then return false end
-                    Callback = callback
+                    CallbackFn = callback
                     return self
                 end
                 function f:SetDisabled(state)
@@ -3302,8 +4400,479 @@ addTMark(Ruafimg)
             end
             sectionFunction.AddLogBox = sectionFunction.AddTerminal
 
-			function sectionFunction:AddLabel(text)
-				local Title = text
+            function sectionFunction:AddParagraph(Setting)
+                local config = type(Setting) == "table" and Setting or { Content = Setting }
+                local title = tostring(config.Title or config.Text or "")
+                local content = tostring(config.Content or config.Description or config.Desc or "")
+                local Root = Instance.new("Frame")
+                Root.Name = "T_HUB_Paragraph"
+                Root.Parent = Section
+                Root.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+                Root.BackgroundTransparency = 0.2
+                Root.BorderSizePixel = 0
+                Root.Size = UDim2.new(1, -10, 0, 0)
+                Root.AutomaticSize = Enum.AutomaticSize.Y
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0, 6)
+                corner.Parent = Root
+                local padding = Instance.new("UIPadding")
+                padding.PaddingTop = UDim.new(0, 8)
+                padding.PaddingBottom = UDim.new(0, 8)
+                padding.PaddingLeft = UDim.new(0, 10)
+                padding.PaddingRight = UDim.new(0, 10)
+                padding.Parent = Root
+                local layout = Instance.new("UIListLayout")
+                layout.Padding = UDim.new(0, 3)
+                layout.SortOrder = Enum.SortOrder.LayoutOrder
+                layout.Parent = Root
+                local TitleLabel = Instance.new("TextLabel")
+                TitleLabel.Name = "ParagraphTitle"
+                TitleLabel.Parent = Root
+                TitleLabel.BackgroundTransparency = 1
+                TitleLabel.Size = UDim2.new(1, 0, 0, 0)
+                TitleLabel.AutomaticSize = Enum.AutomaticSize.Y
+                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Text = title
+                TitleLabel.TextColor3 = getgenv().UIColor["Title Text Color"]
+                TitleLabel.TextSize = 14
+                TitleLabel.TextWrapped = true
+                TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+                TitleLabel.Visible = title ~= ""
+                local ContentLabel = Instance.new("TextLabel")
+                ContentLabel.Name = "ParagraphContent"
+                ContentLabel.Parent = Root
+                ContentLabel.BackgroundTransparency = 1
+                ContentLabel.Size = UDim2.new(1, 0, 0, 0)
+                ContentLabel.AutomaticSize = Enum.AutomaticSize.Y
+                ContentLabel.Font = Enum.Font.Gotham
+                ContentLabel.Text = content
+                ContentLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
+                ContentLabel.TextSize = 12
+                ContentLabel.TextWrapped = true
+                ContentLabel.TextXAlignment = Enum.TextXAlignment.Left
+                ContentLabel.TextYAlignment = Enum.TextYAlignment.Top
+                local handle = { Element = Root }
+                function handle:SetTitle(value)
+                    title = tostring(value or "")
+                    TitleLabel.Text = title
+                    TitleLabel.Visible = title ~= ""
+                    return self
+                end
+                function handle:SetContent(value)
+                    content = tostring(value or "")
+                    ContentLabel.Text = content
+                    return self
+                end
+                handle.SetDescription = handle.SetContent
+                function handle:SetVisible(value) Root.Visible = value == true; return self end
+                function handle:Destroy() if Root.Parent then Root:Destroy() end end
+                local controlData = { Name = title ~= "" and title or content, Section = Section, Element = Root, SectionName = Section_Name, TabName = Page_Name, TabButton = PageName }
+                table.insert(getgenv().AllControls, controlData)
+                BindTooltip(Root, config.Tooltip)
+                return handle
+            end
+
+            function sectionFunction:AddChangelog(Setting)
+                local config = type(Setting) == "table" and Setting or { Content = Setting }
+                local title = tostring(config.Title or "Release Notes")
+                local Root = Instance.new("Frame")
+                Root.Name = "T_HUB_Changelog"
+                Root.Parent = Section
+                Root.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+                Root.BackgroundTransparency = 0.16
+                Root.BorderSizePixel = 0
+                Root.Size = UDim2.new(1, -10, 0, 0)
+                Root.AutomaticSize = Enum.AutomaticSize.Y
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0, 7)
+                corner.Parent = Root
+                local stroke = Instance.new("UIStroke")
+                stroke.Color = getgenv().UIColor["Border Color"]
+                stroke.Transparency = 0.55
+                stroke.Parent = Root
+                local padding = Instance.new("UIPadding")
+                padding.PaddingTop = UDim.new(0, 9)
+                padding.PaddingBottom = UDim.new(0, 9)
+                padding.PaddingLeft = UDim.new(0, 10)
+                padding.PaddingRight = UDim.new(0, 10)
+                padding.Parent = Root
+                local list = Instance.new("UIListLayout")
+                list.Padding = UDim.new(0, 5)
+                list.SortOrder = Enum.SortOrder.LayoutOrder
+                list.Parent = Root
+                local Head = Instance.new("Frame")
+                Head.Name = "ChangelogHeader"
+                Head.Parent = Root
+                Head.BackgroundTransparency = 1
+                Head.Size = UDim2.new(1, 0, 0, 25)
+                local TitleLabel = Instance.new("TextLabel")
+                TitleLabel.Name = "ChangelogTitle"
+                TitleLabel.Parent = Head
+                TitleLabel.BackgroundTransparency = 1
+                TitleLabel.Size = UDim2.new(1, -92, 1, 0)
+                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Text = title
+                TitleLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
+                TitleLabel.TextSize = 13
+                TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+                TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+                local Badge = Instance.new("TextLabel")
+                Badge.Name = "VersionBadge"
+                Badge.Parent = Head
+                Badge.AnchorPoint = Vector2.new(1, 0.5)
+                Badge.Position = UDim2.new(1, 0, 0.5, 0)
+                Badge.Size = UDim2.new(0, 86, 0, 20)
+                Badge.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+                Badge.BorderSizePixel = 0
+                Badge.Font = Enum.Font.GothamBold
+                Badge.Text = tostring(config.Version or config.Tag or "UPDATE")
+                Badge.TextColor3 = getgenv().UIColor["Title Text Color"]
+                Badge.TextSize = 10
+                local badgeCorner = Instance.new("UICorner")
+                badgeCorner.CornerRadius = UDim.new(0, 5)
+                badgeCorner.Parent = Badge
+                local Summary = Instance.new("TextLabel")
+                Summary.Name = "ChangelogSummary"
+                Summary.Parent = Root
+                Summary.BackgroundTransparency = 1
+                Summary.Size = UDim2.new(1, 0, 0, 0)
+                Summary.AutomaticSize = Enum.AutomaticSize.Y
+                Summary.Font = Enum.Font.Gotham
+                Summary.Text = tostring(config.Description or config.Content or config.Summary or "")
+                Summary.TextColor3 = getgenv().UIColor["GUI Text Color"]
+                Summary.TextSize = 12
+                Summary.TextWrapped = true
+                Summary.TextXAlignment = Enum.TextXAlignment.Left
+                Summary.TextYAlignment = Enum.TextYAlignment.Top
+                Summary.Visible = Summary.Text ~= ""
+                local EntryList = Instance.new("Frame")
+                EntryList.Name = "ChangelogEntries"
+                EntryList.Parent = Root
+                EntryList.BackgroundTransparency = 1
+                EntryList.Size = UDim2.new(1, 0, 0, 0)
+                EntryList.AutomaticSize = Enum.AutomaticSize.Y
+                local entryLayout = Instance.new("UIListLayout")
+                entryLayout.Padding = UDim.new(0, 3)
+                entryLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                entryLayout.Parent = EntryList
+                local function AddEntry(text, order)
+                    local row = Instance.new("TextLabel")
+                    row.Name = "ChangeLine"
+                    row.Parent = EntryList
+                    row.LayoutOrder = order or (#EntryList:GetChildren())
+                    row.BackgroundTransparency = 1
+                    row.Size = UDim2.new(1, 0, 0, 0)
+                    row.AutomaticSize = Enum.AutomaticSize.Y
+                    row.Font = Enum.Font.Gotham
+                    row.Text = "•  " .. tostring(text or "")
+                    row.TextColor3 = getgenv().UIColor["Toggle Desc Color"]
+                    row.TextSize = 11
+                    row.TextWrapped = true
+                    row.TextXAlignment = Enum.TextXAlignment.Left
+                    row.TextYAlignment = Enum.TextYAlignment.Top
+                    return row
+                end
+                for index, item in ipairs(config.Changes or config.Entries or {}) do
+                    if type(item) == "table" then item = item.Text or item.Title or item.Description or "" end
+                    AddEntry(item, index)
+                end
+                local handle = { Element = Root }
+                function handle:SetTitle(value) title = tostring(value or ""); TitleLabel.Text = title; return self end
+                function handle:SetContent(value) Summary.Text = tostring(value or ""); Summary.Visible = Summary.Text ~= ""; return self end
+                function handle:AddEntry(value) AddEntry(value); return self end
+                function handle:SetVersion(value) Badge.Text = tostring(value or ""); return self end
+                function handle:SetVisible(value) Root.Visible = value == true; return self end
+                function handle:Destroy() if Root.Parent then Root:Destroy() end end
+                local controlData = { Name = title, Section = Section, Element = Root, SectionName = Section_Name, TabName = Page_Name, TabButton = PageName }
+                table.insert(getgenv().AllControls, controlData)
+                BindTooltip(Root, config.Tooltip)
+                return handle
+            end
+
+            function sectionFunction:AddColorpicker(Setting, maybeSetting)
+                local config = {}
+                if type(Setting) == "table" then
+                    for key, value in pairs(Setting) do config[key] = value end
+                elseif type(maybeSetting) == "table" then
+                    for key, value in pairs(maybeSetting) do config[key] = value end
+                    config.Id = config.Id or Setting
+                    config.Title = config.Title or config.Text or tostring(Setting or "Color")
+                else
+                    config = { Title = tostring(Setting or "Color") }
+                end
+                local title = tostring(config.Title or config.Text or "Color")
+                local callback = config.Callback
+                local initial = config.Default or config.Color or getgenv().UIColor["Title Text Color"]
+                local function ParseColor(value)
+                    if typeof(value) == "Color3" then return value end
+                    if type(value) == "table" and tonumber(value.R) and tonumber(value.G) and tonumber(value.B) then
+                        local r, g, b = tonumber(value.R), tonumber(value.G), tonumber(value.B)
+                        if r <= 1 and g <= 1 and b <= 1 then return Color3.new(r, g, b) end
+                        return Color3.fromRGB(r, g, b)
+                    end
+                    if type(value) == "string" then
+                        local hex = value:gsub("^#", "")
+                        if #hex == 6 and tonumber(hex, 16) then
+                            return Color3.fromRGB(tonumber(hex:sub(1,2),16), tonumber(hex:sub(3,4),16), tonumber(hex:sub(5,6),16))
+                        end
+                    end
+                    return nil
+                end
+                local function ToHex(color)
+                    return string.format("#%02X%02X%02X", math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5))
+                end
+                local current = ParseColor(initial) or Color3.fromRGB(60, 165, 255)
+                local Root = Instance.new("Frame")
+                Root.Name = "T_HUB_ColorPicker"
+                Root.Parent = Section
+                Root.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+                Root.BackgroundTransparency = getgenv().UIColor["Background 1 Transparency"]
+                Root.BorderSizePixel = 0
+                Root.Size = UDim2.new(1, -10, 0, 0)
+                Root.AutomaticSize = Enum.AutomaticSize.Y
+                Root.ClipsDescendants = true
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(0, 6)
+                corner.Parent = Root
+                local stroke = Instance.new("UIStroke")
+                stroke.Color = getgenv().UIColor["Border Color"]
+                stroke.Transparency = 0.6
+                stroke.Parent = Root
+                local Header = Instance.new("Frame")
+                Header.Name = "ColorPickerHeader"
+                Header.Parent = Root
+                Header.BackgroundTransparency = 1
+                Header.Size = UDim2.new(1, 0, 0, 34)
+                local TitleLabel = Instance.new("TextLabel")
+                TitleLabel.Parent = Header
+                TitleLabel.BackgroundTransparency = 1
+                TitleLabel.Position = UDim2.fromOffset(10, 0)
+                TitleLabel.Size = UDim2.new(1, -94, 1, 0)
+                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Text = title
+                TitleLabel.TextColor3 = getgenv().UIColor["Text Color"]
+                TitleLabel.TextSize = 13
+                TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+                local Preview = Instance.new("TextButton")
+                Preview.Name = "ColorPreview"
+                Preview.Parent = Header
+                Preview.AnchorPoint = Vector2.new(1, 0.5)
+                Preview.Position = UDim2.new(1, -7, 0.5, 0)
+                Preview.Size = UDim2.new(0, 76, 0, 24)
+                Preview.BorderSizePixel = 0
+                Preview.AutoButtonColor = false
+                Preview.Font = Enum.Font.Code
+                Preview.TextSize = 10
+                Preview.TextColor3 = Color3.new(1, 1, 1)
+                local previewCorner = Instance.new("UICorner")
+                previewCorner.CornerRadius = UDim.new(0, 4)
+                previewCorner.Parent = Preview
+                local PalettePanel = Instance.new("Frame")
+                PalettePanel.Name = "PalettePanel"
+                PalettePanel.Parent = Root
+                PalettePanel.Position = UDim2.new(0, 6, 0, 36)
+                PalettePanel.Size = UDim2.new(1, -12, 0, 0)
+                PalettePanel.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+                PalettePanel.BackgroundTransparency = 0.15
+                PalettePanel.BorderSizePixel = 0
+                PalettePanel.Visible = false
+                local panelCorner = Instance.new("UICorner")
+                panelCorner.CornerRadius = UDim.new(0, 5)
+                panelCorner.Parent = PalettePanel
+                local HexBox = Instance.new("TextBox")
+                HexBox.Name = "ColorHex"
+                HexBox.Parent = PalettePanel
+                HexBox.Position = UDim2.fromOffset(7, 6)
+                HexBox.Size = UDim2.new(0, 84, 0, 22)
+                HexBox.BackgroundColor3 = getgenv().UIColor["Background Main Color"]
+                HexBox.BorderSizePixel = 0
+                HexBox.ClearTextOnFocus = false
+                HexBox.Font = Enum.Font.Code
+                HexBox.PlaceholderText = "#RRGGBB"
+                HexBox.Text = ""
+                HexBox.TextColor3 = getgenv().UIColor["Text Color"]
+                HexBox.TextSize = 11
+                local hexCorner = Instance.new("UICorner")
+                hexCorner.CornerRadius = UDim.new(0, 4)
+                hexCorner.Parent = HexBox
+                local ApplyButton = Instance.new("TextButton")
+                ApplyButton.Name = "ApplyHex"
+                ApplyButton.Parent = PalettePanel
+                ApplyButton.Position = UDim2.fromOffset(97, 6)
+                ApplyButton.Size = UDim2.new(0, 56, 0, 22)
+                ApplyButton.BackgroundColor3 = getgenv().UIColor["Button Color"]
+                ApplyButton.BorderSizePixel = 0
+                ApplyButton.Font = Enum.Font.GothamBold
+                ApplyButton.Text = "APPLY"
+                ApplyButton.TextColor3 = Color3.new(1, 1, 1)
+                ApplyButton.TextSize = 10
+                local applyCorner = Instance.new("UICorner")
+                applyCorner.CornerRadius = UDim.new(0, 4)
+                applyCorner.Parent = ApplyButton
+                local SwatchGrid = Instance.new("Frame")
+                SwatchGrid.Name = "SwatchGrid"
+                SwatchGrid.Parent = PalettePanel
+                SwatchGrid.Position = UDim2.fromOffset(7, 34)
+                SwatchGrid.Size = UDim2.new(1, -14, 0, 54)
+                SwatchGrid.BackgroundTransparency = 1
+                local grid = Instance.new("UIGridLayout")
+                grid.CellSize = UDim2.fromOffset(22, 22)
+                grid.CellPadding = UDim2.fromOffset(5, 5)
+                grid.SortOrder = Enum.SortOrder.LayoutOrder
+                grid.Parent = SwatchGrid
+                local function SetValue(value, fire)
+                    local color = ParseColor(value)
+                    if not color then return false end
+                    current = color
+                    Preview.BackgroundColor3 = current
+                    Preview.Text = ToHex(current)
+                    HexBox.Text = ToHex(current)
+                    if fire and type(callback) == "function" then pcall(callback, current) end
+                    return true
+                end
+                local paletteColors = {
+                    Color3.fromRGB(60,165,255), Color3.fromRGB(0,194,255), Color3.fromRGB(99,102,241), Color3.fromRGB(168,85,247),
+                    Color3.fromRGB(16,185,129), Color3.fromRGB(0,220,130), Color3.fromRGB(249,115,22), Color3.fromRGB(239,68,68),
+                    Color3.fromRGB(244,63,94), Color3.fromRGB(255,255,255), Color3.fromRGB(170,170,160), Color3.fromRGB(32,34,40),
+                }
+                for index, color in ipairs(paletteColors) do
+                    local swatch = Instance.new("TextButton")
+                    swatch.Name = "ColorSwatch_" .. tostring(index)
+                    swatch.Parent = SwatchGrid
+                    swatch.LayoutOrder = index
+                    swatch.BackgroundColor3 = color
+                    swatch.BorderSizePixel = 0
+                    swatch.Text = ""
+                    local swatchCorner = Instance.new("UICorner")
+                    swatchCorner.CornerRadius = UDim.new(0, 4)
+                    swatchCorner.Parent = swatch
+                    swatch.MouseButton1Click:Connect(function() SetValue(color, true) end)
+                end
+                local open = false
+                local function SetOpen(value)
+                    open = value == true
+                    PalettePanel.Visible = open
+                    PalettePanel.Size = UDim2.new(1, -12, 0, open and 94 or 0)
+                    return open
+                end
+                Preview.MouseButton1Click:Connect(function() SetOpen(not open) end)
+                local function ApplyHex()
+                    if not SetValue(HexBox.Text, true) then HexBox.Text = ToHex(current) end
+                end
+                ApplyButton.MouseButton1Click:Connect(ApplyHex)
+                HexBox.FocusLost:Connect(function(enterPressed) if enterPressed then ApplyHex() end end)
+                SetValue(current, false)
+                local handle = { Element = Root }
+                function handle:SetValue(value, silent) return SetValue(value, not silent) end
+                function handle:GetValue() return current end
+                function handle:GetHex() return ToHex(current) end
+                function handle:SetOpen(value) SetOpen(value); return self end
+                function handle:SetVisible(value) Root.Visible = value == true; return self end
+                function handle:Destroy() if Root.Parent then Root:Destroy() end end
+                local controlData = { Name = title, Section = Section, Element = Root, SectionName = Section_Name, TabName = Page_Name, TabButton = PageName }
+                table.insert(getgenv().AllControls, controlData)
+                RegisterConfigControl(controlData, config.ConfigKey or config.Id or title, "Colorpicker",
+                    function() return ToHex(current) end,
+                    function(value) SetValue(value, true) end,
+                    ToHex(current), config.SaveToConfig ~= false)
+                BindTooltip(Root, config.Tooltip or config.Description or config.Desc)
+                return handle
+            end
+            sectionFunction.AddColorPicker = sectionFunction.AddColorpicker
+
+            function sectionFunction:AddFolder(Setting)
+                local config = type(Setting) == "table" and Setting or { Title = Setting }
+                local title = tostring(config.Title or config.Text or "Folder")
+                local FolderRoot = Instance.new("Frame")
+                FolderRoot.Name = "T_HUB_Folder"
+                FolderRoot.Parent = Section
+                FolderRoot.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+                FolderRoot.BackgroundTransparency = 0.14
+                FolderRoot.BorderSizePixel = 0
+                FolderRoot.Size = UDim2.new(1, -10, 0, 0)
+                FolderRoot.AutomaticSize = Enum.AutomaticSize.Y
+                FolderRoot.ClipsDescendants = true
+                local folderCorner = Instance.new("UICorner")
+                folderCorner.CornerRadius = UDim.new(0, 6)
+                folderCorner.Parent = FolderRoot
+                local folderStroke = Instance.new("UIStroke")
+                folderStroke.Color = getgenv().UIColor["Border Color"]
+                folderStroke.Transparency = 0.62
+                folderStroke.Parent = FolderRoot
+                local FolderHeader = Instance.new("TextButton")
+                FolderHeader.Name = "FolderHeader"
+                FolderHeader.Parent = FolderRoot
+                FolderHeader.Size = UDim2.new(1, 0, 0, 32)
+                FolderHeader.BackgroundTransparency = 1
+                FolderHeader.AutoButtonColor = false
+                FolderHeader.Font = Enum.Font.GothamBold
+                FolderHeader.Text = ""
+                local FolderTitle = Instance.new("TextLabel")
+                FolderTitle.Parent = FolderHeader
+                FolderTitle.BackgroundTransparency = 1
+                FolderTitle.Position = UDim2.fromOffset(10, 0)
+                FolderTitle.Size = UDim2.new(1, -34, 1, 0)
+                FolderTitle.Font = Enum.Font.GothamBold
+                FolderTitle.TextColor3 = getgenv().UIColor["Text Color"]
+                FolderTitle.TextSize = 12
+                FolderTitle.TextXAlignment = Enum.TextXAlignment.Left
+                local FolderContent = Instance.new("Frame")
+                FolderContent.Name = "FolderContent"
+                FolderContent.Parent = FolderRoot
+                FolderContent.Position = UDim2.new(0, 6, 0, 34)
+                FolderContent.Size = UDim2.new(1, -12, 0, 0)
+                FolderContent.BackgroundTransparency = 1
+                FolderContent.ClipsDescendants = true
+                local contentPadding = Instance.new("UIPadding")
+                contentPadding.PaddingBottom = UDim.new(0, 5)
+                contentPadding.Parent = FolderContent
+                local contentLayout = Instance.new("UIListLayout")
+                contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                contentLayout.Padding = UDim.new(0, 5)
+                contentLayout.Parent = FolderContent
+                local isOpen = config.DefaultOpen == true or config.Open == true
+                local function SetOpen(value)
+                    isOpen = value == true
+                    FolderTitle.Text = (isOpen and "▾  " or "▸  ") .. title
+                    FolderContent.Visible = isOpen
+                    FolderContent.AutomaticSize = isOpen and Enum.AutomaticSize.Y or Enum.AutomaticSize.None
+                    FolderContent.Size = UDim2.new(1, -12, 0, isOpen and FolderContent.Size.Y.Offset or 0)
+                    return isOpen
+                end
+                SetOpen(isOpen)
+                FolderHeader.MouseButton1Click:Connect(function() SetOpen(not isOpen) end)
+                local folderApi = { Element = FolderRoot, Content = FolderContent }
+                function folderApi:SetOpen(value) SetOpen(value); return self end
+                function folderApi:Toggle() SetOpen(not isOpen); return self end
+                function folderApi:IsOpen() return isOpen end
+                function folderApi:SetTitle(value) title = tostring(value or ""); SetOpen(isOpen); return self end
+                function folderApi:SetVisible(value) FolderRoot.Visible = value == true; return self end
+                function folderApi:Destroy() if FolderRoot.Parent then FolderRoot:Destroy() end end
+                setmetatable(folderApi, { __index = function(_, key)
+                    local method = sectionFunction[key]
+                    if type(method) ~= "function" then return nil end
+                    return function(_, ...)
+                        local previous = Section
+                        Section = FolderContent
+                        local result = table.pack(pcall(method, sectionFunction, ...))
+                        Section = previous
+                        if not result[1] then error(result[2], 0) end
+                        return table.unpack(result, 2, result.n)
+                    end
+                end })
+                local controlData = { Name = title, Section = Section, Element = FolderRoot, SectionName = Section_Name, TabName = Page_Name, TabButton = PageName }
+                table.insert(getgenv().AllControls, controlData)
+                BindTooltip(FolderRoot, config.Tooltip or config.Description or config.Desc)
+                return folderApi
+            end
+            sectionFunction.NewFolder = sectionFunction.AddFolder
+            sectionFunction.AddLogBox = sectionFunction.AddTerminal
+
+				function sectionFunction:AddLabel(text)
+                    local config = type(text) == "table" and text or {}
+                    local titleValue
+                    if type(text) == "table" then titleValue = config.Title or config.Text or config.Content else titleValue = text end
+					local Title = tostring(titleValue or "")
                 local LabelFrame = Instance.new("Frame")
                 local LabelBG = Instance.new("Frame")
                 local UICorner = Instance.new("UICorner")
@@ -3345,7 +4914,8 @@ addTMark(Ruafimg)
                 TextColor.TextXAlignment = Enum.TextXAlignment.Left
 				local labelFunction = {}
 				function labelFunction:SetText(text)
-					TextColor.Text = text
+					TextColor.Text = tostring(text or "")
+                    return self
 				end
 				function labelFunction.SetColor(color)
 					TextColor.TextColor3 = color
@@ -3359,6 +4929,7 @@ addTMark(Ruafimg)
                     TabButton = PageName
                 }
                 table.insert(getgenv().AllControls, controlData)
+                BindTooltip(LabelFrame, config.Tooltip or config.Description or config.Desc)
                 
 				return labelFunction
 			end
@@ -3802,7 +5373,7 @@ addTMark(Ruafimg)
                     SliderButton.InputEnded:Connect(onInputEnded)
                     SliderButton.InputChanged:Connect(onInputChanged)
                     
-                    RunService.RenderStepped:Connect(function()
+                    local sliderRenderConnection = RunService.RenderStepped:Connect(function()
                         if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
                             dragging = true
                         end
@@ -3826,6 +5397,7 @@ addTMark(Ruafimg)
                             Bar.Size = UDim2.new(percentage, 0, 1, 0)
                         end
                     end)
+				Library:AddCleanup(sliderRenderConnection)
                     
                     local function GetSliderValue(Value)
                         Value = tonumber(Value) or minValue
@@ -3889,9 +5461,10 @@ addTMark(Ruafimg)
                 return dropdownSectionFunction
             end
             
-			function sectionFunction:AddDropdown(idk, Setting)
-				local Title = tostring(Setting.Text or Setting.Title) or ""
-				local List = Setting.Values
+				function sectionFunction:AddDropdown(idk, Setting)
+                    idk, Setting = NormalizeSectionIdConfig(idk, Setting, "Dropdown")
+					local Title = tostring(Setting.Text or Setting.Title) or ""
+					local List = type(Setting.Values) == "table" and Setting.Values or {}
 				local Search = Setting.Search or false
 				local Selected = Setting.Selected or Setting.Multi or false
 				local Slider = Setting.Slider or false
@@ -4420,7 +5993,7 @@ addTMark(Ruafimg)
 								SliderButton.InputChanged:Connect(onInputChanged)
 										
 										-- RenderStepped updates the position while dragging
-								RunService.RenderStepped:Connect(function()
+								local dropdownSliderChoiceRender = RunService.RenderStepped:Connect(function()
 									if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
 										dragging = true
 									end
@@ -4432,6 +6005,7 @@ addTMark(Ruafimg)
 										Bar.Size = UDim2.new(0, math.clamp(dragInput.Position.X - Bar.AbsolutePosition.X, 0, SizeChia), 0, 6)
 									end
 								end)
+								Library:AddCleanup(dropdownSliderChoiceRender)
 							else
 								local dragging = false
 								local dragInput
@@ -4474,7 +6048,7 @@ addTMark(Ruafimg)
 								SliderButton.InputChanged:Connect(onInputChanged)
 										
 										-- RenderStepped updates the position while dragging
-								RunService.RenderStepped:Connect(function()
+								local dropdownSliderMultiRender = RunService.RenderStepped:Connect(function()
 									if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
 										dragging = true
 									end
@@ -4486,6 +6060,7 @@ addTMark(Ruafimg)
 										Bar.Size = UDim2.new(0, math.clamp(dragInput.Position.X - Bar.AbsolutePosition.X, 0, SizeChia), 0, 6)
 									end
 								end)
+								Library:AddCleanup(dropdownSliderMultiRender)
 							end
 							local function GetSliderValue(Value)
 								if tonumber(Value) <= minValue then
@@ -4797,7 +6372,7 @@ addTMark(Ruafimg)
                     GetValue = dropdownFunction.GetValue   -- THÊM DÒNG NÀY
                 }
                 table.insert(getgenv().AllControls, controlData)
-                RegisterConfigControl(controlData, Setting.ConfigKey or idk, "Dropdown",
+                RegisterConfigControl(controlData, Setting.ConfigKey or Setting.Id or idk, "Dropdown",
                     function() return dropdownFunction:GetValue() end,
                     function(value) dropdownFunction:SetValue(value) end,
                     dropdownFunction:GetValue(), Setting.SaveToConfig ~= false)
@@ -4904,6 +6479,7 @@ function sectionFunction:AddKeyBind(Setting, Callback)
         Bindkey.Text = "..."
         
         task.wait(0.2)
+        if Library._Destroyed or not Bindkey.Parent then Picking = false; return end
         
         local Connection
         Connection = uis.InputBegan:Connect(function(input)
@@ -4926,10 +6502,11 @@ function sectionFunction:AddKeyBind(Setting, Callback)
                 end
             end
         end)
+        Library:AddCleanup(Connection)
     end)
     
     -- Input Began (Press)
-    uis.InputBegan:Connect(function(input, gpe)
+    local keybindInputBegan = uis.InputBegan:Connect(function(input, gpe)
         if gpe or Picking then return end
         if uis:GetFocusedTextBox() then return end
         
@@ -4952,9 +6529,10 @@ function sectionFunction:AddKeyBind(Setting, Callback)
             end
         end
     end)
+    Library:AddCleanup(keybindInputBegan)
     
     -- Input Ended (Release) - Only for Hold mode
-    uis.InputEnded:Connect(function(input)
+    local keybindInputEnded = uis.InputEnded:Connect(function(input)
         if Picking then return end
         if uis:GetFocusedTextBox() then return end
         
@@ -4972,6 +6550,7 @@ function sectionFunction:AddKeyBind(Setting, Callback)
             pcall(Callback, false)
         end
     end)
+    Library:AddCleanup(keybindInputEnded)
     
     local controlData = {
         Name = TitleText,
@@ -5034,8 +6613,19 @@ function sectionFunction:AddKeyBind(Setting, Callback)
     
     return keybindFunction
 end
-			function sectionFunction:AddInput(idk, Setting)
-				local TitleText = tostring(Setting.Text or Setting.Title) or ""
+function sectionFunction:AddKeybind(idOrSettings, settings)
+    if type(idOrSettings) == "table" then return sectionFunction:AddKeyBind(idOrSettings, settings) end
+    local config = {}
+    if type(settings) == "table" then
+        for key, value in pairs(settings) do config[key] = value end
+    end
+    config.Id = config.Id or idOrSettings
+    config.Title = config.Title or config.Text or tostring(idOrSettings or "Keybind")
+    return sectionFunction:AddKeyBind(config)
+end
+					function sectionFunction:AddInput(idk, Setting)
+                    idk, Setting = NormalizeSectionIdConfig(idk, Setting, "Input")
+					local TitleText = tostring(Setting.Text or Setting.Title) or ""
 				local Placeholder = tostring(Setting.Placeholder) or ""
 				local Default = Setting.Default or false
 				local Number_Only = Setting.Numeric or false
@@ -5153,7 +6743,7 @@ end
                     TabButton = PageName
                 }
                 table.insert(getgenv().AllControls, controlData)
-                RegisterConfigControl(controlData, Setting.ConfigKey or idk, "Input",
+                RegisterConfigControl(controlData, Setting.ConfigKey or Setting.Id or idk, "Input",
                     function() return textbox_function.GetValue() end,
                     function(value) textbox_function.SetValue(tostring(value or "")) end,
                     Boxxx.Text, Setting.SaveToConfig ~= false)
@@ -5165,8 +6755,19 @@ end
                 
 				return textbox_function;
 			end
-			function sectionFunction:AddSlider(Setting)
-				local TitleText = tostring(Setting.Text or Setting.Title) or ""
+				function sectionFunction:AddSlider(Setting, maybeSetting)
+                    if type(Setting) ~= "table" then
+                        if type(maybeSetting) == "table" then
+                            local config = {}
+                            for key, value in pairs(maybeSetting) do config[key] = value end
+                            config.Id = config.Id or Setting
+                            config.Title = config.Title or config.Text or tostring(Setting or "Slider")
+                            Setting = config
+                        else
+                            Setting = { Title = tostring(Setting or "Slider") }
+                        end
+                    end
+					local TitleText = tostring(Setting.Text or Setting.Title) or ""
 				local minValue = tonumber(Setting.Min) or 0
 				local maxValue = tonumber(Setting.Max) or 100
 				if maxValue < minValue then minValue, maxValue = maxValue, minValue end
@@ -5335,7 +6936,7 @@ end
 				SliderButton.InputChanged:Connect(onInputChanged)
 						
 						-- RenderStepped updates the position while dragging
-				RunService.RenderStepped:Connect(function()
+				local sliderRenderConnection = RunService.RenderStepped:Connect(function()
 					if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
 						dragging = true
 					end
@@ -5347,6 +6948,7 @@ end
 						RenderSliderValue(value, true)
 					end
 				end)
+				Library:AddCleanup(sliderRenderConnection)
 				local function GetSliderValue(Value)
 					if not RenderSliderValue(Value, true) then
 						Sliderbox_2.Text = tostring(currentValue)
@@ -5381,10 +6983,45 @@ end
                     pcall(Callback, currentValue)
                 end
                 
-				return slider_function
+					return slider_function
+				end
+                function sectionFunction:NewLabel(text)
+                    return self:AddLabel(text)
+                end
+                function sectionFunction:NewParagraph(title, content)
+                    return self:AddParagraph({ Title = title, Content = content })
+                end
+                function sectionFunction:NewButton(title, description, callback)
+                    if type(description) == "function" and callback == nil then callback, description = description, "" end
+                    return self:AddButton({ Title = title, Description = description, Callback = callback })
+                end
+                function sectionFunction:NewToggle(title, description, callback, default)
+                    local id = tostring(title or "Toggle")
+                    return self:AddToggle(id, { Title = title, Description = description, Callback = callback, Default = default == true })
+                end
+                function sectionFunction:NewSlider(title, description, maximum, minimum, callback, default)
+                    return self:AddSlider({ Title = title, Description = description, Max = maximum, Min = minimum, Default = default or minimum, Rounding = 0, Callback = callback })
+                end
+                function sectionFunction:NewTextBox(title, description, callback, placeholder)
+                    local id = tostring(title or "Input")
+                    return self:AddInput(id, { Title = title, Description = description, Placeholder = placeholder or title, Callback = callback })
+                end
+                sectionFunction.NewInput = sectionFunction.NewTextBox
+                function sectionFunction:NewDropdown(title, description, values, callback, default)
+                    local id = tostring(title or "Dropdown")
+                    return self:AddDropdown(id, { Title = title, Description = description, Values = values, Default = default, Callback = callback })
+                end
+                function sectionFunction:NewColorPicker(title, description, default, callback)
+                    return self:AddColorpicker({ Title = title, Description = description, Default = default, Callback = callback })
+                end
+                sectionFunction.NewColorpicker = sectionFunction.NewColorPicker
+                function sectionFunction:NewKeybind(title, description, key, callback)
+                    local id = tostring(title or "Keybind")
+                    return self:AddKeybind(id, { Title = title, Description = description, Default = key, Mode = "Toggle", Callback = callback })
+                end
+                sectionFunction.NewKeyBind = sectionFunction.NewKeybind
+				return sectionFunction
 			end
-			return sectionFunction
-		end
         local pagefunc = {}
         function pagefunc:AddLeftGroupbox(name)
             return pageFunction:AddSection(name, false, false, nil, "Left")
@@ -5396,7 +7033,493 @@ end
         end
 
 
+    local SettingsTab = Main_Function:AddTab("Settings")
+    Main_Function.SettingsTab = SettingsTab
+    Library.SettingsTab = SettingsTab
+
+    local SettingsHandles = {}
+    local interface = SettingsTab:AddLeftGroupbox("Interface & Layout")
+    local motion = SettingsTab:AddRightGroupbox("Motion, Effects & Privacy")
+    local themes = SettingsTab:AddLeftGroupbox("T HUB Themes & Palette")
+    local configs = SettingsTab:AddRightGroupbox("Configuration Manager")
+    local session = SettingsTab:AddLeftGroupbox("Session Utilities")
+    local maintenance = SettingsTab:AddRightGroupbox("Maintenance")
+
+    SettingsHandles.MinimizeKey = interface:AddDropdown("THUB_MinimizeKey", {
+        Title = "Minimize / Restore Key",
+        Values = { "RightControl", "LeftControl", "F2", "F4", "Home", "Insert", "End" },
+        Default = getgenv().THUBMinimizeKey,
+        SaveToConfig = false,
+        Tooltip = "Toggle the T HUB window without changing the game UI.",
+        Callback = function(value) Library:SetMinimizeKey(value) end,
+    })
+    SettingsHandles.MinimizeOnStart = interface:AddToggle("THUB_MinimizeOnStart", {
+        Title = "Start Minimized",
+        Desc = "Keep the main window hidden after it is created; the hotkey still works.",
+        Default = getgenv().THUBMinimizeOnStart,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetMinimizeOnStart(value) end,
+    })
+    SettingsHandles.AdaptiveLayout = interface:AddToggle("THUB_AdaptiveLayout", {
+        Title = "Adaptive Two-Column Layout",
+        Desc = "Use side-by-side group boxes when there is enough content width.",
+        Default = getgenv().THUBAdaptiveLayout,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetAdaptiveLayout(value) end,
+    })
+    SettingsHandles.UIScale = interface:AddSlider({
+        Title = "UI Scale",
+        Min = 75,
+        Max = 125,
+        Default = math.floor((tonumber(getgenv().THUBUIScale) or 1) * 100 + 0.5),
+        Rounding = 0,
+        Callback = function(value) Library:SetUIScale(value) end,
+        Tooltip = "Adjust the full window size while preserving the tab and content layout.",
+    })
+    SettingsHandles.Density = interface:AddDropdown("THUB_Density", {
+        Title = "Control Density",
+        Values = { "Compact", "Default", "Comfortable" },
+        Default = getgenv().THUBDensity,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetDensity(value) end,
+    })
+    SettingsHandles.CornerRadius = interface:AddSlider({
+        Title = "Corner Radius",
+        Min = 4,
+        Max = 18,
+        Default = getgenv().THUBCornerRadius,
+        Rounding = 0,
+        Callback = function(value) Library:SetCornerRadius(value) end,
+    })
+    SettingsHandles.Transparency = interface:AddSlider({
+        Title = "Window Transparency",
+        Min = 0,
+        Max = 85,
+        Default = math.floor((tonumber(getgenv().THUBTransparency) or 0) * 100 + 0.5),
+        Rounding = 0,
+        Callback = function(value) Library:SetTransparency(value) end,
+    })
+    SettingsHandles.BackgroundDim = interface:AddToggle("THUB_BackgroundDim", {
+        Title = "Dim the Game Behind T HUB",
+        Default = getgenv().THUBBackgroundDim,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetBackgroundDim(value) end,
+    })
+    SettingsHandles.DragLock = interface:AddToggle("THUB_DragLock", {
+        Title = "Lock Window Position",
+        Default = getgenv().THUBDragLocked,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetDragLock(value) end,
+    })
+
+    SettingsHandles.Animations = motion:AddToggle("THUB_Animations", {
+        Title = "Smooth Animations",
+        Default = getgenv().THUBAnimationsEnabled,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetAnimationsEnabled(value) end,
+    })
+    SettingsHandles.AnimationSpeed = motion:AddDropdown("THUB_AnimationSpeed", {
+        Title = "Animation Speed",
+        Values = { "Fast", "Normal", "Slow" },
+        Default = getgenv().THUBAnimationSpeed,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetAnimationSpeed(value) end,
+    })
+    SettingsHandles.ReducedMotion = motion:AddToggle("THUB_ReducedMotion", {
+        Title = "Reduced Motion",
+        Desc = "Disable or soften UI motion for a calmer interface.",
+        Default = getgenv().THUBReducedMotion,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetReducedMotion(value) end,
+    })
+    SettingsHandles.VFX = motion:AddDropdown("THUB_VFX", {
+        Title = "Interface VFX Quality",
+        Values = { "Off", "Low", "Full" },
+        Default = getgenv().THUBVFXLevel,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetVFXLevel(value) end,
+    })
+    SettingsHandles.DragStyle = motion:AddDropdown("THUB_DragStyle", {
+        Title = "Window Drag Style",
+        Values = { "Direct", "Smooth", "Ghost Outline" },
+        Default = getgenv().THUBDragStyle,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetDragStyle(value) end,
+    })
+    SettingsHandles.Afterimage = motion:AddToggle("THUB_Afterimage", {
+        Title = "Drag Afterimage Trail",
+        Desc = "Show a small capped outline trail when dragging the main window.",
+        Default = getgenv().THUBAfterimageTrail,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetAfterimageTrail(value) end,
+    })
+    SettingsHandles.PillPreview = motion:AddDropdown("THUB_PillPreview", {
+        Title = "Floating Button Preview",
+        Values = { "Show on Hover", "Click Only", "Off" },
+        Default = getgenv().THUBPillPreview,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetPillPreview(value) end,
+    })
+    SettingsHandles.BackgroundBlur = motion:AddToggle("THUB_BackgroundBlur", {
+        Title = "Background Blur",
+        Desc = "Add a subtle Lighting blur while the T HUB window is open.",
+        Default = getgenv().THUBBackgroundBlur,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetBackgroundBlur(value) end,
+    })
+    SettingsHandles.Notifications = motion:AddToggle("THUB_Notifications", {
+        Title = "Notifications",
+        Default = getgenv().THUBNotificationsEnabled,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetNotificationsEnabled(value) end,
+    })
+    SettingsHandles.AntiAFK = motion:AddToggle("THUB_AntiAFK", {
+        Title = "Anti-AFK Protection",
+        Desc = "On Roblox idle events, send a small activity input. This is opt-in.",
+        Default = getgenv().THUBAntiAFK,
+        SaveToConfig = false,
+        Callback = function(value)
+            local ok, message = Library:SetAntiAFK(value)
+            if not ok and message then Library:Notify({ Title = "Anti-AFK", Description = tostring(message), Duration = 4 }) end
+        end,
+    })
+    SettingsHandles.MaskIdentity = motion:AddToggle("THUB_MaskIdentity", {
+        Title = "Mask Profile Name",
+        Desc = "Hide the displayed Roblox name in T HUB's profile card.",
+        Default = getgenv().THUBMaskIdentity,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetMaskIdentity(value) end,
+    })
+    SettingsHandles.MaskAvatar = motion:AddToggle("THUB_MaskAvatar", {
+        Title = "Mask Profile Avatar",
+        Desc = "Hide the avatar image in T HUB's profile card.",
+        Default = getgenv().THUBMaskAvatar,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetMaskAvatar(value) end,
+    })
+
+    SettingsHandles.Theme = themes:AddDropdown("THUB_Theme", {
+        Title = "Theme Preset",
+        Values = Library:ListThemes(),
+        Default = getgenv().THUBTheme,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetTheme(value) end,
+    })
+    Library._RefreshThemeDropdown = function()
+        local handle = SettingsHandles.Theme
+        if not handle then return false end
+        local values = Library:ListThemes()
+        if type(handle.GetNewList) == "function" then handle:GetNewList(values) end
+        if table.find(values, getgenv().THUBTheme) and type(handle.SetValue) == "function" then
+            pcall(handle.SetValue, handle, getgenv().THUBTheme)
+        end
+        return true
+    end
+    SettingsHandles.CustomAccent = themes:AddColorpicker({
+        Title = "Custom Accent",
+        Default = getgenv().THUBCustomAccent or getgenv().UIColor["Title Text Color"],
+        Tooltip = "Choose a custom accent color; use Reset Theme to remove it.",
+        Callback = function(color) Library:SetCustomAccent(color) end,
+    })
+    SettingsHandles.CustomBackground = themes:AddColorpicker({
+        Title = "Main Background Surface",
+        Default = getgenv().THUBCustomBackground or getgenv().UIColor["Background Main Color"],
+        Callback = function(color) Library:SetCustomSurface("Background", color) end,
+    })
+    SettingsHandles.CustomElement = themes:AddColorpicker({
+        Title = "Card / Element Surface",
+        Default = getgenv().THUBCustomElement or getgenv().UIColor["Background 1 Color"],
+        Callback = function(color) Library:SetCustomSurface("Element", color) end,
+    })
+    themes:AddButton({
+        Title = "Reset Theme & Palette",
+        Callback = function()
+            Library:ResetTheme()
+            Library:SetCustomSurface("Background", nil)
+            Library:SetCustomSurface("Element", nil)
+            if SettingsHandles.CustomAccent then SettingsHandles.CustomAccent:SetValue(getgenv().UIColor["Title Text Color"], true) end
+            if SettingsHandles.CustomBackground then SettingsHandles.CustomBackground:SetValue(getgenv().UIColor["Background Main Color"], true) end
+            if SettingsHandles.CustomElement then SettingsHandles.CustomElement:SetValue(getgenv().UIColor["Background 1 Color"], true) end
+            if SettingsHandles.Theme then SettingsHandles.Theme:SetValue("T HUB Blue") end
+            Library:Notify({ Title = "T HUB Theme", Description = "Palette restored to the T HUB Blue defaults.", Duration = 3 })
+        end,
+    })
+
+    local configNameInput
+    local configListDropdown
+    local configCodeInput
+    local function CurrentConfigName()
+        local typed = configNameInput and tostring(configNameInput.GetValue() or "") or ""
+        if typed:gsub("%s", "") ~= "" then return typed end
+        local selected = configListDropdown and configListDropdown.GetValue and configListDropdown.GetValue()
+        if type(selected) == "string" and selected ~= "" then return selected end
+        return "default"
+    end
+    local function RefreshConfigList(selectName)
+        if not configListDropdown then return end
+        local values = Library:ListConfigs()
+        configListDropdown:GetNewList(values)
+        if selectName and table.find(values, selectName) then
+            configListDropdown:SetValue(selectName)
+            if configNameInput then configNameInput.SetValue(selectName) end
+        end
+    end
+    configNameInput = configs:AddInput("THUB_ConfigName", {
+        Title = "Config Name",
+        Placeholder = "default",
+        Default = getgenv().THUBAutoLoadConfig or "default",
+        SaveToConfig = false,
+        Tooltip = "Config names are sanitized before they are used as file names.",
+    })
+    configListDropdown = configs:AddDropdown("THUB_ConfigList", {
+        Title = "Saved Configs",
+        Values = Library:ListConfigs(),
+        Default = "",
+        SaveToConfig = false,
+        Callback = function(value)
+            if type(value) == "string" and value ~= "" then
+                if configNameInput then configNameInput.SetValue(value) end
+            end
+        end,
+    })
+    configCodeInput = configs:AddInput("THUB_ConfigCode", {
+        Title = "Config Code",
+        Placeholder = "Paste a THUBCFG: code here",
+        Default = "",
+        SaveToConfig = false,
+        Tooltip = "Import validates JSON and applies stored UI options; it never runs code.",
+    })
+    configs:AddButton({
+        Title = "Save Config",
+        Callback = function()
+            local name = CurrentConfigName()
+            local ok, message = Library:SaveConfig(name)
+            RefreshConfigList(name)
+            Library:Notify({ Title = "T HUB Config", Description = tostring(message or (ok and "Saved." or "Save failed.")), Duration = 4 })
+        end,
+    })
+    configs:AddButton({
+        Title = "Load Config",
+        Callback = function()
+            local ok, message = Library:LoadConfig(CurrentConfigName())
+            if type(Library._SyncSettingsUI) == "function" then pcall(Library._SyncSettingsUI) end
+            Library:Notify({ Title = "T HUB Config", Description = tostring(message or (ok and "Loaded." or "Load failed.")), Duration = 4 })
+        end,
+    })
+    configs:AddButton({
+        Title = "Rename Selected Config",
+        Callback = function()
+            local selected = configListDropdown and configListDropdown.GetValue and configListDropdown.GetValue()
+            local oldName = type(selected) == "string" and selected ~= "" and selected or CurrentConfigName()
+            local newName = CurrentConfigName()
+            local ok, message = Library:RenameConfig(oldName, newName)
+            RefreshConfigList(ok and tostring(message):match("to ([%w_%-]+)") or nil)
+            Library:Notify({ Title = "T HUB Config", Description = tostring(message), Duration = 4 })
+        end,
+    })
+    local deleteConfirmInput = configs:AddInput("THUB_DeleteConfirm", {
+        Title = "Type DELETE to confirm deletion",
+        Placeholder = "DELETE",
+        Default = "",
+        SaveToConfig = false,
+    })
+    configs:AddButton({
+        Title = "Delete Selected Config",
+        Callback = function()
+            if tostring(deleteConfirmInput.GetValue() or "") ~= "DELETE" then
+                Library:Notify({ Title = "T HUB Config", Description = "Type DELETE in the confirmation field first.", Duration = 4 })
+                return
+            end
+            local selected = configListDropdown and configListDropdown.GetValue and configListDropdown.GetValue()
+            local name = type(selected) == "string" and selected ~= "" and selected or CurrentConfigName()
+            local ok, message = Library:DeleteConfig(name)
+            deleteConfirmInput.SetValue("")
+            RefreshConfigList()
+            Library:Notify({ Title = "T HUB Config", Description = tostring(message or (ok and "Deleted." or "Delete failed.")), Duration = 4 })
+        end,
+    })
+    configs:AddButton({
+        Title = "Export Config Code",
+        Callback = function()
+            local name = CurrentConfigName()
+            local code, message = Library:ExportConfigCode(name)
+            if code and configCodeInput then configCodeInput.SetValue(code) end
+            if code then
+                local copied, copyMessage = Library:CopyConfigCode(name)
+                Library:Notify({ Title = "T HUB Config", Description = copied and "Export code copied to clipboard." or tostring(copyMessage or message or "Code placed in the Config Code field."), Duration = 4 })
+            else
+                Library:Notify({ Title = "T HUB Config", Description = tostring(message or "Export failed."), Duration = 4 })
+            end
+        end,
+    })
+    configs:AddButton({
+        Title = "Import Config Code",
+        Callback = function()
+            local code = tostring(configCodeInput.GetValue() or "")
+            local targetName = CurrentConfigName()
+            local ok, message = Library:ImportConfigCode(code, targetName)
+            RefreshConfigList(ok and targetName or nil)
+            if type(Library._SyncSettingsUI) == "function" then pcall(Library._SyncSettingsUI) end
+            Library:Notify({ Title = "T HUB Config", Description = tostring(message or (ok and "Imported." or "Import failed.")), Duration = 4 })
+        end,
+    })
+    SettingsHandles.AutoLoad = configs:AddToggle("THUB_AutoLoad", {
+        Title = "Auto-load Selected Config",
+        Desc = "Load this config after controls finish registering on the next UI startup.",
+        Default = Library:GetAutoLoadConfig() ~= nil,
+        SaveToConfig = false,
+        Callback = function(enabled)
+            local ok, message
+            if enabled then ok, message = Library:SetAutoLoadConfig(CurrentConfigName())
+            else ok, message = Library:SetAutoLoadConfig(nil) end
+            if not ok and message then Library:Notify({ Title = "T HUB Config", Description = tostring(message), Duration = 4 }) end
+        end,
+    })
+    configs:AddButton({
+        Title = "Refresh Config List",
+        Callback = function() RefreshConfigList(); Library:Notify({ Title = "T HUB Config", Description = "Config list refreshed.", Duration = 2 }) end,
+    })
+
+    local function CopySessionValue(title, value)
+        value = tostring(value or "")
+        local copied = false
+        for _, name in ipairs({ "setclipboard", "toclipboard", "set_clipboard" }) do
+            local fn = getgenv()[name]
+            if type(fn) == "function" then
+                local ok = pcall(fn, value)
+                if ok then copied = true; break end
+            end
+        end
+        Library:Notify({ Title = copied and ("Copied " .. title) or title, Description = value ~= "" and value or "Unavailable.", Duration = 4 })
+        return copied
+    end
+    session:AddButton({
+        Title = "Copy Place ID",
+        Callback = function() CopySessionValue("Place ID", game.PlaceId) end,
+    })
+    session:AddButton({
+        Title = "Copy Current Server Job ID",
+        Callback = function() CopySessionValue("Job ID", game.JobId) end,
+    })
+    session:AddButton({
+        Title = "Copy User ID",
+        Callback = function()
+            local player = game:GetService("Players").LocalPlayer
+            CopySessionValue("User ID", player and player.UserId or "Unavailable")
+        end,
+    })
+    session:AddButton({
+        Title = "Rejoin Current Server",
+        Desc = "Teleport to the current place/server after an explicit button click.",
+        Callback = function()
+            local player = game:GetService("Players").LocalPlayer
+            local okTeleport, teleportService = pcall(function() return game:GetService("TeleportService") end)
+            if not okTeleport or not teleportService or not player or not game.PlaceId or game.PlaceId <= 0 then
+                Library:Notify({ Title = "T HUB Session", Description = "Rejoin is not available in this session.", Duration = 4 })
+                return
+            end
+            Library:Notify({ Title = "T HUB Session", Description = "Rejoining the current server...", Duration = 3 })
+            task.spawn(function()
+                local ok, err = pcall(function()
+                    if type(game.JobId) == "string" and game.JobId ~= "" then
+                        teleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, player)
+                    else
+                        teleportService:Teleport(game.PlaceId, player)
+                    end
+                end)
+                if not ok then Library:Notify({ Title = "T HUB Session", Description = "Teleport failed: " .. tostring(err), Duration = 5 }) end
+            end)
+        end,
+    })
+
+    maintenance:AddButton({
+        Title = "Stop All Registered Toggle Features",
+        Desc = "Turn off registered gameplay toggles that opted into config registration.",
+        Callback = function()
+            local stopped = Library:StopAllFeatures()
+            Library:Notify({ Title = "T HUB", Description = "Disabled " .. tostring(stopped) .. " registered toggle(s).", Duration = 4 })
+        end,
+    })
+    maintenance:AddButton({
+        Title = "Reset All Settings",
+        Callback = function()
+            Library:ResetSettings()
+            Library:Notify({ Title = "T HUB", Description = "Settings restored to T HUB defaults.", Duration = 4 })
+        end,
+    })
+    maintenance:AddButton({
+        Title = "Unload T HUB UI",
+        Desc = "Disconnect tracked UI/runtime tasks and remove the T HUB screens.",
+        Callback = function() Library:Destroy("user_unload") end,
+    })
+
+    Library._SyncThemeUI = function()
+        local themeHandle = SettingsHandles.Theme
+        if themeHandle and type(themeHandle.GetValue) == "function" and type(themeHandle.SetValue) == "function" then
+            local okValue, selected = pcall(themeHandle.GetValue, themeHandle)
+            if not okValue or selected ~= getgenv().THUBTheme then pcall(themeHandle.SetValue, themeHandle, getgenv().THUBTheme) end
+        end
+        local function setColor(handle, value)
+            if handle and type(handle.SetValue) == "function" then pcall(handle.SetValue, handle, value, true) end
+        end
+        setColor(SettingsHandles.CustomAccent, getgenv().THUBCustomAccent or getgenv().UIColor["Title Text Color"])
+        setColor(SettingsHandles.CustomBackground, getgenv().THUBCustomBackground or getgenv().UIColor["Background Main Color"])
+        setColor(SettingsHandles.CustomElement, getgenv().THUBCustomElement or getgenv().UIColor["Background 1 Color"])
+    end
+
+    Library._SyncSettingsUI = function()
+        local function setToggle(handle, value)
+            if handle and type(handle.SetStage) == "function" then pcall(handle.SetStage, value) end
+        end
+        local function setInput(handle, value)
+            if handle and type(handle.SetValue) == "function" then pcall(handle.SetValue, value) end
+        end
+        local function setDropdown(handle, value)
+            if handle and type(handle.SetValue) == "function" then pcall(handle.SetValue, handle, value) end
+        end
+        local function setColor(handle, value)
+            if handle and type(handle.SetValue) == "function" then pcall(handle.SetValue, handle, value, true) end
+        end
+        setDropdown(SettingsHandles.Theme, getgenv().THUBTheme)
+        setDropdown(SettingsHandles.MinimizeKey, getgenv().THUBMinimizeKey)
+        setToggle(SettingsHandles.MinimizeOnStart, getgenv().THUBMinimizeOnStart)
+        setToggle(SettingsHandles.AdaptiveLayout, getgenv().THUBAdaptiveLayout)
+        setInput(SettingsHandles.UIScale, math.floor((tonumber(getgenv().THUBUIScale) or 1) * 100 + 0.5))
+        setDropdown(SettingsHandles.Density, getgenv().THUBDensity)
+        setInput(SettingsHandles.CornerRadius, getgenv().THUBCornerRadius)
+        setInput(SettingsHandles.Transparency, math.floor((tonumber(getgenv().THUBTransparency) or 0) * 100 + 0.5))
+        setToggle(SettingsHandles.BackgroundDim, getgenv().THUBBackgroundDim)
+        setToggle(SettingsHandles.DragLock, getgenv().THUBDragLocked)
+        setToggle(SettingsHandles.Animations, getgenv().THUBAnimationsEnabled)
+        setDropdown(SettingsHandles.AnimationSpeed, getgenv().THUBAnimationSpeed)
+        setToggle(SettingsHandles.ReducedMotion, getgenv().THUBReducedMotion)
+        setDropdown(SettingsHandles.VFX, getgenv().THUBVFXLevel)
+        setDropdown(SettingsHandles.DragStyle, getgenv().THUBDragStyle)
+        setToggle(SettingsHandles.Afterimage, getgenv().THUBAfterimageTrail)
+        setDropdown(SettingsHandles.PillPreview, getgenv().THUBPillPreview)
+        setToggle(SettingsHandles.BackgroundBlur, getgenv().THUBBackgroundBlur)
+        setToggle(SettingsHandles.Notifications, getgenv().THUBNotificationsEnabled)
+        setToggle(SettingsHandles.AntiAFK, getgenv().THUBAntiAFK)
+        setToggle(SettingsHandles.MaskIdentity, getgenv().THUBMaskIdentity)
+        setToggle(SettingsHandles.MaskAvatar, getgenv().THUBMaskAvatar)
+        setToggle(SettingsHandles.AutoLoad, Library:GetAutoLoadConfig() ~= nil)
+        setColor(SettingsHandles.CustomAccent, getgenv().THUBCustomAccent or getgenv().UIColor["Title Text Color"])
+        setColor(SettingsHandles.CustomBackground, getgenv().THUBCustomBackground or getgenv().UIColor["Background Main Color"])
+        setColor(SettingsHandles.CustomElement, getgenv().THUBCustomElement or getgenv().UIColor["Background 1 Color"])
+    end
+    SettingsTab.Controls = SettingsHandles
+
+    -- Settings are built in the same legacy AddTab system; caller-created tabs remain intact.
+    task.defer(function()
+        if getgenv().THUBMinimizeOnStart and Library_Function.Gui.Parent then Library.ToggleUI() end
+        if Library:GetAutoLoadConfig() then Library:QueueAutoLoadConfig() end
+    end)
+
 	return Main_Function
+end
+
+getgenv().THUBCleanup = function(reason)
+    return Library:Destroy(reason or "reload")
 end
 
 return Library
