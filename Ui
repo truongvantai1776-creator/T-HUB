@@ -503,6 +503,9 @@ UICornerBtnHide.CornerRadius = UDim.new(1, 0)
 
 Library.ToggleUI = function()
 	getgenv().UIToggled = not getgenv().UIToggled
+    if not getgenv().UIToggled and type(Library._HideTooltip) == "function" then
+        pcall(Library._HideTooltip)
+    end
 	local sizeXY = getgenv().UIToggled and (getgenv().T1 and 46 or 50) or (getgenv().T1 and 44 or 48)
 	TweenService:Create(imgHide, TweenInfo.new(DisableAnimation and 0 or .25), {
 		Size = UDim2.new(0, sizeXY, 0, sizeXY)
@@ -520,6 +523,7 @@ Library.ToggleUI = function()
 end
 
 Library.DestroyUI = function()
+    if type(Library._HideTooltip) == "function" then pcall(Library._HideTooltip) end
     if Library.SetBackgroundBlur then Library:SetBackgroundBlur(false) end
 	if game.CoreGui:FindFirstChild("T HUB GUI") then
 		for i, v in ipairs(game.CoreGui:GetChildren()) do
@@ -885,6 +889,111 @@ function Library:CreateWindow(Setting)
 	MainCorner.Name = "MainCorner"
 	MainCorner.Parent = MainContainer
 
+    -- Delayed tooltips: a small, blue T HUB surface for optional control help text.
+    local TooltipFrame = Instance.new("Frame")
+    TooltipFrame.Name = "THUBTooltip"
+    TooltipFrame.Parent = MainContainer
+    TooltipFrame.BackgroundColor3 = getgenv().UIColor["Background Main Color"]
+    TooltipFrame.BackgroundTransparency = 1
+    TooltipFrame.BorderSizePixel = 0
+    TooltipFrame.Size = UDim2.fromOffset(220, 34)
+    TooltipFrame.Visible = false
+    TooltipFrame.Active = false
+    TooltipFrame.ClipsDescendants = true
+    TooltipFrame.ZIndex = 150
+
+    local TooltipCorner = Instance.new("UICorner")
+    TooltipCorner.CornerRadius = UDim.new(0, 5)
+    TooltipCorner.Parent = TooltipFrame
+    local TooltipStroke = Instance.new("UIStroke")
+    TooltipStroke.Color = getgenv().UIColor["Border Color"]
+    TooltipStroke.Thickness = 1
+    TooltipStroke.Transparency = 0.12
+    TooltipStroke.Parent = TooltipFrame
+
+    local TooltipText = Instance.new("TextLabel")
+    TooltipText.Name = "TooltipText"
+    TooltipText.Parent = TooltipFrame
+    TooltipText.BackgroundTransparency = 1
+    TooltipText.Position = UDim2.fromOffset(8, 5)
+    TooltipText.Size = UDim2.new(1, -16, 1, -10)
+    TooltipText.Font = Enum.Font.Gotham
+    TooltipText.Text = ""
+    TooltipText.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    TooltipText.TextSize = 12
+    TooltipText.TextWrapped = true
+    TooltipText.TextXAlignment = Enum.TextXAlignment.Left
+    TooltipText.TextYAlignment = Enum.TextYAlignment.Center
+    TooltipText.ZIndex = 151
+
+    local TooltipTextService = game:GetService("TextService")
+    local TooltipToken = 0
+    local TooltipTarget
+    local function HideTooltip(target)
+        if target and TooltipTarget ~= target then return end
+        TooltipToken = TooltipToken + 1
+        TooltipTarget = nil
+        TooltipFrame.Visible = false
+    end
+    local function ShowTooltip(target, rawText)
+        if not target or not target.Parent then return end
+        if uis.TouchEnabled and not uis.KeyboardEnabled then return end
+        local text = tostring(rawText or "")
+        if text:gsub("%s", "") == "" then return end
+
+        TooltipToken = TooltipToken + 1
+        local token = TooltipToken
+        TooltipTarget = target
+        task.delay(0.32, function()
+            if token ~= TooltipToken or TooltipTarget ~= target then return end
+            if not target.Parent or not target:IsDescendantOf(MainContainer) or not getgenv().UIToggled then return end
+
+            local maxTextWidth = 232
+            local firstBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(maxTextWidth, 180))
+            local width = math.clamp(firstBounds.X + 16, 120, 248)
+            local wrappedBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(width - 16, 180))
+            local height = math.clamp(wrappedBounds.Y + 12, 28, 96)
+            local targetPosition = target.AbsolutePosition - MainContainer.AbsolutePosition
+            local targetSize = target.AbsoluteSize
+            local containerSize = MainContainer.AbsoluteSize
+            local x = math.clamp(targetPosition.X + targetSize.X / 2 - width / 2, 6, math.max(6, containerSize.X - width - 6))
+            local y = targetPosition.Y - height - 6
+            if y < 6 then y = targetPosition.Y + targetSize.Y + 6 end
+            y = math.clamp(y, 6, math.max(6, containerSize.Y - height - 6))
+            local uiScale = tonumber(MainUIScale.Scale) or 1
+            if uiScale <= 0 then uiScale = 1 end
+
+            TooltipText.Text = text
+            TooltipFrame.Size = UDim2.fromOffset(width / uiScale, height / uiScale)
+            TooltipFrame.Position = UDim2.fromOffset(math.floor(x / uiScale), math.floor(y / uiScale))
+            TooltipFrame.BackgroundTransparency = 0.28
+            TooltipText.TextTransparency = 0.2
+            TooltipFrame.Visible = true
+
+            local fadeTime = (getgenv().THUBReducedMotion or DisableAnimation) and 0 or 0.1
+            if fadeTime > 0 then
+                TweenService:Create(TooltipFrame, TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                    BackgroundTransparency = 0.08
+                }):Play()
+                TweenService:Create(TooltipText, TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                    TextTransparency = 0
+                }):Play()
+            else
+                TooltipFrame.BackgroundTransparency = 0.08
+                TooltipText.TextTransparency = 0
+            end
+        end)
+    end
+    local function BindTooltip(target, rawText)
+        if not target or rawText == nil then return end
+        local text = tostring(rawText)
+        if text:gsub("%s", "") == "" then return end
+        target.MouseEnter:Connect(function() ShowTooltip(target, text) end)
+        target.MouseLeave:Connect(function() HideTooltip(target) end)
+        target.Destroying:Connect(function() HideTooltip(target) end)
+    end
+    Library._HideTooltip = function() HideTooltip() end
+
 	Concacontainer.Name = "Concacontainer"
 	Concacontainer.Parent = MainContainer
 	Concacontainer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -967,6 +1076,8 @@ addTMark(Ruafimg)
     local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 22, -31)
     local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 22, -5)
 
+    BindTooltip(CloseUIButton, "Ẩn giao diện T HUB. Dùng nút nổi để mở lại.")
+    BindTooltip(DeleteUIButton, "Xóa UI T HUB sau khi xác nhận.")
     CloseUIButton.MouseButton1Click:Connect(function()
         Library.ToggleUI()
     end)
@@ -1056,6 +1167,7 @@ addTMark(Ruafimg)
         Library.DestroyUI()
     end)
     DeleteUIButton.MouseButton1Click:Connect(function()
+        HideTooltip()
         DeleteConfirmOverlay.Visible = true
     end)
 
@@ -1212,13 +1324,25 @@ addTMark(Ruafimg)
 
     -- Thêm biến để lưu thông tin section
     local sectionInfo = {}
+    local SearchEmptyLabels = {}
+    local function SetSearchEmptyState(visible)
+        for index = #SearchEmptyLabels, 1, -1 do
+            local label = SearchEmptyLabels[index]
+            if label.Parent then
+                label.Visible = visible
+            else
+                table.remove(SearchEmptyLabels, index)
+            end
+        end
+    end
     
-    -- Tạo hàm GlobalSearch nếu chưa tồn tại
-    if not GlobalSearch then
+    -- Rebind search to this window so repeat loads never keep stale page references.
+    do
         GlobalSearch = function(searchText)
             searchText = string.lower(searchText)
             
             if searchText == "" then
+                SetSearchEmptyState(false)
                 -- Hiển thị tất cả như cũ
                 for _, control in pairs(getgenv().AllControls) do
                     control.TabButton.Visible = true
@@ -1329,10 +1453,8 @@ addTMark(Ruafimg)
                 end
             end
             
-            -- Nếu không tìm thấy gì cả, hiển thị thông báo
-            if not next(foundTabs) then
-                -- Có thể thêm thông báo "Không tìm thấy kết quả" ở đây nếu muốn
-            end
+            -- Empty state stays inside each page and appears only when the global query has no matches.
+            SetSearchEmptyState(next(foundTabs) == nil)
         end
     end
     
@@ -1469,6 +1591,24 @@ addTMark(Ruafimg)
 		PageContainer.Size = UDim2.new(0, 435, 0, 325)
 		PageContainer.LayoutOrder = LayoutOrder
 		PageContainer.BackgroundTransparency = getgenv().UIColor["Background 1 Transparency"]
+
+        local SearchEmptyLabel = Instance.new("TextLabel")
+        SearchEmptyLabel.Name = "SearchEmptyState"
+        SearchEmptyLabel.Parent = PageContainer
+        SearchEmptyLabel.BackgroundTransparency = 1
+        SearchEmptyLabel.Position = UDim2.new(0, 12, 0, 62)
+        SearchEmptyLabel.Size = UDim2.new(1, -24, 0, 36)
+        SearchEmptyLabel.Font = Enum.Font.GothamMedium
+        SearchEmptyLabel.Text = "No matching results. Try another search."
+        SearchEmptyLabel.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+        SearchEmptyLabel.TextSize = 13
+        SearchEmptyLabel.TextWrapped = true
+        SearchEmptyLabel.TextXAlignment = Enum.TextXAlignment.Center
+        SearchEmptyLabel.TextYAlignment = Enum.TextYAlignment.Center
+        SearchEmptyLabel.Visible = false
+        SearchEmptyLabel.Active = false
+        SearchEmptyLabel.ZIndex = 20
+        table.insert(SearchEmptyLabels, SearchEmptyLabel)
 
 		UICorner.CornerRadius = UDim.new(0, 4)
 		UICorner.Parent = PageContainer
@@ -2014,6 +2154,7 @@ addTMark(Ruafimg)
                 if Callback and Default ~= nil then
                     pcall(Callback, Default)
                 end
+                BindTooltip(ToggleFrame, Setting.Tooltip)
                 
 				return toggleFunction
 			end
@@ -2186,6 +2327,7 @@ addTMark(Ruafimg)
                     
                     Callback()
                 end)
+                BindTooltip(Button, Setting.Tooltip or Setting.Description or Setting.Desc)
                 local f = {}
                 function f:SetTitle(vl)
                     TextColor_1.Text = vl
@@ -3702,6 +3844,7 @@ addTMark(Ruafimg)
                     function() return dropdownFunction:GetValue() end,
                     function(value) dropdownFunction:SetValue(value) end,
                     dropdownFunction:GetValue(), Setting.SaveToConfig ~= false)
+                BindTooltip(DropdownFrame, Setting.Tooltip or Setting.Description or Setting.Desc)
                 
                 if Default and Callback then
                     pcall(Callback, Default)
@@ -3929,6 +4072,7 @@ function sectionFunction:AddKeyBind(Setting, Callback)
     if Callback and Default then
         pcall(Callback, Default)
     end
+    BindTooltip(BindFrame, Setting.Tooltip or Setting.Description or Setting.Desc)
     
     return keybindFunction
 end
@@ -4055,6 +4199,7 @@ end
                     function() return textbox_function.GetValue() end,
                     function(value) textbox_function.SetValue(tostring(value or "")) end,
                     Boxxx.Text, Setting.SaveToConfig ~= false)
+                BindTooltip(BoxFrame, Setting.Tooltip or Setting.Description or Setting.Desc)
                 
                 if Callback and Default then
                     pcall(Callback, Default)
@@ -4269,6 +4414,7 @@ end
                     function() return slider_function.GetValue() end,
                     function(value) slider_function.SetValue(tonumber(value) or minValue) end,
                     DefaultValue, Setting.SaveToConfig ~= false)
+                BindTooltip(SliderFrame, Setting.Tooltip or Setting.Description or Setting.Desc)
                 
                 if Callback and DefaultValue then
                     pcall(Callback, DefaultValue)
