@@ -1,4 +1,12 @@
--- T HUB UI | blue/black theme
+-- T HUB UI | CM-inspired layout, preserving the restored T HUB API/components.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_cm_layout_20261211_r1"
+local existingT_HUBLibrary = getgenv().THUBLibrary
+if type(existingT_HUBLibrary) == "table"
+    and existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID
+    and existingT_HUBLibrary._Destroyed ~= true
+then
+    return existingT_HUBLibrary
+end
 if type(getgenv().THUBCleanup) == "function" then pcall(getgenv().THUBCleanup, "reload") end
 if getgenv().THUB then 
 	if game.CoreGui:FindFirstChild("T HUB GUI") then
@@ -422,7 +430,8 @@ ApplyPaletteToObject = function(obj, palette)
     end
     if obj:IsA("GuiObject") then
         if name == "MainContainer" then obj.BackgroundColor3 = palette["Background Main Color"]
-        elseif name == "Background1" then obj.BackgroundColor3 = palette["Background 1 Color"]
+        elseif name == "Background1" or name == "TopMain" or name == "T_HUB_Footer" then obj.BackgroundColor3 = palette["Background 1 Color"]
+        elseif name == "StatusDot" and obj.Parent and obj.Parent.Name == "T_HUB_Footer" then obj.BackgroundColor3 = palette["Title Text Color"]
         elseif name == "Background2" then obj.BackgroundColor3 = palette["Background 2 Color"]
         elseif name == "Background3" then obj.BackgroundColor3 = palette["Background 3 Color"]
         elseif name == "PageInLine" or name == "Linesec" then obj.BackgroundColor3 = palette["Page Selected Color"]
@@ -437,6 +446,7 @@ ApplyPaletteToObject = function(obj, palette)
         if name == "GUITextColor" or name == "TextLabelMain" then obj.TextColor3 = palette["GUI Text Color"]
         elseif name == "Sectiontitle" then obj.TextColor3 = palette["Section Text Color"]
         elseif name == "ToggleDesc" then obj.TextColor3 = palette["Toggle Desc Color"]
+        elseif name == "StatusText" and obj.Parent and obj.Parent.Name == "T_HUB_Footer" then obj.TextColor3 = palette["Placeholder Text Color"]
         elseif name == "TextColorPlaceholder" then
             obj.TextColor3 = palette["Text Color"]
             if obj:IsA("TextBox") then obj.PlaceholderColor3 = palette["Placeholder Text Color"] end
@@ -1550,6 +1560,7 @@ Library.DestroyUI = function()
     Library._Destroyed = true
     getgenv().UIToggled = false
     getgenv().THUBCleanup = nil
+    if getgenv().THUBLibrary == Library then getgenv().THUBLibrary = nil end
     if type(Library._HideTooltip) == "function" then pcall(Library._HideTooltip) end
     if Library.SetAntiAFK then pcall(Library.SetAntiAFK, Library, false) end
     if Library.Cleanup then pcall(Library.Cleanup, Library, "destroy") end
@@ -1861,6 +1872,10 @@ function Library:Notify(Setting, bypass)
 end
 
 function Library:CreateWindow(Setting)
+    -- Reuse the live legacy window when feature scripts call CreateWindow again.
+    if Library.Window and not Library._Destroyed then
+        return Library.Window
+    end
     Library._Destroyed = false
     local PlayersService = game:GetService("Players")
     local LocalPlayer = PlayersService.LocalPlayer
@@ -1897,14 +1912,32 @@ function Library:CreateWindow(Setting)
 	Main.BackgroundTransparency = 1.000
 	Main.Position = UDim2.new(0.5, 0, 0.5, 0)
 	Main.AnchorPoint = Vector2.new(0.5, 0.5)
-	Main.Size = UDim2.new(0, 629, 0, 359)
-    local THUBSidebarWidth = 160
-    local THUBContentX = THUBSidebarWidth + 10
-    local THUBContentWidth = math.max(120, 629 - THUBContentX - 4)
+    local currentCamera = workspace.CurrentCamera
+    local viewport = currentCamera and currentCamera.ViewportSize or Vector2.new(1280, 720)
+    local THUBWindowWidth = math.floor(math.min(720, math.max(320, viewport.X - 24)))
+    local THUBWindowHeight = math.floor(math.min(500, math.max(280, viewport.Y - 24)))
+    local THUBHeaderHeight = 48
+    local THUBFooterHeight = 28
+    local THUBBodyHeight = math.max(160, THUBWindowHeight - THUBHeaderHeight - THUBFooterHeight)
+    local THUBSidebarInset = 8
+    local THUBSidebarWidth = THUBWindowWidth < 480 and 118 or 160
+    local THUBContentX = THUBSidebarInset + THUBSidebarWidth + 12
+    local THUBContentInset = 8
+    local THUBPanelHeight = math.max(160, THUBBodyHeight - 16)
+    local THUBContentWidth = math.max(120, THUBWindowWidth - THUBContentX - THUBContentInset)
+    Main.Size = UDim2.fromOffset(THUBWindowWidth, THUBWindowHeight)
 
 	local MainUIScale = Instance.new("UIScale")
 	MainUIScale.Name = "T_HUB_UIScale"
-	MainUIScale.Scale = getgenv().THUBUIScale or 1
+    local savedUIScale = math.clamp(tonumber(getgenv().THUBUIScale) or 1, 0.75, 1.25)
+    local fitScale = math.min(
+        (viewport.X - 24) / THUBWindowWidth,
+        (viewport.Y - 24) / THUBWindowHeight,
+        1.25
+    )
+    local initialUIScale = math.clamp(math.min(savedUIScale, fitScale), 0.75, 1.25)
+    getgenv().THUBUIScale = initialUIScale
+	MainUIScale.Scale = initialUIScale
 	MainUIScale.Parent = Main
 
 	makeDraggable(Main, Main)
@@ -2052,7 +2085,7 @@ function Library:CreateWindow(Setting)
 
 	getgenv().ReadyForGuiLoaded = true
 	
-	MainCorner.CornerRadius = UDim.new(0, 5)
+	MainCorner.CornerRadius = UDim.new(0, 12)
 	MainCorner.Name = "MainCorner"
 	MainCorner.Parent = MainContainer
 
@@ -2166,8 +2199,8 @@ function Library:CreateWindow(Setting)
 	Concacontainer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	Concacontainer.BackgroundTransparency = 1.000
 	Concacontainer.ClipsDescendants = true
-	Concacontainer.Position = UDim2.new(0, 0, 0, 30)
-	Concacontainer.Size = UDim2.new(1, 0, 1, -30)
+	Concacontainer.Position = UDim2.new(0, 0, 0, THUBHeaderHeight)
+	Concacontainer.Size = UDim2.new(1, 0, 1, -(THUBHeaderHeight + THUBFooterHeight))
 	
 	Concacmain.Name = "Concacmain"
 	Concacmain.Parent = Concacontainer
@@ -2178,14 +2211,14 @@ function Library:CreateWindow(Setting)
 	
 	TopMain.Name = "TopMain"
 	TopMain.Parent = MainContainer
-	TopMain.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	TopMain.BackgroundTransparency = 1.000
-	TopMain.Size = UDim2.new(1, 0, 0, 25)
+	TopMain.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+	TopMain.BackgroundTransparency = 0.08
+	TopMain.Size = UDim2.new(1, 0, 0, THUBHeaderHeight)
 	
 	local TopStroke = Instance.new("Frame", TopMain)
 	TopStroke.Name = "TopStroke"
 	TopStroke.BackgroundColor3 = getgenv().UIColor["Border Color"]
-	TopStroke.BackgroundTransparency = 0.6
+	TopStroke.BackgroundTransparency = 0.35
 	TopStroke.BorderSizePixel = 0
 	TopStroke.Position = UDim2.new(0, 0, 1, -1)
 	TopStroke.Size = UDim2.new(1, 0, 0, 1)
@@ -2194,8 +2227,8 @@ function Library:CreateWindow(Setting)
 	Ruafimg.Parent = TopMain
 	Ruafimg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	Ruafimg.BackgroundTransparency = 1.000
-	Ruafimg.Position = UDim2.new(0, 5, 0, 0)
-	Ruafimg.Size = UDim2.new(0, 25, 0, 25)
+	Ruafimg.Position = UDim2.new(0, 10, 0, 7)
+	Ruafimg.Size = UDim2.new(0, 34, 0, 34)
 	Ruafimg.Image = getgenv().UIColor["Logo Image"]
 addTMark(Ruafimg)
 
@@ -2203,8 +2236,8 @@ addTMark(Ruafimg)
 	TextLabelMain.Parent = TopMain
 	TextLabelMain.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	TextLabelMain.BackgroundTransparency = 1.000
-	TextLabelMain.Position = UDim2.new(0, 38, 0, 0)
-	TextLabelMain.Size = UDim2.new(1, -125, 1, 0)
+	TextLabelMain.Position = UDim2.new(0, 52, 0, 0)
+	TextLabelMain.Size = UDim2.new(1, -190, 1, 0)
 	TextLabelMain.Font = Enum.Font.GothamBold
 	TextLabelMain.RichText = true
 	TextLabelMain.TextSize = 16.000
@@ -2225,7 +2258,7 @@ addTMark(Ruafimg)
         button.Parent = TopMain
         button.AnchorPoint = Vector2.new(1, 0.5)
         button.Position = UDim2.new(1, rightOffset, 0.5, 0)
-        button.Size = UDim2.new(0, width, 0, 20)
+        button.Size = UDim2.new(0, width, 0, 28)
         button.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
         button.BackgroundTransparency = 0.08
         button.BorderSizePixel = 0
@@ -2241,9 +2274,9 @@ addTMark(Ruafimg)
         return button
     end
 
-    local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 22, -31)
-    local ZoomUIButton = CreateHeaderButton("ZoomUIButton", "□", 22, -57)
-    local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 22, -5)
+    local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 28, -68)
+    local ZoomUIButton = CreateHeaderButton("ZoomUIButton", "□", 28, -36)
+    local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 28, -4)
     local CloseProfileDetailsPanel
 
     BindTooltip(CloseUIButton, "Ẩn giao diện T HUB. Dùng nút nổi để mở lại.")
@@ -2346,14 +2379,15 @@ addTMark(Ruafimg)
 
 	PageControl.Name = "Background1"
 	PageControl.Parent = Concacmain
-	PageControl.Position = UDim2.new(0, 5, 0, 0)
-	PageControl.Size = UDim2.new(0, THUBSidebarWidth, 0, 325)
+	PageControl.Position = UDim2.new(0, THUBSidebarInset, 0, 8)
+	PageControl.Size = UDim2.new(0, THUBSidebarWidth, 0, THUBPanelHeight)
 	PageControl.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 	PageControl.BackgroundTransparency = 0.1
 
 	local pageControlStroke = Instance.new("UIStroke", PageControl)
 	pageControlStroke.Color = getgenv().UIColor["Border Color"]
-	pageControlStroke.Thickness = 1
+	pageControlStroke.Thickness = 1.2
+	pageControlStroke.Transparency = 0.35
 
 	local pageControlGradient = Instance.new("UIGradient", PageControl)
 	pageControlGradient.Color = ColorSequence.new{
@@ -2366,7 +2400,7 @@ addTMark(Ruafimg)
 		NumberSequenceKeypoint.new(1, 0.12)
 	}
 
-	UICorner.CornerRadius = UDim.new(0, 4)
+	UICorner.CornerRadius = UDim.new(0, 10)
 	UICorner.Parent = PageControl
 
 	ControlList.Name = "ControlList"
@@ -2376,11 +2410,11 @@ addTMark(Ruafimg)
 	ControlList.BackgroundTransparency = 1.000
 	ControlList.BorderColor3 = Color3.fromRGB(27, 42, 53)
 	ControlList.BorderSizePixel = 0
-	ControlList.Position = UDim2.new(0, 0, 0, 30)
-	ControlList.Size = UDim2.new(1, -5, 1, -90)
+	ControlList.Position = UDim2.new(0, 0, 0, 66)
+	ControlList.Size = UDim2.new(1, -5, 1, -150)
 	ControlList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
 	ControlList.CanvasSize = UDim2.new(0, 0, 0, 0)
-	ControlList.ScrollBarThickness = 7
+	ControlList.ScrollBarThickness = 2
 	ControlList.ScrollBarImageColor3 = getgenv().UIColor["Border Color"]
 	ControlList.ScrollBarImageTransparency = 0
 	ControlList.TopImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
@@ -2390,14 +2424,14 @@ addTMark(Ruafimg)
 
 	UIListLayout.Parent = ControlList
 	UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	UIListLayout.Padding = UDim.new(0, 5)
+	UIListLayout.Padding = UDim.new(0, 6)
 
 	ControlTitle.Name = "GUITextColor"
 	ControlTitle.Parent = PageControl
 	ControlTitle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	ControlTitle.BackgroundTransparency = 1.000
-	ControlTitle.Position = UDim2.new(0, 5, 0, 0)
-	ControlTitle.Size = UDim2.new(1, 0, 0, 25)
+	ControlTitle.Position = UDim2.new(0, 10, 0, 4)
+	ControlTitle.Size = UDim2.new(1, -20, 0, 22)
 	ControlTitle.Font = Enum.Font.GothamBold
 	ControlTitle.Text = TitleNameMain
 	ControlTitle.TextSize = 14.000
@@ -2412,14 +2446,14 @@ addTMark(Ruafimg)
 
 	PageSearch.Name = "PageSearch"
 	PageSearch.Parent = PageControl
-	PageSearch.AnchorPoint = Vector2.new(1, 0)
+	PageSearch.AnchorPoint = Vector2.new(0.5, 0)
 	PageSearch.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-	PageSearch.Position = UDim2.new(1, -5, 0, 5)
-	PageSearch.Size = UDim2.new(0, math.max(130, THUBSidebarWidth - 16), 0, 25)
+	PageSearch.Position = UDim2.new(0.5, 0, 0, 32)
+	PageSearch.Size = UDim2.new(1, -16, 0, 26)
 	PageSearch.ClipsDescendants = true
 
 	PageSearchCorner.Parent = PageSearch
-	PageSearchCorner.CornerRadius = UDim.new(0, 4)
+	PageSearchCorner.CornerRadius = UDim.new(0, 7)
 
 	SearchFrame.Name = "SearchFrame"
 	SearchFrame.Parent = PageSearch
@@ -2445,12 +2479,12 @@ addTMark(Ruafimg)
     SearchBox.CursorPosition = -1
     SearchBox.Position = UDim2.new(0, 30, 0, 0)
     SearchBox.Size = UDim2.new(1, -30, 1, 0)
-    SearchBox.Font = Enum.Font.GothamBold
+    SearchBox.Font = Enum.Font.Gotham
     SearchBox.PlaceholderColor3 = Color3.fromRGB(170, 170, 160)
     SearchBox.PlaceholderText = "Search UI..."
     SearchBox.Text = ""
     SearchBox.TextColor3 = Color3.fromRGB(235, 235, 230)
-    SearchBox.TextSize = 14
+    SearchBox.TextSize = 12
     SearchBox.TextXAlignment = Enum.TextXAlignment.Left
 
     -- Sora-inspired account row: T HUB keeps its blue identity and shows the local Roblox account.
@@ -2828,8 +2862,51 @@ addTMark(Ruafimg)
 	MainPage.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	MainPage.BackgroundTransparency = 1.000
 	MainPage.ClipsDescendants = true
-	MainPage.Position = UDim2.new(0, THUBContentX, 0, 0)
-	MainPage.Size = UDim2.new(0, THUBContentWidth, 0, 325)
+	MainPage.Position = UDim2.new(0, THUBContentX, 0, 8)
+	MainPage.Size = UDim2.new(0, THUBContentWidth, 0, THUBPanelHeight)
+
+    local T_HUBFooter = Instance.new("Frame")
+    T_HUBFooter.Name = "T_HUB_Footer"
+    T_HUBFooter.Parent = MainContainer
+    T_HUBFooter.AnchorPoint = Vector2.new(0, 1)
+    T_HUBFooter.Position = UDim2.new(0, 8, 1, -6)
+    T_HUBFooter.Size = UDim2.new(1, -16, 0, 20)
+    T_HUBFooter.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+    T_HUBFooter.BackgroundTransparency = 0.16
+    T_HUBFooter.BorderSizePixel = 0
+    T_HUBFooter.ZIndex = 20
+    local T_HUBFooterCorner = Instance.new("UICorner")
+    T_HUBFooterCorner.CornerRadius = UDim.new(0, 6)
+    T_HUBFooterCorner.Parent = T_HUBFooter
+    local T_HUBFooterStroke = Instance.new("UIStroke")
+    T_HUBFooterStroke.Color = getgenv().UIColor["Border Color"]
+    T_HUBFooterStroke.Transparency = 0.45
+    T_HUBFooterStroke.Thickness = 1
+    T_HUBFooterStroke.Parent = T_HUBFooter
+    local T_HUBFooterDot = Instance.new("Frame")
+    T_HUBFooterDot.Name = "StatusDot"
+    T_HUBFooterDot.Parent = T_HUBFooter
+    T_HUBFooterDot.AnchorPoint = Vector2.new(0, 0.5)
+    T_HUBFooterDot.Position = UDim2.new(0, 8, 0.5, 0)
+    T_HUBFooterDot.Size = UDim2.fromOffset(6, 6)
+    T_HUBFooterDot.BackgroundColor3 = getgenv().UIColor["Title Text Color"]
+    T_HUBFooterDot.BorderSizePixel = 0
+    T_HUBFooterDot.ZIndex = 21
+    local T_HUBFooterDotCorner = Instance.new("UICorner")
+    T_HUBFooterDotCorner.CornerRadius = UDim.new(1, 0)
+    T_HUBFooterDotCorner.Parent = T_HUBFooterDot
+    local T_HUBFooterLabel = Instance.new("TextLabel")
+    T_HUBFooterLabel.Name = "StatusText"
+    T_HUBFooterLabel.Parent = T_HUBFooter
+    T_HUBFooterLabel.BackgroundTransparency = 1
+    T_HUBFooterLabel.Position = UDim2.fromOffset(22, 0)
+    T_HUBFooterLabel.Size = UDim2.new(1, -30, 1, 0)
+    T_HUBFooterLabel.Font = Enum.Font.GothamMedium
+    T_HUBFooterLabel.Text = "T HUB  /  READY"
+    T_HUBFooterLabel.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+    T_HUBFooterLabel.TextSize = 10
+    T_HUBFooterLabel.TextXAlignment = Enum.TextXAlignment.Left
+    T_HUBFooterLabel.ZIndex = 21
 
 	UIPage.Name = "UIPage"
 	UIPage.Parent = MainPage
@@ -3056,8 +3133,8 @@ addTMark(Ruafimg)
         local camera = workspace.CurrentCamera
         if not camera then return 1.25 end
         local viewport = camera.ViewportSize
-        local widthCap = (viewport.X - 32) / 629
-        local heightCap = (viewport.Y - 32) / 359
+        local widthCap = (viewport.X - 32) / THUBWindowWidth
+        local heightCap = (viewport.Y - 32) / THUBWindowHeight
         return math.clamp(math.min(1.25, widthCap, heightCap), 0.75, 1.25)
     end
     ZoomUIButton.MouseButton1Click:Connect(function()
@@ -3109,7 +3186,7 @@ addTMark(Ruafimg)
 		PageName.Parent = ControlList
 		PageName.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		PageName.BackgroundTransparency = 1.000
-		PageName.Size = UDim2.new(1, -10, 0, 25)
+		PageName.Size = UDim2.new(1, -10, 0, 38)
 		PageName.LayoutOrder = LayoutOrderBut
 
 		Frame.Parent = PageName
@@ -3196,7 +3273,7 @@ addTMark(Ruafimg)
 		PageContainer.Parent = MainPage
 		PageContainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 		PageContainer.Position = UDim2.new(0, 0, 0, 0)
-		PageContainer.Size = UDim2.new(1, 0, 0, 325)
+		PageContainer.Size = UDim2.new(1, 0, 0, THUBPanelHeight)
 		PageContainer.LayoutOrder = LayoutOrder
 		PageContainer.BackgroundTransparency = getgenv().UIColor["Background 1 Transparency"]
 
@@ -3218,15 +3295,15 @@ addTMark(Ruafimg)
         SearchEmptyLabel.ZIndex = 20
         table.insert(SearchEmptyLabels, SearchEmptyLabel)
 
-		UICorner.CornerRadius = UDim.new(0, 4)
+		UICorner.CornerRadius = UDim.new(0, 10)
 		UICorner.Parent = PageContainer
 
 		PageTitle.Name = "GUITextColor"
 		PageTitle.Parent = PageContainer
 		PageTitle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		PageTitle.BackgroundTransparency = 1.000
-		PageTitle.Position = UDim2.new(0, 5, 0, 0)
-		PageTitle.Size = UDim2.new(1, 0, 0, 25)
+		PageTitle.Position = UDim2.new(0, 12, 0, 2)
+		PageTitle.Size = UDim2.new(1, -24, 0, 28)
 		PageTitle.Font = Enum.Font.GothamBold
 		PageTitle.Text = Page_Title
 		PageTitle.TextSize = 16.000
@@ -3240,8 +3317,8 @@ addTMark(Ruafimg)
 		PageList.BackgroundTransparency = 1.000
 		PageList.BorderColor3 = Color3.fromRGB(27, 42, 53)
 		PageList.BorderSizePixel = 0
-		PageList.Position = UDim2.new(0, 5, 0, 30)
-		PageList.Size = UDim2.new(1, -10, 1, -30)
+		PageList.Position = UDim2.new(0, 10, 0, 34)
+		PageList.Size = UDim2.new(1, -20, 1, -42)
 		PageList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
 		PageList.ScrollBarThickness = 7
         PageList.ScrollBarImageColor3 = getgenv().UIColor["Border Color"]
@@ -3255,7 +3332,7 @@ addTMark(Ruafimg)
 		Pagelistlayout.Name = "Pagelistlayout"
 		Pagelistlayout.Parent = PageList
 		Pagelistlayout.SortOrder = Enum.SortOrder.LayoutOrder
-		Pagelistlayout.Padding = UDim.new(0, 5)
+		Pagelistlayout.Padding = UDim.new(0, 10)
         local function UpdatePageListCanvas()
             task.defer(function()
                 if PageList.Parent and Pagelistlayout.Parent then
@@ -7521,5 +7598,8 @@ end
 getgenv().THUBCleanup = function(reason)
     return Library:Destroy(reason or "reload")
 end
+
+Library._T_HUB_LAYOUT_BUILD_ID = T_HUB_LAYOUT_BUILD_ID
+getgenv().THUBLibrary = Library
 
 return Library
