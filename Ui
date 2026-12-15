@@ -1,5 +1,5 @@
 -- T HUB UI | CM-inspired layout, preserving the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_cm_layout_20261211_r5"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_cm_layout_20261211_r6"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -2005,8 +2005,8 @@ function Library:CreateWindow(Setting)
 	}
 	uigradient.Rotation = 90
 	uigradient.Transparency = NumberSequence.new{
-		NumberSequenceKeypoint.new(0, 0.86),
-		NumberSequenceKeypoint.new(1, 0.93)
+		NumberSequenceKeypoint.new(0, 0.55),
+		NumberSequenceKeypoint.new(1, 0.70)
 	}
 
     Library._SetTransparency = function(value)
@@ -2024,13 +2024,13 @@ function Library:CreateWindow(Setting)
             uigradient.Transparency = NumberSequence.new(1)
         elseif level == "Full" then
             uigradient.Transparency = NumberSequence.new{
-                NumberSequenceKeypoint.new(0, 0.72),
-                NumberSequenceKeypoint.new(1, 0.84)
+                NumberSequenceKeypoint.new(0, 0.38),
+                NumberSequenceKeypoint.new(1, 0.52)
             }
         else
             uigradient.Transparency = NumberSequence.new{
-                NumberSequenceKeypoint.new(0, 0.86),
-                NumberSequenceKeypoint.new(1, 0.93)
+                NumberSequenceKeypoint.new(0, 0.55),
+                NumberSequenceKeypoint.new(1, 0.70)
             }
         end
         return true
@@ -2418,8 +2418,8 @@ addTMark(Ruafimg)
 	ControlList.BackgroundTransparency = 1.000
 	ControlList.BorderColor3 = Color3.fromRGB(27, 42, 53)
 	ControlList.BorderSizePixel = 0
-	ControlList.Position = UDim2.new(0, 0, 0, 56)
-	ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 71))
+	ControlList.Position = UDim2.new(0, 0, 0, 70)
+	ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 85))
 	ControlList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
 	ControlList.CanvasSize = UDim2.new(0, 0, 0, 0)
 	ControlList.ScrollBarThickness = 2
@@ -2494,6 +2494,19 @@ addTMark(Ruafimg)
     SearchBox.TextColor3 = Color3.fromRGB(235, 235, 230)
     SearchBox.TextSize = 12
     SearchBox.TextXAlignment = Enum.TextXAlignment.Left
+
+    local SidebarSectionLabel = Instance.new("TextLabel")
+    SidebarSectionLabel.Name = "T_HUB_SidebarSectionLabel"
+    SidebarSectionLabel.Parent = PageControl
+    SidebarSectionLabel.BackgroundTransparency = 1
+    SidebarSectionLabel.Position = UDim2.new(0, 10, 0, 54)
+    SidebarSectionLabel.Size = UDim2.new(1, -20, 0, 12)
+    SidebarSectionLabel.Font = Enum.Font.GothamBold
+    SidebarSectionLabel.Text = "PAGES"
+    SidebarSectionLabel.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+    SidebarSectionLabel.TextSize = 9
+    SidebarSectionLabel.TextXAlignment = Enum.TextXAlignment.Left
+    SidebarSectionLabel.TextYAlignment = Enum.TextYAlignment.Center
 
     -- Sora-inspired account row: T HUB keeps its blue identity and shows the local Roblox account.
     local ProfileCard = Instance.new("TextButton")
@@ -3145,6 +3158,8 @@ addTMark(Ruafimg)
 		local LineCorner = Instance.new("UICorner")
 		local TabTitleContainer = Instance.new("Frame")
 		local TabTitle = Instance.new("TextLabel")
+        local TabIconBadge = Instance.new("Frame")
+        local TabIcon = Instance.new("TextLabel")
 		local PageButton = Instance.new("TextButton")
 
 
@@ -3172,6 +3187,31 @@ addTMark(Ruafimg)
 		TabNameCorner.Name = "TabNameCorner"
 		TabNameCorner.Parent = Frame
 
+        TabIconBadge.Name = "TabIconBadge"
+        TabIconBadge.Parent = Frame
+        TabIconBadge.AnchorPoint = Vector2.new(0, 0.5)
+        TabIconBadge.Position = UDim2.new(0, 14, 0.5, 0)
+        TabIconBadge.Size = UDim2.fromOffset(16, 16)
+        TabIconBadge.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+        TabIconBadge.BackgroundTransparency = 0.48
+        TabIconBadge.BorderSizePixel = 0
+        TabIconBadge.ZIndex = 2
+        local TabIconCorner = Instance.new("UICorner")
+        TabIconCorner.CornerRadius = UDim.new(0, 5)
+        TabIconCorner.Parent = TabIconBadge
+        TabIcon.Name = "TabIcon"
+        TabIcon.Parent = TabIconBadge
+        TabIcon.BackgroundTransparency = 1
+        TabIcon.Size = UDim2.fromScale(1, 1)
+        TabIcon.Font = Enum.Font.GothamBold
+        local tabGlyph = string.match(Page_Name, "^[%a%d]") or "•"
+        TabIcon.Text = string.upper(tabGlyph)
+        TabIcon.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+        TabIcon.TextSize = 9
+        TabIcon.TextXAlignment = Enum.TextXAlignment.Center
+        TabIcon.TextYAlignment = Enum.TextYAlignment.Center
+        TabIcon.ZIndex = 3
+
 		Line.Name = "Line"
 		Line.Parent = Frame
 		Line.AnchorPoint = Vector2.new(0, 0.5)
@@ -3196,8 +3236,8 @@ addTMark(Ruafimg)
 		TabTitleContainer.Parent = Frame
 		TabTitleContainer.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		TabTitleContainer.BackgroundTransparency = 1.000
-		TabTitleContainer.Position = UDim2.new(0, 14, 0, 0)
-		TabTitleContainer.Size = UDim2.new(1, -14, 1, 0)
+		TabTitleContainer.Position = UDim2.new(0, 36, 0, 0)
+		TabTitleContainer.Size = UDim2.new(1, -36, 1, 0)
 
 		TabTitle.Name = "GUITextColor"
 		TabTitle.Parent = TabTitleContainer
@@ -3223,14 +3263,22 @@ addTMark(Ruafimg)
 		PageButton.TextSize = 14.000
         PageButton.MouseEnter:Connect(function()
             if SelectedPageButton ~= PageName then
-                TweenService:Create(Frame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.88 }):Play()
-                TweenService:Create(TabOutline, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.38 }):Play()
+                Frame.BackgroundColor3 = getgenv().UIColor["Background 3 Color"]
+                TabIconBadge.BackgroundColor3 = getgenv().UIColor["Background 3 Color"]
+                TabIconBadge.BackgroundTransparency = 0.22
+                TabIcon.TextColor3 = getgenv().UIColor["GUI Text Color"]
+                TweenService:Create(Frame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.82 }):Play()
+                TweenService:Create(TabOutline, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.30 }):Play()
             end
         end)
         PageButton.MouseLeave:Connect(function()
             if SelectedPageButton ~= PageName then
+                Frame.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+                TabIconBadge.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+                TabIconBadge.BackgroundTransparency = 0.48
+                TabIcon.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
                 TweenService:Create(Frame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.96 }):Play()
-                TweenService:Create(TabOutline, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.68 }):Play()
+                TweenService:Create(TabOutline, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.62 }):Play()
             end
         end)
 
@@ -3449,11 +3497,18 @@ addTMark(Ruafimg)
                 local pageIndicator = tabLine and tabLine:FindFirstChild("PageInLine")
                 local selected = tabEntry == SelectedPageButton
                 local tabOutline = tabFrame and tabFrame:FindFirstChild("TabOutline")
+                local iconBadge = tabFrame and tabFrame:FindFirstChild("TabIconBadge")
+                local tabIcon = iconBadge and iconBadge:FindFirstChild("TabIcon")
                 if tabFrame then
-                    tabFrame.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-                    tabFrame.BackgroundTransparency = selected and 0.84 or 0.96
+                    tabFrame.BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"]
+                    tabFrame.BackgroundTransparency = selected and 0.24 or 0.96
                 end
-                if tabOutline then tabOutline.Transparency = selected and 0.22 or 0.68 end
+                if tabOutline then tabOutline.Transparency = selected and 0.16 or 0.62 end
+                if iconBadge then
+                    iconBadge.BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"]
+                    iconBadge.BackgroundTransparency = selected and 0.12 or 0.48
+                end
+                if tabIcon then tabIcon.TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"] end
                 if pageIndicator then pageIndicator.BackgroundTransparency = selected and 0 or 1 end
             end
         end
@@ -3480,16 +3535,26 @@ addTMark(Ruafimg)
                     local pageIndicator = tabLine and tabLine:FindFirstChild("PageInLine")
                     local selected = tabEntry == SelectedPageButton
                     local tabOutline = tabFrame and tabFrame:FindFirstChild("TabOutline")
+                    local iconBadge = tabFrame and tabFrame:FindFirstChild("TabIconBadge")
+                    local tabIcon = iconBadge and iconBadge:FindFirstChild("TabIcon")
                     if tabFrame then
                         TweenService:Create(tabFrame, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-                            BackgroundTransparency = selected and 0.84 or 0.96,
+                            BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"],
+                            BackgroundTransparency = selected and 0.24 or 0.96,
                         }):Play()
                     end
                     if tabOutline then
                         TweenService:Create(tabOutline, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-                            Transparency = selected and 0.22 or 0.68,
+                            Transparency = selected and 0.16 or 0.62,
                         }):Play()
                     end
+                    if iconBadge then
+                        TweenService:Create(iconBadge, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
+                            BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"],
+                            BackgroundTransparency = selected and 0.12 or 0.48,
+                        }):Play()
+                    end
+                    if tabIcon then tabIcon.TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"] end
                     if pageIndicator then
                         TweenService:Create(pageIndicator, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
                             BackgroundTransparency = selected and 0 or 1,
@@ -3623,12 +3688,13 @@ addTMark(Ruafimg)
 			Section.Parent = sectionParent
 			Section.Size = UDim2.new(1, -5, 0, 30)
 			Section.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-			Section.BackgroundTransparency = 0.25
+			Section.BackgroundTransparency = 0.14
 			Section.ClipsDescendants = true
 
 			local sectionStroke = Instance.new("UIStroke", Section)
 			sectionStroke.Color = getgenv().UIColor["Border Color"]
 			sectionStroke.Thickness = 1
+            sectionStroke.Transparency = 0.42
 
 			local sectionGradient = Instance.new("UIGradient", Section)
 			sectionGradient.Color = ColorSequence.new{
@@ -3669,7 +3735,7 @@ addTMark(Ruafimg)
 			Linesec.AnchorPoint = Vector2.new(0.5, 1)
 			Linesec.BorderSizePixel = 0
 			Linesec.Position = UDim2.new(0.5, 0, 1, -2)
-			Linesec.Size = UDim2.new(1, -10, 0, 2)
+			Linesec.Size = UDim2.new(1, -16, 0, 1)
 			Linesec.BackgroundColor3 = getgenv().UIColor["Section Underline Color"]
 
 			local LineShadow = Instance.new("ImageLabel", Linesec)
