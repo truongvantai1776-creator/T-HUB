@@ -1,5 +1,5 @@
--- T HUB UI | CM-inspired layout, preserving the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_cm_layout_20261211_r6"
+-- T HUB UI | Dashboard-style blue restyle on the restored T HUB API/components.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_dashboard_blue_20261211_r7"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -2418,8 +2418,8 @@ addTMark(Ruafimg)
 	ControlList.BackgroundTransparency = 1.000
 	ControlList.BorderColor3 = Color3.fromRGB(27, 42, 53)
 	ControlList.BorderSizePixel = 0
-	ControlList.Position = UDim2.new(0, 0, 0, 70)
-	ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 85))
+	ControlList.Position = UDim2.new(0, 0, 0, 56)
+	ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 71))
 	ControlList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
 	ControlList.CanvasSize = UDim2.new(0, 0, 0, 0)
 	ControlList.ScrollBarThickness = 2
@@ -2507,6 +2507,11 @@ addTMark(Ruafimg)
     SidebarSectionLabel.TextSize = 9
     SidebarSectionLabel.TextXAlignment = Enum.TextXAlignment.Left
     SidebarSectionLabel.TextYAlignment = Enum.TextYAlignment.Center
+    SidebarSectionLabel.Visible = THUBCompactSidebar
+    if THUBCompactSidebar then
+        ControlList.Position = UDim2.new(0, 0, 0, 70)
+        ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 85))
+    end
 
     -- Sora-inspired account row: T HUB keeps its blue identity and shows the local Roblox account.
     local ProfileCard = Instance.new("TextButton")
@@ -2924,6 +2929,7 @@ addTMark(Ruafimg)
     -- Thêm biến để lưu thông tin section
     local sectionInfo = {}
     local SearchEmptyLabels = {}
+    local SidebarCategoryRows = {}
     local function SetSearchEmptyState(visible)
         for index = #SearchEmptyLabels, 1, -1 do
             local label = SearchEmptyLabels[index]
@@ -3052,6 +3058,18 @@ addTMark(Ruafimg)
                 end
             end
             
+            -- Keep category headings paired with the tabs that remain visible after filtering.
+            for _, categoryRow in ipairs(SidebarCategoryRows) do
+                local hasVisibleTab = false
+                for _, tab in ipairs(categoryRow.Tabs) do
+                    if tab.Parent == ControlList and tab.Visible then
+                        hasVisibleTab = true
+                        break
+                    end
+                end
+                categoryRow.Header.Visible = hasVisibleTab
+            end
+
             -- Empty state stays inside each page and appears only when the global query has no matches.
             SetSearchEmptyState(next(foundTabs) == nil)
         end
@@ -3136,10 +3154,43 @@ addTMark(Ruafimg)
         end
     end)
 
-	local LayoutOrderBut = -1
+	local SidebarLayoutOrder = -1
 	local LayoutOrder = -1
 	local PageCounter = 1
     local SelectedPageButton
+    local LastSidebarCategory
+    local CurrentSidebarCategoryRow
+
+    local function ResolveSidebarCategory(name)
+        if THUBCompactSidebar then return "PAGES" end
+        local lower = string.lower(tostring(name or ""))
+        -- Mirror Dashboard V63's visible sidebar groups while keeping arbitrary legacy tabs intact.
+        if lower:find("setting", 1, true) or lower:find("config", 1, true) or lower:find("option", 1, true)
+            or lower:find("media", 1, true) or lower:find("activity", 1, true)
+            or lower:find("notif", 1, true) or lower:find("alert", 1, true) then
+            return "WORKSPACE"
+        elseif lower == "home" or lower == "main" or lower:find("dashboard", 1, true)
+            or lower:find("overview", 1, true) or lower:find("analytics", 1, true)
+            or lower:find("project", 1, true) or lower:find("report", 1, true) then
+            return "MAIN"
+        elseif lower:find("client", 1, true) or lower:find("invoice", 1, true)
+            or lower:find("billing", 1, true) or lower:find("payment", 1, true)
+            or lower:find("revenue", 1, true) or lower:find("shop", 1, true)
+            or lower:find("market", 1, true) or lower:find("store", 1, true)
+            or lower:find("inventory", 1, true) or lower:find("sales", 1, true) then
+            return "BUSINESS"
+        elseif lower:find("team", 1, true) or lower:find("player", 1, true)
+            or lower:find("account", 1, true) or lower:find("profile", 1, true)
+            or lower:find("schedule", 1, true) or lower:find("calendar", 1, true)
+            or lower:find("inbox", 1, true) or lower:find("message", 1, true)
+            or lower:find("member", 1, true) or lower:find("group", 1, true) then
+            return "TEAM"
+        elseif lower:find("farm", 1, true) or lower:find("auto", 1, true)
+            or lower:find("quest", 1, true) or lower:find("combat", 1, true) then
+            return "TOOLS"
+        end
+        return "PAGES"
+    end
 
 	function Main_Function:AddTab(PageName)
 
@@ -3147,7 +3198,6 @@ addTMark(Ruafimg)
 		local Page_Title = Page_Name
 
 		LayoutOrder = LayoutOrder + 1
-		LayoutOrderBut = LayoutOrderBut + 1
 
 		--Control 
 		local PageName = Instance.new("Frame")
@@ -3164,11 +3214,32 @@ addTMark(Ruafimg)
 
 
 		PageName.Name = Page_Name .. "_Control"
+        local sidebarCategory = ResolveSidebarCategory(Page_Name)
+        if not THUBCompactSidebar and sidebarCategory ~= LastSidebarCategory then
+            SidebarLayoutOrder = SidebarLayoutOrder + 1
+            local categoryHeading = Instance.new("TextLabel")
+            categoryHeading.Name = "T_HUB_Category_" .. tostring(#SidebarCategoryRows + 1)
+            categoryHeading.Parent = ControlList
+            categoryHeading.BackgroundTransparency = 1
+            categoryHeading.Size = UDim2.new(1, -10, 0, 10)
+            categoryHeading.LayoutOrder = SidebarLayoutOrder
+            categoryHeading.Font = Enum.Font.GothamBold
+            categoryHeading.Text = sidebarCategory
+            categoryHeading.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+            categoryHeading.TextSize = 8
+            categoryHeading.TextXAlignment = Enum.TextXAlignment.Left
+            categoryHeading.TextYAlignment = Enum.TextYAlignment.Center
+            CurrentSidebarCategoryRow = { Header = categoryHeading, Tabs = {} }
+            table.insert(SidebarCategoryRows, CurrentSidebarCategoryRow)
+            LastSidebarCategory = sidebarCategory
+        end
+        SidebarLayoutOrder = SidebarLayoutOrder + 1
+        PageName.LayoutOrder = SidebarLayoutOrder
+        if CurrentSidebarCategoryRow then table.insert(CurrentSidebarCategoryRow.Tabs, PageName) end
 		PageName.Parent = ControlList
 		PageName.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		PageName.BackgroundTransparency = 1.000
 		PageName.Size = UDim2.new(1, -10, 0, 32)
-		PageName.LayoutOrder = LayoutOrderBut
 
 		Frame.Parent = PageName
 		Frame.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
