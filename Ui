@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r15"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r16"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -82,7 +82,7 @@ getgenv().THUBAnimationSpeed = tostring(getgenv().THUBAnimationSpeed or "Normal"
 getgenv().THUBVFXLevel = tostring(getgenv().THUBVFXLevel or "Low")
 getgenv().THUBDragStyle = tostring(getgenv().THUBDragStyle or "Direct")
 getgenv().THUBAfterimageTrail = getgenv().THUBAfterimageTrail == true
-getgenv().THUBAdaptiveLayout = getgenv().THUBAdaptiveLayout ~= false
+getgenv().THUBAdaptiveLayout = false
 getgenv().THUBDensity = tostring(getgenv().THUBDensity or "Default")
 getgenv().THUBCornerRadius = tonumber(getgenv().THUBCornerRadius) or 12
 getgenv().THUBMinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl")
@@ -798,10 +798,11 @@ function Library:SetPillPreview(mode)
 end
 
 function Library:SetAdaptiveLayout(enabled)
-    getgenv().THUBAdaptiveLayout = enabled == true
+    -- Kept as a compatibility shim; this build deliberately uses a stable single-column layout.
+    getgenv().THUBAdaptiveLayout = false
     if type(self._ReflowGroups) == "function" then pcall(self._ReflowGroups) end
     if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
-    return getgenv().THUBAdaptiveLayout
+    return false
 end
 
 function Library:SetDensity(density)
@@ -872,7 +873,7 @@ function Library:ResetSettings()
     self:SetVFXLevel("Low")
     self:SetDragStyle("Direct")
     self:SetAfterimageTrail(false)
-    self:SetAdaptiveLayout(true)
+    self:SetAdaptiveLayout(false)
     self:SetDensity("Default")
     self:SetCornerRadius(12)
     self:SetMinimizeKey("RightControl")
@@ -1329,6 +1330,8 @@ end
 
 -- Restore saved T HUB preferences after palettes exist, then apply the requested theme.
 LoadTHUBPersistentSettings()
+-- Ignore saved r15 two-column preferences so group boxes no longer jump between columns.
+getgenv().THUBAdaptiveLayout = false
 if (tonumber(getgenv().THUBLayoutStyleVersion) or 1) < 2 then
     if getgenv().THUBTheme ~= "T HUB Sora" then THUBSoraThemeMigrationNeeded = true end
     getgenv().THUBTheme = "T HUB Sora"
@@ -3969,7 +3972,7 @@ addTMark(Ruafimg)
             local GroupLayout = Instance.new("UIListLayout")
             GroupLayout.Name = "GroupColumnsLayout"
             GroupLayout.Parent = GroupColumns
-            GroupLayout.FillDirection = Enum.FillDirection.Horizontal
+            GroupLayout.FillDirection = Enum.FillDirection.Vertical
             GroupLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
             GroupLayout.SortOrder = Enum.SortOrder.LayoutOrder
             GroupLayout.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -3979,7 +3982,7 @@ addTMark(Ruafimg)
             LeftColumn.Name = "LeftGroupColumn"
             LeftColumn.Parent = GroupColumns
             LeftColumn.BackgroundTransparency = 1
-            LeftColumn.Size = UDim2.new(0.5, -4, 0, 0)
+            LeftColumn.Size = UDim2.new(1, 0, 0, 0)
             LeftColumn.AutomaticSize = Enum.AutomaticSize.Y
             LeftColumn.LayoutOrder = 1
             local LeftLayout = Instance.new("UIListLayout")
@@ -3991,7 +3994,7 @@ addTMark(Ruafimg)
             RightColumn.Name = "RightGroupColumn"
             RightColumn.Parent = GroupColumns
             RightColumn.BackgroundTransparency = 1
-            RightColumn.Size = UDim2.new(0.5, -4, 0, 0)
+            RightColumn.Size = UDim2.new(1, 0, 0, 0)
             RightColumn.AutomaticSize = Enum.AutomaticSize.Y
             RightColumn.LayoutOrder = 2
             RightColumn.Visible = false
@@ -4068,8 +4071,7 @@ addTMark(Ruafimg)
                     end
                 end
                 table.sort(orderedEntries, function(a, b) return a.Sequence < b.Sequence end)
-                local useTwoColumns = getgenv().THUBAdaptiveLayout ~= false
-                    and PageList.AbsoluteSize.X >= 380 and visibleCount >= 2
+                local useTwoColumns = false -- Keep card order stable; no automatic cross-column rebalancing.
                 GroupColumns:SetAttribute("THUBLayoutMode", useTwoColumns and "BalancedColumns" or "SingleColumn")
                 GroupColumns.Visible = visibleCount > 0
                 GroupLayout.FillDirection = useTwoColumns and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
@@ -6787,7 +6789,7 @@ addTMark(Ruafimg)
 								SampleItemTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
 								SampleItemTitle.TextSize = 14.000
 								SampleItemTitle.TextStrokeTransparency = getgenv().UIColor["Text Stroke Transparency"]
-								SampleItemTitle.TextXAlignment = Enum.TextXAlignment.Left
+								SampleItetle.TextXAlignment = Enum.TextXAlignment.Left
 								SampleItemCheck.Name = "SampleItemCheck"
 								SampleItemCheck.Parent = SampleItemBG
 								SampleItemCheck.AnchorPoint = Vector2.new(1, 0.5)
@@ -7728,13 +7730,6 @@ end
         SaveToConfig = false,
         Callback = function(value) Library:SetMinimizeOnStart(value) end,
     })
-    SettingsHandles.AdaptiveLayout = interface:AddToggle("THUB_AdaptiveLayout", {
-        Title = "Adaptive Two-Column Layout",
-        Desc = "Use side-by-side group boxes when there is enough content width.",
-        Default = getgenv().THUBAdaptiveLayout,
-        SaveToConfig = false,
-        Callback = function(value) Library:SetAdaptiveLayout(value) end,
-    })
     SettingsHandles.UIScale = interface:AddSlider({
         Title = "UI Scale",
         Min = 75,
@@ -8152,7 +8147,6 @@ end
         setDropdown(SettingsHandles.Theme, getgenv().THUBTheme)
         setDropdown(SettingsHandles.MinimizeKey, getgenv().THUBMinimizeKey)
         setToggle(SettingsHandles.MinimizeOnStart, getgenv().THUBMinimizeOnStart)
-        setToggle(SettingsHandles.AdaptiveLayout, getgenv().THUBAdaptiveLayout)
         setInput(SettingsHandles.UIScale, math.floor((tonumber(getgenv().THUBUIScale) or 1) * 100 + 0.5))
         setDropdown(SettingsHandles.Density, getgenv().THUBDensity)
         setInput(SettingsHandles.CornerRadius, getgenv().THUBCornerRadius)
@@ -8194,4 +8188,4 @@ end
 Library._T_HUB_LAYOUT_BUILD_ID = T_HUB_LAYOUT_BUILD_ID
 getgenv().THUBLibrary = Library
 
-return Library
+return Libraryary
