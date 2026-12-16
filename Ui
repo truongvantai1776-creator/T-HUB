@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r14"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r15"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -2030,8 +2030,8 @@ function Library:CreateWindow(Setting)
     local THUBWindowHeight = math.floor(math.min(400, math.max(250, viewport.Y * 0.82)))
     -- The shell follows Sora: full-height floating sidebar plus a two-line header over content.
     local THUBHeaderHeight = 0
-    local THUBContentHeaderHeight = 40
-    local THUBContentHeaderTop = 8
+    local THUBContentHeaderHeight = 32
+    local THUBContentHeaderTop = 6
     local THUBContentPageTop = THUBContentHeaderTop + THUBContentHeaderHeight
     local THUBContentPageHeight = math.max(120, THUBWindowHeight - THUBContentPageTop - 8)
     local THUBBodyHeight = math.max(160, THUBWindowHeight - THUBHeaderHeight)
@@ -2358,11 +2358,11 @@ addTMark(Ruafimg)
 	TextLabelMain.Parent = TopMain
 	TextLabelMain.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	TextLabelMain.BackgroundTransparency = 1.000
-	TextLabelMain.Position = UDim2.new(0, 8, 0, 3)
-	TextLabelMain.Size = UDim2.new(1, -100, 0, 18)
+	TextLabelMain.Position = UDim2.new(0, 8, 0, 2)
+	TextLabelMain.Size = UDim2.new(1, -100, 0, 16)
 	TextLabelMain.Font = Enum.Font.FredokaOne
 	TextLabelMain.RichText = false
-	TextLabelMain.TextSize = 14.000
+	TextLabelMain.TextSize = 12.000
 	TextLabelMain.TextWrapped = false
     TextLabelMain.TextTruncate = Enum.TextTruncate.AtEnd
 	TextLabelMain.TextXAlignment = Enum.TextXAlignment.Left
@@ -2373,12 +2373,12 @@ addTMark(Ruafimg)
     HeaderSeparator.Name = "T_HUB_HeaderSeparator"
     HeaderSeparator.Parent = TopMain
     HeaderSeparator.BackgroundTransparency = 1
-    HeaderSeparator.Position = UDim2.new(0, 0, 0, 3)
-    HeaderSeparator.Size = UDim2.fromOffset(14, 18)
+    HeaderSeparator.Position = UDim2.new(0, 0, 0, 2)
+    HeaderSeparator.Size = UDim2.fromOffset(14, 16)
     HeaderSeparator.Font = Enum.Font.FredokaOne
     HeaderSeparator.Text = "/"
     HeaderSeparator.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
-    HeaderSeparator.TextSize = 13
+    HeaderSeparator.TextSize = 11
     HeaderSeparator.TextXAlignment = Enum.TextXAlignment.Center
     HeaderSeparator.TextYAlignment = Enum.TextYAlignment.Center
 
@@ -2386,12 +2386,12 @@ addTMark(Ruafimg)
     HeaderPageTitle.Name = "HeaderPageTitle"
     HeaderPageTitle.Parent = TopMain
     HeaderPageTitle.BackgroundTransparency = 1
-    HeaderPageTitle.Position = UDim2.new(0, 0, 0, 3)
-    HeaderPageTitle.Size = UDim2.new(1, -84, 0, 18)
+    HeaderPageTitle.Position = UDim2.new(0, 0, 0, 2)
+    HeaderPageTitle.Size = UDim2.new(1, -84, 0, 16)
     HeaderPageTitle.Font = Enum.Font.FredokaOne
     HeaderPageTitle.Text = ""
     HeaderPageTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
-    HeaderPageTitle.TextSize = 12
+    HeaderPageTitle.TextSize = 10
     HeaderPageTitle.TextXAlignment = Enum.TextXAlignment.Left
     HeaderPageTitle.TextTruncate = Enum.TextTruncate.AtEnd
     HeaderPageTitle.ZIndex = 3
@@ -2401,9 +2401,9 @@ addTMark(Ruafimg)
         local brandWidth = math.ceil(TextLabelMain.TextBounds.X)
         local separatorX = 8 + brandWidth + 5
         local pageTitleX = separatorX + 13
-        HeaderSeparator.Position = UDim2.new(0, separatorX, 0, 3)
-        HeaderPageTitle.Position = UDim2.new(0, pageTitleX, 0, 3)
-        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 84), 18)
+        HeaderSeparator.Position = UDim2.new(0, separatorX, 0, 2)
+        HeaderPageTitle.Position = UDim2.new(0, pageTitleX, 0, 2)
+        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 84), 16)
     end
     TextLabelMain:GetPropertyChangedSignal("TextBounds"):Connect(AlignHeaderBreadcrumb)
     task.defer(AlignHeaderBreadcrumb)
@@ -2412,13 +2412,13 @@ addTMark(Ruafimg)
     HeaderSubtitle.Name = "T_HUB_HeaderSubtitle"
     HeaderSubtitle.Parent = TopMain
     HeaderSubtitle.BackgroundTransparency = 1
-    HeaderSubtitle.Position = UDim2.new(0, 8, 0, 21)
-    HeaderSubtitle.Size = UDim2.new(1, -84, 0, 14)
+    HeaderSubtitle.Position = UDim2.new(0, 8, 0, 18)
+    HeaderSubtitle.Size = UDim2.new(1, -84, 0, 11)
     HeaderSubtitle.Font = Enum.Font.FredokaOne
     HeaderSubtitle.Text = tostring(getgenv().MainDesc or "")
     if HeaderSubtitle.Text == "" then HeaderSubtitle.Text = "T HUB WORKSPACE" end
     HeaderSubtitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
-    HeaderSubtitle.TextSize = 10
+    HeaderSubtitle.TextSize = 9
     HeaderSubtitle.TextXAlignment = Enum.TextXAlignment.Left
     HeaderSubtitle.TextTruncate = Enum.TextTruncate.AtEnd
 
@@ -2663,11 +2663,11 @@ addTMark(Ruafimg)
     SidebarSectionLabel.Parent = PageControl
     SidebarSectionLabel.BackgroundTransparency = 1
     SidebarSectionLabel.Position = UDim2.new(0, 10, 0, 54)
-    SidebarSectionLabel.Size = UDim2.new(1, -20, 0, 12)
+    SidebarSectionLabel.Size = UDim2.new(1, -20, 0, 14)
     SidebarSectionLabel.Font = Enum.Font.GothamMedium
     SidebarSectionLabel.Text = "PAGES"
     SidebarSectionLabel.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
-    SidebarSectionLabel.TextSize = 9
+    SidebarSectionLabel.TextSize = 11
     SidebarSectionLabel.TextXAlignment = Enum.TextXAlignment.Left
     SidebarSectionLabel.TextYAlignment = Enum.TextYAlignment.Center
     SidebarSectionLabel.Visible = THUBNarrowSidebar
@@ -3491,11 +3491,11 @@ addTMark(Ruafimg)
                     categoryHeading.Name = "T_HUB_Category_" .. tostring(#SidebarCategoryRows + 1)
                     categoryHeading.Parent = ControlList
                     categoryHeading.BackgroundTransparency = 1
-                    categoryHeading.Size = UDim2.new(1, -10, 0, 12)
+                    categoryHeading.Size = UDim2.new(1, -10, 0, 14)
                     categoryHeading.Font = Enum.Font.GothamMedium
                     categoryHeading.Text = sidebarCategory
                     categoryHeading.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
-                    categoryHeading.TextSize = 9
+                    categoryHeading.TextSize = 11
                     categoryHeading.TextXAlignment = Enum.TextXAlignment.Left
                     categoryHeading.TextYAlignment = Enum.TextYAlignment.Center
                     categoryRow = { Category = sidebarCategory, Header = categoryHeading, Tabs = {} }
@@ -3606,7 +3606,7 @@ addTMark(Ruafimg)
 		TabTitle.Font = Enum.Font.GothamMedium
 		TabTitle.Text = Page_Name
 		TabTitle.TextColor3 = Color3.fromRGB(230, 230, 230)
-		TabTitle.TextSize = 11.000
+		TabTitle.TextSize = 10.000
 		TabTitle.TextXAlignment = Enum.TextXAlignment.Left
         TabTitle.TextTruncate = Enum.TextTruncate.AtEnd
 		TabTitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
