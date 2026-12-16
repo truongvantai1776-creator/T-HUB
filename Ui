@@ -1,5 +1,5 @@
--- T HUB UI | Dashboard-style blue restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_dashboard_blue_20261211_r7"
+-- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r9"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -29,41 +29,41 @@ getgenv().THUB = true
 
 local DisableAnimation = game.Players.LocalPlayer.PlayerGui:FindFirstChild('TouchGui')
 local T1UIColor = {
-	["Border Color"] = Color3.fromRGB(60, 165, 255),
-	["Click Effect Color"] = Color3.fromRGB(230, 230, 230),
-	["Setting Icon Color"] = Color3.fromRGB(230, 230, 230),
+	["Border Color"] = Color3.fromRGB(56, 56, 56),
+	["Click Effect Color"] = Color3.fromRGB(242, 242, 242),
+	["Setting Icon Color"] = Color3.fromRGB(193, 193, 193),
 	["Logo Image"] = "", -- Set to rbxassetid://... after uploading a T HUB logo
-	["Search Icon Color"] = Color3.fromRGB(240, 240, 230),
-	["Search Icon Highlight Color"] = Color3.fromRGB(105, 195, 255),
-	["GUI Text Color"] = Color3.fromRGB(235, 235, 230),
-	["Text Color"] = Color3.fromRGB(235, 235, 230),
-	["Placeholder Text Color"] = Color3.fromRGB(170, 170, 160),
-	["Title Text Color"] = Color3.fromRGB(60, 165, 255),
-	["Background Main Color"] = Color3.fromRGB(6, 18, 46),
-	["Background 1 Color"] = Color3.fromRGB(10, 32, 74),
+	["Search Icon Color"] = Color3.fromRGB(133, 133, 133),
+	["Search Icon Highlight Color"] = Color3.fromRGB(196, 151, 255),
+	["GUI Text Color"] = Color3.fromRGB(242, 242, 242),
+	["Text Color"] = Color3.fromRGB(242, 242, 242),
+	["Placeholder Text Color"] = Color3.fromRGB(133, 133, 133),
+	["Title Text Color"] = Color3.fromRGB(242, 242, 242),
+	["Background Main Color"] = Color3.fromRGB(19, 19, 19),
+	["Background 1 Color"] = Color3.fromRGB(13, 13, 13),
 	["Background 1 Transparency"] = 0.1,
-	["Background 2 Color"] = Color3.fromRGB(14, 50, 112),
-	["Background 3 Color"] = Color3.fromRGB(19, 68, 145),
+	["Background 2 Color"] = Color3.fromRGB(27, 27, 27),
+	["Background 3 Color"] = Color3.fromRGB(38, 38, 38),
 	["Background Image"] = "",
-	["Page Selected Color"] = Color3.fromRGB(60, 165, 255),
-	["Section Text Color"] = Color3.fromRGB(220, 220, 210),
-	["Section Underline Color"] = Color3.fromRGB(60, 165, 255),
-	["Toggle Border Color"] = Color3.fromRGB(60, 165, 255),
-	["Toggle Checked Color"] = Color3.fromRGB(230, 230, 230),
-	["Toggle Desc Color"] = Color3.fromRGB(185, 185, 185),
-	["Button Color"] = Color3.fromRGB(24, 100, 175),
-	["Label Color"] = Color3.fromRGB(38, 38, 42),
-	["Dropdown Icon Color"] = Color3.fromRGB(230, 230, 230),
-	["Dropdown Selected Color"] = Color3.fromRGB(60, 165, 255),
-	["Dropdown Selected Check Color"] = Color3.fromRGB(60, 165, 255),
-	["Textbox Highlight Color"] = Color3.fromRGB(60, 165, 255),
-	["Box Highlight Color"] = Color3.fromRGB(60, 165, 255),
-	["Slider Line Color"] = Color3.fromRGB(60, 165, 255),
-	["Slider Highlight Color"] = Color3.fromRGB(145, 215, 255),
+	["Page Selected Color"] = Color3.fromRGB(196, 151, 255),
+	["Section Text Color"] = Color3.fromRGB(242, 242, 242),
+	["Section Underline Color"] = Color3.fromRGB(56, 56, 56),
+	["Toggle Border Color"] = Color3.fromRGB(56, 56, 56),
+	["Toggle Checked Color"] = Color3.fromRGB(242, 242, 242),
+	["Toggle Desc Color"] = Color3.fromRGB(193, 193, 193),
+	["Button Color"] = Color3.fromRGB(38, 38, 38),
+	["Label Color"] = Color3.fromRGB(27, 27, 27),
+	["Dropdown Icon Color"] = Color3.fromRGB(193, 193, 193),
+	["Dropdown Selected Color"] = Color3.fromRGB(242, 242, 242),
+	["Dropdown Selected Check Color"] = Color3.fromRGB(242, 242, 242),
+	["Textbox Highlight Color"] = Color3.fromRGB(196, 151, 255),
+	["Box Highlight Color"] = Color3.fromRGB(196, 151, 255),
+	["Slider Line Color"] = Color3.fromRGB(56, 56, 56),
+	["Slider Highlight Color"] = Color3.fromRGB(242, 242, 242),
 	["Tween Animation 1 Speed"] = DisableAnimation and 0 or 0.25,
 	["Tween Animation 2 Speed"] = DisableAnimation and 0 or 0.5,
 	["Tween Animation 3 Speed"] = DisableAnimation and 0 or 0.1,
-	["Text Stroke Transparency"] = 0.5
+	["Text Stroke Transparency"] = 1
 }
 
 getgenv().UIColor = T1UIColor
@@ -71,7 +71,7 @@ getgenv().AllControls = {}
 getgenv().THUBConfigControls = {}
 getgenv().THUBConfigKeyCounts = {}
 if type(getgenv().THUBSavedConfigs) ~= "table" then getgenv().THUBSavedConfigs = {} end
-getgenv().THUBTheme = tostring(getgenv().THUBTheme or "T HUB Blue")
+getgenv().THUBTheme = tostring(getgenv().THUBTheme or "T HUB Sora")
 getgenv().THUBUIScale = tonumber(getgenv().THUBUIScale) or 1
 getgenv().THUBReducedMotion = getgenv().THUBReducedMotion == true
 getgenv().THUBBackgroundBlur = getgenv().THUBBackgroundBlur == true
@@ -84,7 +84,7 @@ getgenv().THUBDragStyle = tostring(getgenv().THUBDragStyle or "Direct")
 getgenv().THUBAfterimageTrail = getgenv().THUBAfterimageTrail == true
 getgenv().THUBAdaptiveLayout = getgenv().THUBAdaptiveLayout ~= false
 getgenv().THUBDensity = tostring(getgenv().THUBDensity or "Default")
-getgenv().THUBCornerRadius = tonumber(getgenv().THUBCornerRadius) or 8
+getgenv().THUBCornerRadius = tonumber(getgenv().THUBCornerRadius) or 12
 getgenv().THUBMinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl")
 getgenv().THUBMinimizeOnStart = getgenv().THUBMinimizeOnStart == true
 getgenv().THUBAntiAFK = getgenv().THUBAntiAFK == true
@@ -102,6 +102,7 @@ local THUBGroupReflowRegistry = {}
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local PersistTHUBSettings
+local THUBSoraThemeMigrationNeeded = false
 local ApplyPaletteToObject
 local THUBSettingsPersistTimer
 local THUBCleanupTasks = {}
@@ -131,6 +132,21 @@ local function LoadTHUBPersistentSettings()
     end
     if type(saved) ~= "table" then return end
     getgenv().THUBPersistentSettings = saved
+    local styleVersion = tonumber(saved.LayoutStyleVersion) or tonumber(getgenv().THUBLayoutStyleVersion) or 1
+    if styleVersion < 2 then
+        -- The new style was explicitly chosen by the user; migrate older theme selections once.
+        saved.Theme = "T HUB Sora"
+        saved.CustomAccent = nil
+        saved.CustomBackground = nil
+        saved.CustomElement = nil
+        getgenv().THUBCustomAccent = nil
+        getgenv().THUBCustomBackground = nil
+        getgenv().THUBCustomElement = nil
+        if tonumber(saved.CornerRadius) == 8 then saved.CornerRadius = 12 end
+        saved.LayoutStyleVersion = 2
+        THUBSoraThemeMigrationNeeded = true
+    end
+    getgenv().THUBLayoutStyleVersion = 2
     if type(saved.Theme) == "string" then getgenv().THUBTheme = saved.Theme end
     if type(saved.UIScale) == "number" then getgenv().THUBUIScale = math.clamp(saved.UIScale, 0.75, 1.25) end
     for key, globalName in pairs({
@@ -165,7 +181,8 @@ PersistTHUBSettings = function()
     end
     local accent = getgenv().THUBCustomAccent
     local data = {
-        Theme = tostring(getgenv().THUBTheme or "T HUB Blue"),
+        LayoutStyleVersion = 2,
+        Theme = tostring(getgenv().THUBTheme or "T HUB Sora"),
         CustomAccent = typeof(accent) == "Color3" and string.format("#%02X%02X%02X", math.floor(accent.R * 255 + 0.5), math.floor(accent.G * 255 + 0.5), math.floor(accent.B * 255 + 0.5)) or nil,
         CustomBackground = typeof(getgenv().THUBCustomBackground) == "Color3" and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomBackground.R * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.G * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.B * 255 + 0.5)) or nil,
         CustomElement = typeof(getgenv().THUBCustomElement) == "Color3" and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomElement.R * 255 + 0.5), math.floor(getgenv().THUBCustomElement.G * 255 + 0.5), math.floor(getgenv().THUBCustomElement.B * 255 + 0.5)) or nil,
@@ -181,7 +198,7 @@ PersistTHUBSettings = function()
         AfterimageTrail = getgenv().THUBAfterimageTrail == true,
         AdaptiveLayout = getgenv().THUBAdaptiveLayout ~= false,
         Density = tostring(getgenv().THUBDensity or "Default"),
-        CornerRadius = tonumber(getgenv().THUBCornerRadius) or 8,
+        CornerRadius = tonumber(getgenv().THUBCornerRadius) or 12,
         MinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl"),
         MinimizeOnStart = getgenv().THUBMinimizeOnStart == true,
         AntiAFK = getgenv().THUBAntiAFK == true,
@@ -296,11 +313,11 @@ local function addTMark(imageLabel)
     mark.BackgroundTransparency = 1
     mark.Position = UDim2.new(0, 0, 0, 0)
     mark.Size = UDim2.new(1, 0, 1, 0)
-    mark.Font = Enum.Font.GothamBlack
+    mark.Font = Enum.Font.FredokaOne
     mark.Text = "T"
     mark.TextColor3 = getgenv().UIColor["Title Text Color"]
     mark.TextScaled = true
-    mark.TextStrokeTransparency = 0.6
+    mark.TextStrokeTransparency = getgenv().UIColor["Text Stroke Transparency"]
     mark.ZIndex = imageLabel.ZIndex + 1
     mark.Parent = imageLabel
 end
@@ -384,7 +401,47 @@ local function MakeTHUBTheme(accent, main, background1, background2, background3
     }
 end
 
+local function MakeTHUBSoraTheme()
+    local white = Color3.fromRGB(242, 242, 242)
+    local muted = Color3.fromRGB(133, 133, 133)
+    local violet = Color3.fromRGB(196, 151, 255)
+    local theme = MakeTHUBTheme(
+        white,
+        Color3.fromRGB(19, 19, 19),
+        Color3.fromRGB(13, 13, 13),
+        Color3.fromRGB(27, 27, 27),
+        Color3.fromRGB(38, 38, 38),
+        white,
+        Color3.fromRGB(193, 193, 193)
+    )
+    theme["Border Color"] = Color3.fromRGB(56, 56, 56)
+    theme["Click Effect Color"] = white
+    theme["Setting Icon Color"] = Color3.fromRGB(193, 193, 193)
+    theme["Search Icon Color"] = muted
+    theme["Search Icon Highlight Color"] = violet
+    theme["Placeholder Text Color"] = muted
+    theme["Title Text Color"] = white
+    theme["Background 1 Transparency"] = 0.1
+    theme["Page Selected Color"] = violet
+    theme["Section Underline Color"] = Color3.fromRGB(56, 56, 56)
+    theme["Toggle Border Color"] = Color3.fromRGB(56, 56, 56)
+    theme["Toggle Checked Color"] = white
+    theme["Toggle Desc Color"] = Color3.fromRGB(193, 193, 193)
+    theme["Button Color"] = Color3.fromRGB(38, 38, 38)
+    theme["Label Color"] = Color3.fromRGB(27, 27, 27)
+    theme["Dropdown Icon Color"] = Color3.fromRGB(193, 193, 193)
+    theme["Dropdown Selected Color"] = white
+    theme["Dropdown Selected Check Color"] = white
+    theme["Textbox Highlight Color"] = violet
+    theme["Box Highlight Color"] = violet
+    theme["Slider Line Color"] = Color3.fromRGB(56, 56, 56)
+    theme["Slider Highlight Color"] = white
+    theme["Text Stroke Transparency"] = 1
+    return theme
+end
+
 local THUBThemePresets = {
+    ["T HUB Sora"] = MakeTHUBSoraTheme(),
     ["T HUB Blue"] = MakeTHUBTheme(Color3.fromRGB(60, 165, 255), Color3.fromRGB(6, 18, 46), Color3.fromRGB(10, 32, 74), Color3.fromRGB(14, 50, 112), Color3.fromRGB(19, 68, 145), Color3.fromRGB(235, 235, 230), Color3.fromRGB(170, 170, 160)),
     ["T HUB Dark"] = MakeTHUBTheme(Color3.fromRGB(65, 155, 245), Color3.fromRGB(5, 10, 20), Color3.fromRGB(10, 18, 34), Color3.fromRGB(16, 28, 50), Color3.fromRGB(23, 40, 68), Color3.fromRGB(241, 245, 249), Color3.fromRGB(155, 169, 189)),
     ["T HUB Aurora"] = MakeTHUBTheme(Color3.fromRGB(99, 102, 241), Color3.fromRGB(10, 13, 25), Color3.fromRGB(16, 22, 42), Color3.fromRGB(24, 34, 63), Color3.fromRGB(33, 47, 82), Color3.fromRGB(242, 245, 255), Color3.fromRGB(163, 175, 205)),
@@ -429,19 +486,45 @@ ApplyPaletteToObject = function(obj, palette)
     local name = obj.Name
     if obj:IsA("UIStroke") then
         obj.Color = palette["Border Color"] or obj.Color
+    elseif obj:IsA("UIGradient") then
+        if name == "T_HUB_MainSurfaceGradient" then
+            obj.Color = ColorSequence.new(palette["Background 3 Color"] or Color3.fromRGB(38, 38, 38), palette["Background 1 Color"] or Color3.fromRGB(13, 13, 13))
+        elseif name == "T_HUB_SidebarGradient" then
+            obj.Color = ColorSequence.new(palette["Background 1 Color"], palette["Background 2 Color"])
+        elseif name == "T_HUB_ProfileGradient" then
+            obj.Color = ColorSequence.new(palette["Background 2 Color"], palette["Background 1 Color"])
+        elseif name == "T_HUB_ProfileDetailsGradient" or name == "T_HUB_SectionGradient" then
+            obj.Color = ColorSequence.new(palette["Background 1 Color"], palette["Background 2 Color"])
+        elseif name == "T_HUB_ButtonGradient" then
+            obj.Color = ColorSequence.new(palette["Background 3 Color"], palette["Background 1 Color"])
+        end
     end
     if obj:IsA("ImageLabel") then
         if name == "maingui" then obj.ImageColor3 = palette["Border Color"]
         elseif name == "checkbox" then obj.ImageColor3 = palette["Toggle Border Color"]
         elseif name == "ImgDrop" then obj.ImageColor3 = palette["Dropdown Icon Color"] or palette["Title Text Color"]
-        elseif name == "SearchIcon" then obj.ImageColor3 = palette["Search Icon Color"] or palette["GUI Text Color"] end
+        elseif name == "SearchIcon" then obj.ImageColor3 = palette["Search Icon Color"] or palette["GUI Text Color"]
+        elseif name == "TabIconImage" then
+            obj.ImageColor3 = obj:GetAttribute("THUBSelected") and palette["GUI Text Color"] or palette["Placeholder Text Color"]
+        elseif name == "T_HUB_SectionIcon" then
+            obj.ImageColor3 = palette["Page Selected Color"] or palette["GUI Text Color"]
+        end
     end
     if obj:IsA("GuiObject") then
-        if name == "MainContainer" then obj.BackgroundColor3 = palette["Background Main Color"]
-        elseif name == "Background1" or name == "TopMain" then obj.BackgroundColor3 = palette["Background 1 Color"]
-        elseif name == "Background2" then obj.BackgroundColor3 = palette["Background 2 Color"]
+        if obj:GetAttribute("THUBSidebarTabFrame") then
+            local selected = obj:GetAttribute("THUBSelected") == true
+            obj.BackgroundColor3 = selected and palette["Background 3 Color"] or palette["Background 2 Color"]
+            obj.BackgroundTransparency = selected and 0.24 or 0.96
+        elseif name == "MainContainer" then obj.BackgroundColor3 = palette["Background Main Color"]
+        elseif name == "Background1" or name == "TopMain" or name == "T_HUB_ProfileDetails" then obj.BackgroundColor3 = palette["Background 1 Color"]
+        elseif name == "Background2" or name == "PageSearch" or name == "Page Search" or name == "ProfileDetailsClose" then obj.BackgroundColor3 = palette["Background 2 Color"]
         elseif name == "Background3" then obj.BackgroundColor3 = palette["Background 3 Color"]
-        elseif name == "PageInLine" or name == "Linesec" then obj.BackgroundColor3 = palette["Page Selected Color"]
+        elseif name == "T_HUB_PlayerProfile" then obj.BackgroundColor3 = palette["Background 1 Color"]
+        elseif name == "ProfileAvatar" or name:match("^ProfileMetric_") then obj.BackgroundColor3 = palette["Background 2 Color"]
+        elseif name == "ProfileDetailsDivider" then obj.BackgroundColor3 = palette["Border Color"]
+        elseif name:match("_Dot$") then obj.BackgroundColor3 = palette["Background 1 Color"]
+        elseif name == "PageInLine" then obj.BackgroundColor3 = palette["Page Selected Color"]
+        elseif name == "Linesec" then obj.BackgroundColor3 = palette["Section Underline Color"]
         elseif name == "check" then obj.BackgroundColor3 = palette["Toggle Checked Color"]
         elseif name == "ClickArea" then obj.BackgroundColor3 = palette["Button Color"]
         elseif name == "Bar" then obj.BackgroundColor3 = palette["Slider Line Color"]
@@ -450,9 +533,22 @@ ApplyPaletteToObject = function(obj, palette)
         elseif name == "LogViewport" then obj.BackgroundColor3 = palette["Background Main Color"] end
     end
     if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-        if name == "GUITextColor" or name == "TextLabelMain" then obj.TextColor3 = palette["GUI Text Color"]
+        obj.TextStrokeTransparency = palette["Text Stroke Transparency"] or obj.TextStrokeTransparency
+        if name == "GUITextColor" and obj:GetAttribute("THUBSidebarTabTitle") then
+            obj.TextColor3 = obj:GetAttribute("THUBSelected") and palette["GUI Text Color"] or palette["Placeholder Text Color"]
+        elseif name == "GUITextColor" or name == "TextLabelMain" or name == "HeaderPageTitle"
+            or name == "ProfileDisplayName" or name == "ProfileDetailsName" or name == "ProfileDetailsTitle"
+            or name == "ProfileDetailsClose" or name == "ProfileChevron" or name == "ProfileMetricValue" then
+            obj.TextColor3 = palette["GUI Text Color"]
+        elseif name == "T_HUB_HeaderSubtitle" or name == "T_HUB_HeaderSeparator"
+            or name == "T_HUB_SidebarSectionLabel" or name:match("^T_HUB_Category_")
+            or name == "ProfileUsername" or name == "ProfileDetailsUsername" or name == "ProfileMetricLabel" then
+            obj.TextColor3 = palette["Placeholder Text Color"]
         elseif name == "Sectiontitle" then obj.TextColor3 = palette["Section Text Color"]
         elseif name == "ToggleDesc" then obj.TextColor3 = palette["Toggle Desc Color"]
+        elseif name == "SearchBox" or name == "Search Box" then
+            obj.TextColor3 = palette["Text Color"]
+            obj.PlaceholderColor3 = palette["Placeholder Text Color"]
         elseif name == "TextColorPlaceholder" then
             obj.TextColor3 = palette["Text Color"]
             if obj:IsA("TextBox") then obj.PlaceholderColor3 = palette["Placeholder Text Color"] end
@@ -495,7 +591,7 @@ function Library:SetTheme(themeName)
 end
 
 function Library:GetTheme()
-    return tostring(getgenv().THUBTheme or "T HUB Blue")
+    return tostring(getgenv().THUBTheme or "T HUB Sora")
 end
 
 function Library:ListThemes()
@@ -536,7 +632,7 @@ end
 function Library:SetCustomAccent(color)
     if color == nil then
         getgenv().THUBCustomAccent = nil
-        SetThemePalette(getgenv().THUBTheme or "T HUB Blue", true)
+        SetThemePalette(getgenv().THUBTheme or "T HUB Sora", true)
         if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
         if type(self._SyncThemeUI) == "function" then pcall(self._SyncThemeUI) end
         return true
@@ -574,7 +670,7 @@ function Library:SetCustomSurface(surface, color)
     end
     if color == nil then
         getgenv()[globalName] = nil
-        SetThemePalette(getgenv().THUBTheme or "T HUB Blue", true)
+        SetThemePalette(getgenv().THUBTheme or "T HUB Sora", true)
     else
         if type(color) == "string" then color = SafeTHUBHexColor(color) end
         if typeof(color) ~= "Color3" then return false, "Surface must be a Color3 or six-digit hex value." end
@@ -718,8 +814,8 @@ function Library:SetDensity(density)
 end
 
 function Library:SetCornerRadius(radius)
-    local normalized = math.clamp(math.floor(tonumber(radius) or 8), 4, 18)
-    local changed = (tonumber(getgenv().THUBCornerRadius) or 8) ~= normalized
+    local normalized = math.clamp(math.floor(tonumber(radius) or 12), 4, 18)
+    local changed = (tonumber(getgenv().THUBCornerRadius) or 12) ~= normalized
     getgenv().THUBCornerRadius = normalized
     if type(self._ApplyCornerRadius) == "function" then pcall(self._ApplyCornerRadius, normalized) end
     if changed then ScheduleTHUBSettingsPersist() end
@@ -757,11 +853,11 @@ end
 
 function Library:ResetTheme()
     getgenv().THUBCustomAccent = nil
-    return self:SetTheme("T HUB Blue")
+    return self:SetTheme("T HUB Sora")
 end
 
 function Library:ResetSettings()
-    self:SetTheme("T HUB Blue")
+    self:SetTheme("T HUB Sora")
     self:SetCustomAccent(nil)
     self:SetCustomSurface("Background", nil)
     self:SetCustomSurface("Element", nil)
@@ -778,7 +874,7 @@ function Library:ResetSettings()
     self:SetAfterimageTrail(false)
     self:SetAdaptiveLayout(true)
     self:SetDensity("Default")
-    self:SetCornerRadius(8)
+    self:SetCornerRadius(12)
     self:SetMinimizeKey("RightControl")
     self:SetMinimizeOnStart(false)
     self:SetMaskIdentity(false)
@@ -814,7 +910,7 @@ Library.ConfigFolder = CONFIG_FOLDER
 local function BuildTHUBConfigSnapshot()
     local data = {
         Version = 1,
-        Theme = tostring(getgenv().THUBTheme or "T HUB Blue"),
+        Theme = tostring(getgenv().THUBTheme or "T HUB Sora"),
         UIScale = tonumber(getgenv().THUBUIScale) or 1,
         ReducedMotion = getgenv().THUBReducedMotion == true,
         BackgroundBlur = getgenv().THUBBackgroundBlur == true,
@@ -831,7 +927,7 @@ local function BuildTHUBConfigSnapshot()
             AfterimageTrail = getgenv().THUBAfterimageTrail == true,
             AdaptiveLayout = getgenv().THUBAdaptiveLayout ~= false,
             Density = tostring(getgenv().THUBDensity or "Default"),
-            CornerRadius = tonumber(getgenv().THUBCornerRadius) or 8,
+            CornerRadius = tonumber(getgenv().THUBCornerRadius) or 12,
             MinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl"),
             MinimizeOnStart = getgenv().THUBMinimizeOnStart == true,
             AntiAFK = getgenv().THUBAntiAFK == true,
@@ -856,9 +952,9 @@ local function ApplyTHUBConfigSnapshot(library, data)
     if type(data) ~= "table" then return false, "Config data is invalid." end
     if type(data.Theme) == "string" then
         local themeOk = library:SetTheme(data.Theme)
-        if not themeOk then library:SetTheme("T HUB Blue") end
+        if not themeOk then library:SetTheme("T HUB Sora") end
     else
-        library:SetTheme("T HUB Blue")
+        library:SetTheme("T HUB Sora")
     end
     if type(data.ReducedMotion) == "boolean" then library:SetReducedMotion(data.ReducedMotion) end
     if type(data.BackgroundBlur) == "boolean" then library:SetBackgroundBlur(data.BackgroundBlur) end
@@ -1222,7 +1318,7 @@ function Library:ResetConfig()
             if ok then resetCount = resetCount + 1 end
         end
     end
-    self:SetTheme("T HUB Blue")
+    self:SetTheme("T HUB Sora")
     self:SetReducedMotion(false)
     self:SetBackgroundBlur(false)
     self:SetDragLock(false)
@@ -1233,7 +1329,16 @@ end
 
 -- Restore saved T HUB preferences after palettes exist, then apply the requested theme.
 LoadTHUBPersistentSettings()
-if not THUBThemePresets[getgenv().THUBTheme] then getgenv().THUBTheme = "T HUB Blue" end
+if (tonumber(getgenv().THUBLayoutStyleVersion) or 1) < 2 then
+    if getgenv().THUBTheme ~= "T HUB Sora" then THUBSoraThemeMigrationNeeded = true end
+    getgenv().THUBTheme = "T HUB Sora"
+    getgenv().THUBCustomAccent = nil
+    getgenv().THUBCustomBackground = nil
+    getgenv().THUBCustomElement = nil
+    if tonumber(getgenv().THUBCornerRadius) == 8 then getgenv().THUBCornerRadius = 12 end
+    getgenv().THUBLayoutStyleVersion = 2
+end
+if not THUBThemePresets[getgenv().THUBTheme] then getgenv().THUBTheme = "T HUB Sora" end
 if getgenv().THUBAnimationSpeed ~= "Fast" and getgenv().THUBAnimationSpeed ~= "Normal" and getgenv().THUBAnimationSpeed ~= "Slow" then getgenv().THUBAnimationSpeed = "Normal" end
 if getgenv().THUBVFXLevel ~= "Off" and getgenv().THUBVFXLevel ~= "Low" and getgenv().THUBVFXLevel ~= "Full" then getgenv().THUBVFXLevel = "Low" end
 if getgenv().THUBDragStyle ~= "Direct" and getgenv().THUBDragStyle ~= "Smooth" and getgenv().THUBDragStyle ~= "Ghost Outline" then getgenv().THUBDragStyle = "Direct" end
@@ -1245,6 +1350,7 @@ if type(getgenv().THUBAutoLoadConfig) == "string" and getgenv().THUBAutoLoadConf
     getgenv().THUBAutoLoadConfig = SanitizeConfigName(getgenv().THUBAutoLoadConfig)
 end
 SetThemePalette(getgenv().THUBTheme, true)
+if THUBSoraThemeMigrationNeeded then pcall(PersistTHUBSettings) end
 UpdateTHUBAnimationSpeeds()
 
 local TweenService = game:GetService('TweenService')
@@ -1778,7 +1884,7 @@ addTMark(Ruafimg)
 	TextLabelNoti.BackgroundTransparency = 1.000
 	TextLabelNoti.Position = UDim2.new(0, getgenv().T1 and 40 or 35, 0, 0)
 	TextLabelNoti.Size = UDim2.new(1, getgenv().T1 and -40 or -35, 1, 0)
-	TextLabelNoti.Font = Enum.Font.GothamBold
+	TextLabelNoti.Font = Enum.Font.FredokaOne
 	TextLabelNoti.TextSize = 14.000
 	TextLabelNoti.TextWrapped = true
 	TextLabelNoti.TextXAlignment = Enum.TextXAlignment.Left
@@ -1807,7 +1913,7 @@ addTMark(Ruafimg)
 	TextButton.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	TextButton.BackgroundTransparency = 1.000
 	TextButton.Size = UDim2.new(1, 0, 1, 0)
-	TextButton.Font = Enum.Font.SourceSans
+	TextButton.Font = Enum.Font.FredokaOne
 	TextButton.Text = ""
 	TextButton.TextColor3 = Color3.fromRGB(0, 0, 0)
 	TextButton.TextSize = 14.000
@@ -1819,7 +1925,7 @@ addTMark(Ruafimg)
 		TextLabelNoti2.BackgroundTransparency = 1.000
 		TextLabelNoti2.Position = UDim2.new(0, 10, 0, 35)
 		TextLabelNoti2.Size = UDim2.new(1, -15, 0, 0)
-		TextLabelNoti2.Font = Enum.Font.GothamBold
+		TextLabelNoti2.Font = Enum.Font.FredokaOne
 		TextLabelNoti2.Text = Description
 		TextLabelNoti2.TextSize = 14.000
 		TextLabelNoti2.TextXAlignment = Enum.TextXAlignment.Left
@@ -1922,14 +2028,20 @@ function Library:CreateWindow(Setting)
     local viewport = currentCamera and currentCamera.ViewportSize or Vector2.new(1280, 720)
     local THUBWindowWidth = math.floor(math.min(620, math.max(320, viewport.X * 0.80)))
     local THUBWindowHeight = math.floor(math.min(400, math.max(250, viewport.Y * 0.82)))
-    local THUBHeaderHeight = 30
+    -- The shell follows Sora: full-height floating sidebar plus a two-line header over content.
+    local THUBHeaderHeight = 0
+    local THUBContentHeaderHeight = 40
+    local THUBContentHeaderTop = 8
+    local THUBContentPageTop = THUBContentHeaderTop + THUBContentHeaderHeight
+    local THUBContentPageHeight = math.max(120, THUBWindowHeight - THUBContentPageTop - 8)
     local THUBBodyHeight = math.max(160, THUBWindowHeight - THUBHeaderHeight)
     local THUBSidebarInset = 8
-    -- Scale the sidebar continuously between narrow and desktop widths to avoid a sharp breakpoint jump.
-    local THUBSidebarWidth = math.floor(math.clamp(THUBWindowWidth * 0.28, 118, 160))
+    -- Sora proportions: approximately one fifth of the compact window, with a safe small-screen floor.
+    local THUBSidebarWidth = math.floor(math.clamp(THUBWindowWidth * 0.205, 118, 132))
     local THUBCompactSidebar = THUBSidebarWidth < 145
+    local THUBNarrowSidebar = THUBSidebarWidth < 120
     local THUBProfileCardHeight = THUBCompactSidebar and 44 or 50
-    local THUBContentX = THUBSidebarInset + THUBSidebarWidth + 10
+    local THUBContentX = THUBSidebarInset + THUBSidebarWidth + 8
     local THUBContentInset = 8
     local THUBPanelHeight = math.max(160, THUBBodyHeight - 16)
     local THUBContentWidth = math.max(120, THUBWindowWidth - THUBContentX - THUBContentInset)
@@ -1999,9 +2111,10 @@ function Library:CreateWindow(Setting)
 	uistr.Color = getgenv().UIColor["Border Color"];
 
 	local uigradient = Instance.new("UIGradient", MainContainer);
+    uigradient.Name = "T_HUB_MainSurfaceGradient"
 	uigradient.Color = ColorSequence.new{
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(55, 130, 225)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 18, 46))
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(27, 27, 27)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(13, 13, 13))
 	}
 	uigradient.Rotation = 90
 	uigradient.Transparency = NumberSequence.new{
@@ -2071,8 +2184,8 @@ function Library:CreateWindow(Setting)
         if not obj:IsA("UICorner") then return end
         local original = cornerRadiusBaselines[obj]
         if not original then original = obj.CornerRadius; cornerRadiusBaselines[obj] = original end
-        if original.Scale >= 0.9 then return end -- preserve circular avatars and indicators
-        obj.CornerRadius = UDim.new(0, math.clamp(tonumber(getgenv().THUBCornerRadius) or 8, 4, 18))
+        if original.Scale >= 0.5 then return end -- preserve circular avatars, indicators, and pill-shaped profile rows
+        obj.CornerRadius = UDim.new(0, math.clamp(tonumber(getgenv().THUBCornerRadius) or 12, 4, 18))
     end
     Library._ApplyCornerRadius = function()
         for _, obj in ipairs(Library_Function.Gui:GetDescendants()) do ApplyCornerToObject(obj) end
@@ -2097,7 +2210,7 @@ function Library:CreateWindow(Setting)
 	MainCorner.Name = "MainCorner"
 	MainCorner.Parent = MainContainer
 
-    -- Delayed tooltips: a small, blue T HUB surface for optional control help text.
+    -- Delayed tooltips: a small charcoal T HUB surface for optional control help text.
     local TooltipFrame = Instance.new("Frame")
     TooltipFrame.Name = "THUBTooltip"
     TooltipFrame.Parent = MainContainer
@@ -2125,7 +2238,7 @@ function Library:CreateWindow(Setting)
     TooltipText.BackgroundTransparency = 1
     TooltipText.Position = UDim2.fromOffset(8, 5)
     TooltipText.Size = UDim2.new(1, -16, 1, -10)
-    TooltipText.Font = Enum.Font.Gotham
+    TooltipText.Font = Enum.Font.FredokaOne
     TooltipText.Text = ""
     TooltipText.TextColor3 = getgenv().UIColor["GUI Text Color"]
     TooltipText.TextSize = 12
@@ -2157,9 +2270,9 @@ function Library:CreateWindow(Setting)
             if not target.Parent or not target:IsDescendantOf(MainContainer) or not getgenv().UIToggled then return end
 
             local maxTextWidth = 232
-            local firstBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(maxTextWidth, 180))
+            local firstBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.FredokaOne, Vector2.new(maxTextWidth, 180))
             local width = math.clamp(firstBounds.X + 16, 120, 248)
-            local wrappedBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(width - 16, 180))
+            local wrappedBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.FredokaOne, Vector2.new(width - 16, 180))
             local height = math.clamp(wrappedBounds.Y + 12, 28, 96)
             local targetPosition = target.AbsolutePosition - MainContainer.AbsolutePosition
             local targetSize = target.AbsoluteSize
@@ -2207,8 +2320,8 @@ function Library:CreateWindow(Setting)
 	Concacontainer.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	Concacontainer.BackgroundTransparency = 1.000
 	Concacontainer.ClipsDescendants = true
-	Concacontainer.Position = UDim2.new(0, 0, 0, THUBHeaderHeight)
-	Concacontainer.Size = UDim2.new(1, 0, 1, -THUBHeaderHeight)
+	Concacontainer.Position = UDim2.new(0, 0, 0, 0)
+	Concacontainer.Size = UDim2.new(1, 0, 1, 0)
 	
 	Concacmain.Name = "Concacmain"
 	Concacmain.Parent = Concacontainer
@@ -2219,24 +2332,25 @@ function Library:CreateWindow(Setting)
 	
 	TopMain.Name = "TopMain"
 	TopMain.Parent = MainContainer
+	TopMain.Position = UDim2.new(0, THUBContentX, 0, THUBContentHeaderTop)
 	TopMain.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
-	TopMain.BackgroundTransparency = 0.08
-	TopMain.Size = UDim2.new(1, 0, 0, THUBHeaderHeight)
+	TopMain.BackgroundTransparency = 1
+	TopMain.Size = UDim2.new(0, THUBContentWidth, 0, THUBContentHeaderHeight)
 	
 	local TopStroke = Instance.new("Frame", TopMain)
 	TopStroke.Name = "TopStroke"
 	TopStroke.BackgroundColor3 = getgenv().UIColor["Border Color"]
-	TopStroke.BackgroundTransparency = 0.35
+	TopStroke.BackgroundTransparency = 0.55
 	TopStroke.BorderSizePixel = 0
 	TopStroke.Position = UDim2.new(0, 0, 1, -1)
 	TopStroke.Size = UDim2.new(1, 0, 0, 1)
 	
 	Ruafimg.Name = "Ruafimg"
-	Ruafimg.Parent = TopMain
+	Ruafimg.Parent = PageControl
 	Ruafimg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	Ruafimg.BackgroundTransparency = 1.000
 	Ruafimg.Position = UDim2.new(0, 8, 0, 3)
-	Ruafimg.Size = UDim2.new(0, 22, 0, 22)
+	Ruafimg.Size = UDim2.new(0, 20, 0, 20)
 	Ruafimg.Image = getgenv().UIColor["Logo Image"]
 addTMark(Ruafimg)
 
@@ -2244,34 +2358,82 @@ addTMark(Ruafimg)
 	TextLabelMain.Parent = TopMain
 	TextLabelMain.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	TextLabelMain.BackgroundTransparency = 1.000
-	TextLabelMain.Position = UDim2.new(0, 40, 0, 0)
-	TextLabelMain.Size = UDim2.new(1, -132, 1, 0)
-	TextLabelMain.Font = Enum.Font.GothamBold
-	TextLabelMain.RichText = true
+	TextLabelMain.Position = UDim2.new(0, 8, 0, 3)
+	TextLabelMain.Size = UDim2.new(1, -100, 0, 18)
+	TextLabelMain.Font = Enum.Font.FredokaOne
+	TextLabelMain.RichText = false
 	TextLabelMain.TextSize = 14.000
 	TextLabelMain.TextWrapped = false
     TextLabelMain.TextTruncate = Enum.TextTruncate.AtEnd
 	TextLabelMain.TextXAlignment = Enum.TextXAlignment.Left
 	TextLabelMain.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    TextLabelMain.Text = tostring(TitleNameMain or "T HUB")
 
-	local colorR = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[1])
-	local colorG = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[2])
-	local colorB = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[3])
-	local color = colorR .. ',' .. colorG .. ',' .. colorB
-    TextLabelMain.Text = "<font color=\"rgb(" .. tostring(color or "255,206,27") .. ")\">" .. tostring(TitleNameMain or "T HUB") .. "</font> " .. tostring(getgenv().MainDesc or "")
+    local HeaderSeparator = Instance.new("TextLabel")
+    HeaderSeparator.Name = "T_HUB_HeaderSeparator"
+    HeaderSeparator.Parent = TopMain
+    HeaderSeparator.BackgroundTransparency = 1
+    HeaderSeparator.Position = UDim2.new(0, 0, 0, 3)
+    HeaderSeparator.Size = UDim2.fromOffset(14, 18)
+    HeaderSeparator.Font = Enum.Font.FredokaOne
+    HeaderSeparator.Text = "/"
+    HeaderSeparator.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+    HeaderSeparator.TextSize = 13
+    HeaderSeparator.TextXAlignment = Enum.TextXAlignment.Center
+    HeaderSeparator.TextYAlignment = Enum.TextYAlignment.Center
+
+    local HeaderPageTitle = Instance.new("TextLabel")
+    HeaderPageTitle.Name = "HeaderPageTitle"
+    HeaderPageTitle.Parent = TopMain
+    HeaderPageTitle.BackgroundTransparency = 1
+    HeaderPageTitle.Position = UDim2.new(0, 0, 0, 3)
+    HeaderPageTitle.Size = UDim2.new(1, -84, 0, 18)
+    HeaderPageTitle.Font = Enum.Font.FredokaOne
+    HeaderPageTitle.Text = ""
+    HeaderPageTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    HeaderPageTitle.TextSize = 12
+    HeaderPageTitle.TextXAlignment = Enum.TextXAlignment.Left
+    HeaderPageTitle.TextTruncate = Enum.TextTruncate.AtEnd
+    HeaderPageTitle.ZIndex = 3
+
+    local function AlignHeaderBreadcrumb()
+        if not TextLabelMain.Parent or not HeaderSeparator.Parent or not HeaderPageTitle.Parent then return end
+        local brandWidth = math.ceil(TextLabelMain.TextBounds.X)
+        local separatorX = 8 + brandWidth + 5
+        local pageTitleX = separatorX + 13
+        HeaderSeparator.Position = UDim2.new(0, separatorX, 0, 3)
+        HeaderPageTitle.Position = UDim2.new(0, pageTitleX, 0, 3)
+        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 84), 18)
+    end
+    TextLabelMain:GetPropertyChangedSignal("TextBounds"):Connect(AlignHeaderBreadcrumb)
+    task.defer(AlignHeaderBreadcrumb)
+
+    local HeaderSubtitle = Instance.new("TextLabel")
+    HeaderSubtitle.Name = "T_HUB_HeaderSubtitle"
+    HeaderSubtitle.Parent = TopMain
+    HeaderSubtitle.BackgroundTransparency = 1
+    HeaderSubtitle.Position = UDim2.new(0, 8, 0, 21)
+    HeaderSubtitle.Size = UDim2.new(1, -84, 0, 14)
+    HeaderSubtitle.Font = Enum.Font.FredokaOne
+    HeaderSubtitle.Text = tostring(getgenv().MainDesc or "")
+    if HeaderSubtitle.Text == "" then HeaderSubtitle.Text = "T HUB WORKSPACE" end
+    HeaderSubtitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+    HeaderSubtitle.TextSize = 10
+    HeaderSubtitle.TextXAlignment = Enum.TextXAlignment.Left
+    HeaderSubtitle.TextTruncate = Enum.TextTruncate.AtEnd
 
     local function CreateHeaderButton(name, text, width, rightOffset)
         local button = Instance.new("TextButton")
         button.Name = name
         button.Parent = TopMain
-        button.AnchorPoint = Vector2.new(1, 0.5)
-        button.Position = UDim2.new(1, rightOffset, 0.5, 0)
+        button.AnchorPoint = Vector2.new(1, 0)
+        button.Position = UDim2.new(1, rightOffset, 0, 4)
         button.Size = UDim2.new(0, width, 0, 20)
         button.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
         button.BackgroundTransparency = 0.08
         button.BorderSizePixel = 0
         button.AutoButtonColor = true
-        button.Font = Enum.Font.GothamBold
+        button.Font = Enum.Font.FredokaOne
         button.Text = text
         button.TextColor3 = getgenv().UIColor["Title Text Color"]
         button.TextSize = 11
@@ -2300,7 +2462,7 @@ addTMark(Ruafimg)
     DeleteConfirmOverlay.Parent = MainContainer
     DeleteConfirmOverlay.Size = UDim2.new(1, 0, 1, 0)
     DeleteConfirmOverlay.Position = UDim2.new(0, 0, 0, 0)
-    DeleteConfirmOverlay.BackgroundColor3 = Color3.fromRGB(0, 8, 24)
+    DeleteConfirmOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
     DeleteConfirmOverlay.BackgroundTransparency = 0.3
     DeleteConfirmOverlay.BorderSizePixel = 0
     DeleteConfirmOverlay.Active = true
@@ -2330,7 +2492,7 @@ addTMark(Ruafimg)
     ConfirmTitle.BackgroundTransparency = 1
     ConfirmTitle.Position = UDim2.new(0, 10, 0, 10)
     ConfirmTitle.Size = UDim2.new(1, -20, 0, 28)
-    ConfirmTitle.Font = Enum.Font.GothamBold
+    ConfirmTitle.Font = Enum.Font.FredokaOne
     ConfirmTitle.Text = "Xóa toàn bộ UI T HUB?"
     ConfirmTitle.TextColor3 = getgenv().UIColor["Title Text Color"]
     ConfirmTitle.TextSize = 15
@@ -2343,7 +2505,7 @@ addTMark(Ruafimg)
     ConfirmDescription.BackgroundTransparency = 1
     ConfirmDescription.Position = UDim2.new(0, 10, 0, 39)
     ConfirmDescription.Size = UDim2.new(1, -20, 0, 33)
-    ConfirmDescription.Font = Enum.Font.Gotham
+    ConfirmDescription.Font = Enum.Font.FredokaOne
     ConfirmDescription.Text = "UI và nút nổi sẽ bị xóa. Bạn cần chạy lại script để mở lại."
     ConfirmDescription.TextColor3 = getgenv().UIColor["GUI Text Color"]
     ConfirmDescription.TextSize = 12
@@ -2360,7 +2522,7 @@ addTMark(Ruafimg)
         button.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
         button.BorderSizePixel = 0
         button.AutoButtonColor = true
-        button.Font = Enum.Font.GothamBold
+        button.Font = Enum.Font.FredokaOne
         button.Text = text
         button.TextColor3 = getgenv().UIColor["GUI Text Color"]
         button.TextSize = 13
@@ -2398,6 +2560,7 @@ addTMark(Ruafimg)
 	pageControlStroke.Transparency = 0.35
 
 	local pageControlGradient = Instance.new("UIGradient", PageControl)
+    pageControlGradient.Name = "T_HUB_SidebarGradient"
 	pageControlGradient.Color = ColorSequence.new{
 		ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 1 Color"]),
 		ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 2 Color"])
@@ -2438,9 +2601,9 @@ addTMark(Ruafimg)
 	ControlTitle.Parent = PageControl
 	ControlTitle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	ControlTitle.BackgroundTransparency = 1.000
-	ControlTitle.Position = UDim2.new(0, 10, 0, 4)
-	ControlTitle.Size = UDim2.new(1, -20, 0, 18)
-	ControlTitle.Font = Enum.Font.GothamBold
+	ControlTitle.Position = UDim2.new(0, 34, 0, 4)
+	ControlTitle.Size = UDim2.new(1, -42, 0, 18)
+	ControlTitle.Font = Enum.Font.FredokaOne
 	ControlTitle.Text = TitleNameMain
 	ControlTitle.TextSize = 13.000
 	ControlTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -2477,7 +2640,7 @@ addTMark(Ruafimg)
 	SearchIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 	SearchIcon.Size = UDim2.new(0, 14, 0, 14)
 	SearchIcon.Image = "rbxassetid://8154282545"
-	SearchIcon.ImageColor3 = Color3.fromRGB(240, 240, 230)
+	SearchIcon.ImageColor3 = getgenv().UIColor["Search Icon Color"]
 
     SearchBox.Name = "SearchBox"
     SearchBox.Parent = PageSearch
@@ -2487,11 +2650,11 @@ addTMark(Ruafimg)
     SearchBox.CursorPosition = -1
     SearchBox.Position = UDim2.new(0, 27, 0, 0)
     SearchBox.Size = UDim2.new(1, -27, 1, 0)
-    SearchBox.Font = Enum.Font.Gotham
-    SearchBox.PlaceholderColor3 = Color3.fromRGB(170, 170, 160)
+    SearchBox.Font = Enum.Font.FredokaOne
+    SearchBox.PlaceholderColor3 = getgenv().UIColor["Placeholder Text Color"]
     SearchBox.PlaceholderText = "Search UI..."
     SearchBox.Text = ""
-    SearchBox.TextColor3 = Color3.fromRGB(235, 235, 230)
+    SearchBox.TextColor3 = getgenv().UIColor["Text Color"]
     SearchBox.TextSize = 12
     SearchBox.TextXAlignment = Enum.TextXAlignment.Left
 
@@ -2501,34 +2664,34 @@ addTMark(Ruafimg)
     SidebarSectionLabel.BackgroundTransparency = 1
     SidebarSectionLabel.Position = UDim2.new(0, 10, 0, 54)
     SidebarSectionLabel.Size = UDim2.new(1, -20, 0, 12)
-    SidebarSectionLabel.Font = Enum.Font.GothamBold
+    SidebarSectionLabel.Font = Enum.Font.FredokaOne
     SidebarSectionLabel.Text = "PAGES"
     SidebarSectionLabel.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
     SidebarSectionLabel.TextSize = 9
     SidebarSectionLabel.TextXAlignment = Enum.TextXAlignment.Left
     SidebarSectionLabel.TextYAlignment = Enum.TextYAlignment.Center
-    SidebarSectionLabel.Visible = THUBCompactSidebar
-    if THUBCompactSidebar then
+    SidebarSectionLabel.Visible = THUBNarrowSidebar
+    if THUBNarrowSidebar then
         ControlList.Position = UDim2.new(0, 0, 0, 70)
         ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 85))
     end
 
-    -- Sora-inspired account row: T HUB keeps its blue identity and shows the local Roblox account.
+    -- Sora-inspired account row: T HUB retains its own profile details in the matched charcoal style.
     local ProfileCard = Instance.new("TextButton")
     ProfileCard.Name = "T_HUB_PlayerProfile"
     ProfileCard.Parent = PageControl
     ProfileCard.AnchorPoint = Vector2.new(0, 1)
     ProfileCard.Position = UDim2.new(0, 7, 1, -7)
     ProfileCard.Size = UDim2.new(1, -14, 0, THUBProfileCardHeight)
-    ProfileCard.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-    ProfileCard.BackgroundTransparency = 0.14
+    ProfileCard.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+    ProfileCard.BackgroundTransparency = 0.08
     ProfileCard.BorderSizePixel = 0
     ProfileCard.AutoButtonColor = false
     ProfileCard.Text = ""
     ProfileCard.ZIndex = 20
     ProfileCard.ClipsDescendants = true
     local ProfileCardCorner = Instance.new("UICorner")
-    ProfileCardCorner.CornerRadius = UDim.new(0, 9)
+    ProfileCardCorner.CornerRadius = UDim.new(0.5, 0)
     ProfileCardCorner.Parent = ProfileCard
     local ProfileCardStroke = Instance.new("UIStroke")
     ProfileCardStroke.Color = getgenv().UIColor["Border Color"]
@@ -2536,9 +2699,10 @@ addTMark(Ruafimg)
     ProfileCardStroke.Thickness = 1
     ProfileCardStroke.Parent = ProfileCard
     local ProfileCardGradient = Instance.new("UIGradient")
+    ProfileCardGradient.Name = "T_HUB_ProfileGradient"
     ProfileCardGradient.Color = ColorSequence.new{
         ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 2 Color"]),
-        ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 3 Color"])
+        ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 1 Color"])
     }
     ProfileCardGradient.Rotation = 15
     ProfileCardGradient.Parent = ProfileCard
@@ -2585,7 +2749,7 @@ addTMark(Ruafimg)
     ProfileDisplayName.BackgroundTransparency = 1
     ProfileDisplayName.Position = UDim2.fromOffset(THUBCompactSidebar and 42 or 50, 6)
     ProfileDisplayName.Size = UDim2.new(1, THUBCompactSidebar and -50 or -78, 0, 16)
-    ProfileDisplayName.Font = Enum.Font.GothamBold
+    ProfileDisplayName.Font = Enum.Font.FredokaOne
     ProfileDisplayName.Text = LocalPlayer and tostring(LocalPlayer.DisplayName) or "T HUB Player"
     ProfileDisplayName.TextColor3 = getgenv().UIColor["GUI Text Color"]
     ProfileDisplayName.TextSize = THUBCompactSidebar and 10 or 12
@@ -2599,7 +2763,7 @@ addTMark(Ruafimg)
     ProfileUsername.BackgroundTransparency = 1
     ProfileUsername.Position = UDim2.fromOffset(THUBCompactSidebar and 42 or 50, 24)
     ProfileUsername.Size = UDim2.new(1, THUBCompactSidebar and -50 or -78, 0, 14)
-    ProfileUsername.Font = Enum.Font.Gotham
+    ProfileUsername.Font = Enum.Font.FredokaOne
     ProfileUsername.Text = LocalPlayer and ("@" .. tostring(LocalPlayer.Name)) or "Roblox account"
     ProfileUsername.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
     ProfileUsername.TextSize = THUBCompactSidebar and 9 or 10
@@ -2615,7 +2779,7 @@ addTMark(Ruafimg)
     ProfileChevron.Position = UDim2.new(1, -7, 0.5, 0)
     ProfileChevron.Size = UDim2.fromOffset(16, 22)
     ProfileChevron.Visible = not THUBCompactSidebar
-    ProfileChevron.Font = Enum.Font.GothamBold
+    ProfileChevron.Font = Enum.Font.FredokaOne
     ProfileChevron.Text = "⌄"
     ProfileChevron.TextColor3 = getgenv().UIColor["GUI Text Color"]
     ProfileChevron.TextSize = 14
@@ -2643,6 +2807,7 @@ addTMark(Ruafimg)
     ProfileDetailsStroke.Transparency = 0.1
     ProfileDetailsStroke.Parent = ProfileDetailsPanel
     local ProfileDetailsGradient = Instance.new("UIGradient")
+    ProfileDetailsGradient.Name = "T_HUB_ProfileDetailsGradient"
     ProfileDetailsGradient.Color = ColorSequence.new{
         ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 1 Color"]),
         ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 2 Color"])
@@ -2656,7 +2821,7 @@ addTMark(Ruafimg)
     ProfileDetailsTitle.BackgroundTransparency = 1
     ProfileDetailsTitle.Position = UDim2.fromOffset(12, 8)
     ProfileDetailsTitle.Size = UDim2.new(1, -50, 0, 22)
-    ProfileDetailsTitle.Font = Enum.Font.GothamBold
+    ProfileDetailsTitle.Font = Enum.Font.FredokaOne
     ProfileDetailsTitle.Text = "Tài khoản & phiên chơi"
     ProfileDetailsTitle.TextColor3 = getgenv().UIColor["Title Text Color"]
     ProfileDetailsTitle.TextSize = 13
@@ -2673,7 +2838,7 @@ addTMark(Ruafimg)
     ProfileDetailsClose.BackgroundTransparency = 0.18
     ProfileDetailsClose.BorderSizePixel = 0
     ProfileDetailsClose.AutoButtonColor = true
-    ProfileDetailsClose.Font = Enum.Font.GothamBold
+    ProfileDetailsClose.Font = Enum.Font.FredokaOne
     ProfileDetailsClose.Text = "×"
     ProfileDetailsClose.TextColor3 = getgenv().UIColor["GUI Text Color"]
     ProfileDetailsClose.TextSize = 18
@@ -2705,7 +2870,7 @@ addTMark(Ruafimg)
     ProfileDetailsName.BackgroundTransparency = 1
     ProfileDetailsName.Position = UDim2.fromOffset(61, 38)
     ProfileDetailsName.Size = UDim2.new(1, -74, 0, 18)
-    ProfileDetailsName.Font = Enum.Font.GothamBold
+    ProfileDetailsName.Font = Enum.Font.FredokaOne
     ProfileDetailsName.Text = ProfileDisplayName.Text
     ProfileDetailsName.TextColor3 = getgenv().UIColor["GUI Text Color"]
     ProfileDetailsName.TextSize = 13
@@ -2719,7 +2884,7 @@ addTMark(Ruafimg)
     ProfileDetailsUsername.BackgroundTransparency = 1
     ProfileDetailsUsername.Position = UDim2.fromOffset(61, 59)
     ProfileDetailsUsername.Size = UDim2.new(1, -74, 0, 15)
-    ProfileDetailsUsername.Font = Enum.Font.Gotham
+    ProfileDetailsUsername.Font = Enum.Font.FredokaOne
     ProfileDetailsUsername.Text = ProfileUsername.Text
     ProfileDetailsUsername.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
     ProfileDetailsUsername.TextSize = 11
@@ -2766,11 +2931,12 @@ addTMark(Ruafimg)
         corner.CornerRadius = UDim.new(0, 6)
         corner.Parent = card
         local title = Instance.new("TextLabel")
+        title.Name = "ProfileMetricLabel"
         title.Parent = card
         title.BackgroundTransparency = 1
         title.Position = UDim2.fromOffset(7, 3)
         title.Size = UDim2.new(1, -14, 0, 11)
-        title.Font = Enum.Font.GothamBold
+        title.Font = Enum.Font.FredokaOne
         title.Text = string.upper(name)
         title.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
         title.TextSize = 9
@@ -2778,12 +2944,12 @@ addTMark(Ruafimg)
         title.TextTruncate = Enum.TextTruncate.AtEnd
         title.ZIndex = 72
         local valueLabel = Instance.new("TextLabel")
-        valueLabel.Name = "Value"
+        valueLabel.Name = "ProfileMetricValue"
         valueLabel.Parent = card
         valueLabel.BackgroundTransparency = 1
         valueLabel.Position = UDim2.fromOffset(7, 15)
         valueLabel.Size = UDim2.new(1, -14, 0, 17)
-        valueLabel.Font = Enum.Font.GothamBold
+        valueLabel.Font = Enum.Font.FredokaOne
         valueLabel.Text = tostring(value or "—")
         valueLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
         valueLabel.TextSize = 11
@@ -2834,7 +3000,7 @@ addTMark(Ruafimg)
         TweenService:Create(ProfileCardStroke, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.08 }):Play()
     end)
     ProfileCard.MouseLeave:Connect(function()
-        TweenService:Create(ProfileCard, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.14 }):Play()
+        TweenService:Create(ProfileCard, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.08 }):Play()
         TweenService:Create(ProfileCardStroke, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.45 }):Play()
     end)
     ProfileCard.MouseButton1Click:Connect(function()
@@ -2889,8 +3055,8 @@ addTMark(Ruafimg)
 	MainPage.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	MainPage.BackgroundTransparency = 1.000
 	MainPage.ClipsDescendants = true
-	MainPage.Position = UDim2.new(0, THUBContentX, 0, 8)
-	MainPage.Size = UDim2.new(0, THUBContentWidth, 0, THUBPanelHeight)
+	MainPage.Position = UDim2.new(0, THUBContentX, 0, THUBContentPageTop)
+	MainPage.Size = UDim2.new(0, THUBContentWidth, 0, THUBContentPageHeight)
 
 	UIPage.Name = "UIPage"
 	UIPage.Parent = MainPage
@@ -3154,42 +3320,137 @@ addTMark(Ruafimg)
         end
     end)
 
-	local SidebarLayoutOrder = -1
 	local LayoutOrder = -1
 	local PageCounter = 1
     local SelectedPageButton
-    local LastSidebarCategory
-    local CurrentSidebarCategoryRow
+    local SidebarCategoryByName = {}
+    local SidebarHomeTabs = {}
+    local SidebarAllTabs = {}
+    local SidebarTabSequence = 0
+    local SidebarCategoryRanks = {
+        ["Farm Options"] = 1,
+        ["Summon & More"] = 2,
+        ["Macro"] = 3,
+        ["Setting"] = 4,
+        ["PAGES"] = 5,
+    }
+    local SidebarTabRanks = {
+        home = 1, main = 1, dashboard = 1, overview = 1,
+        farm = 1, market = 2, pets = 3, ["auto join"] = 4, ["join & match"] = 4,
+        challenge = 5, dungeon = 6, event = 7,
+        summon = 1, shop = 2, ["shop & traits"] = 2, party = 3,
+        ["auto play"] = 1, macro = 2,
+        rewards = 1, misc = 1, webhook = 2, settings = 3, setting = 3,
+    }
+    local function SidebarTabSequenceOf(tab)
+        return tonumber(tab:GetAttribute("THUBSidebarSequence")) or 0
+    end
+    local function SortSoraTabs(tabs)
+        table.sort(tabs, function(a, b)
+            local nameA = string.lower(a:GetAttribute("THUBSidebarName") or a.Name)
+            local nameB = string.lower(b:GetAttribute("THUBSidebarName") or b.Name)
+            local rankA = SidebarTabRanks[nameA] or (1000 + SidebarTabSequenceOf(a))
+            local rankB = SidebarTabRanks[nameB] or (1000 + SidebarTabSequenceOf(b))
+            if rankA == rankB then return SidebarTabSequenceOf(a) < SidebarTabSequenceOf(b) end
+            return rankA < rankB
+        end)
+    end
+    local function ReflowSoraSidebar()
+        local order = 0
+        local function placeTab(tab)
+            if tab and tab.Parent == ControlList then
+                order = order + 1
+                tab.LayoutOrder = order
+            end
+        end
+        if THUBNarrowSidebar then
+            for _, tab in ipairs(SidebarAllTabs) do placeTab(tab) end
+            return
+        end
+        SortSoraTabs(SidebarHomeTabs)
+        for _, tab in ipairs(SidebarHomeTabs) do placeTab(tab) end
+        local rows = {}
+        for _, row in ipairs(SidebarCategoryRows) do rows[#rows + 1] = row end
+        table.sort(rows, function(a, b)
+            local rankA = SidebarCategoryRanks[a.Category] or 99
+            local rankB = SidebarCategoryRanks[b.Category] or 99
+            if rankA == rankB then return tostring(a.Category) < tostring(b.Category) end
+            return rankA < rankB
+        end)
+        for _, row in ipairs(rows) do
+            if row.Header and row.Header.Parent == ControlList then
+                order = order + 1
+                row.Header.LayoutOrder = order
+            end
+            SortSoraTabs(row.Tabs)
+            for _, tab in ipairs(row.Tabs) do placeTab(tab) end
+        end
+    end
 
     local function ResolveSidebarCategory(name)
-        if THUBCompactSidebar then return "PAGES" end
+        if THUBNarrowSidebar then return "PAGES" end
         local lower = string.lower(tostring(name or ""))
-        -- Mirror Dashboard V63's visible sidebar groups while keeping arbitrary legacy tabs intact.
-        if lower:find("setting", 1, true) or lower:find("config", 1, true) or lower:find("option", 1, true)
-            or lower:find("media", 1, true) or lower:find("activity", 1, true)
-            or lower:find("notif", 1, true) or lower:find("alert", 1, true) then
-            return "WORKSPACE"
-        elseif lower == "home" or lower == "main" or lower:find("dashboard", 1, true)
-            or lower:find("overview", 1, true) or lower:find("analytics", 1, true)
-            or lower:find("project", 1, true) or lower:find("report", 1, true) then
-            return "MAIN"
-        elseif lower:find("client", 1, true) or lower:find("invoice", 1, true)
-            or lower:find("billing", 1, true) or lower:find("payment", 1, true)
-            or lower:find("revenue", 1, true) or lower:find("shop", 1, true)
-            or lower:find("market", 1, true) or lower:find("store", 1, true)
-            or lower:find("inventory", 1, true) or lower:find("sales", 1, true) then
-            return "BUSINESS"
-        elseif lower:find("team", 1, true) or lower:find("player", 1, true)
-            or lower:find("account", 1, true) or lower:find("profile", 1, true)
-            or lower:find("schedule", 1, true) or lower:find("calendar", 1, true)
-            or lower:find("inbox", 1, true) or lower:find("message", 1, true)
-            or lower:find("member", 1, true) or lower:find("group", 1, true) then
-            return "TEAM"
+        -- Match the reference's exact navigation hierarchy first, then classify legacy/custom tab names.
+        local exact = {
+            home = nil, farm = "Farm Options", market = "Farm Options", pets = "Farm Options",
+            ["auto join"] = "Farm Options", ["join & match"] = "Farm Options",
+            challenge = "Farm Options", dungeon = "Farm Options", event = "Farm Options",
+            summon = "Summon & More", shop = "Summon & More", ["shop & traits"] = "Summon & More",
+            party = "Summon & More", ["auto play"] = "Macro", macro = "Macro",
+            rewards = "Setting", misc = "Setting", webhook = "Setting", settings = "Setting",
+            setting = "Setting",
+        }
+        if exact[lower] ~= nil or lower == "home" or lower == "main" or lower == "dashboard" or lower == "overview" then
+            return exact[lower]
+        end
+        if lower:find("setting", 1, true) or lower:find("config", 1, true)
+            or lower:find("option", 1, true) or lower:find("webhook", 1, true)
+            or lower:find("notif", 1, true) or lower:find("reward", 1, true)
+            or lower:find("misc", 1, true) then
+            return "Setting"
+        elseif lower:find("macro", 1, true) or lower:find("record", 1, true)
+            or lower:find("auto play", 1, true) then
+            return "Macro"
+        elseif lower:find("summon", 1, true) or lower:find("shop", 1, true)
+            or lower:find("trait", 1, true) or lower:find("party", 1, true)
+            or lower:find("inventory", 1, true) then
+            return "Summon & More"
         elseif lower:find("farm", 1, true) or lower:find("auto", 1, true)
-            or lower:find("quest", 1, true) or lower:find("combat", 1, true) then
-            return "TOOLS"
+            or lower:find("quest", 1, true) or lower:find("combat", 1, true)
+            or lower:find("dungeon", 1, true) or lower:find("challenge", 1, true)
+            or lower:find("event", 1, true) or lower:find("teleport", 1, true)
+            or lower:find("market", 1, true) or lower:find("join", 1, true)
+            or lower:find("pet", 1, true) then
+            return "Farm Options"
         end
         return "PAGES"
+    end
+
+    local THUBSoraTabIconRules = {
+        { { "setting", "config", "option" }, 10734950309 },
+        { { "webhook", "notif", "alert" }, 10709775704 },
+        { { "reward", "misc", "gift" }, 10723396402 },
+        { { "macro", "record" }, 10709782230 },
+        { { "summon", "star" }, 10734966248 },
+        { { "shop", "market", "coin", "store", "inventory" }, 10709811110 },
+        { { "combat", "battle", "dungeon", "sword", "attack" }, 10734975692 },
+        { { "challenge", "trophy", "achievement", "quest" }, 10747363809 },
+        { { "pet", "party", "team", "player", "user", "member" }, 10747373426 },
+        { { "join", "match" }, 10734923549 },
+        { { "teleport", "map", "travel" }, 10734886202 },
+        { { "event", "sun" }, 10709789505 },
+        { { "farm", "auto", "play", "game" }, 10723395215 },
+        { { "home", "main", "dashboard", "overview" }, 10723407389 },
+        { { "search" }, 10734943674 },
+    }
+    local function ResolveSoraTabIcon(name)
+        local lower = string.lower(tostring(name or ""))
+        for _, rule in ipairs(THUBSoraTabIconRules) do
+            for _, keyword in ipairs(rule[1]) do
+                if lower:find(keyword, 1, true) then return rule[2] end
+            end
+        end
+        return 10734884548 -- Sora's layers glyph, used as the neutral legacy-tab icon.
     end
 
 	function Main_Function:AddTab(PageName)
@@ -3209,39 +3470,51 @@ addTMark(Ruafimg)
 		local TabTitleContainer = Instance.new("Frame")
 		local TabTitle = Instance.new("TextLabel")
         local TabIconBadge = Instance.new("Frame")
+        local TabIconImage = Instance.new("ImageLabel")
+        local TabIconScale = Instance.new("UIScale")
         local TabIcon = Instance.new("TextLabel")
 		local PageButton = Instance.new("TextButton")
 
 
 		PageName.Name = Page_Name .. "_Control"
         local sidebarCategory = ResolveSidebarCategory(Page_Name)
-        if not THUBCompactSidebar and sidebarCategory ~= LastSidebarCategory then
-            SidebarLayoutOrder = SidebarLayoutOrder + 1
-            local categoryHeading = Instance.new("TextLabel")
-            categoryHeading.Name = "T_HUB_Category_" .. tostring(#SidebarCategoryRows + 1)
-            categoryHeading.Parent = ControlList
-            categoryHeading.BackgroundTransparency = 1
-            categoryHeading.Size = UDim2.new(1, -10, 0, 10)
-            categoryHeading.LayoutOrder = SidebarLayoutOrder
-            categoryHeading.Font = Enum.Font.GothamBold
-            categoryHeading.Text = sidebarCategory
-            categoryHeading.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
-            categoryHeading.TextSize = 8
-            categoryHeading.TextXAlignment = Enum.TextXAlignment.Left
-            categoryHeading.TextYAlignment = Enum.TextYAlignment.Center
-            CurrentSidebarCategoryRow = { Header = categoryHeading, Tabs = {} }
-            table.insert(SidebarCategoryRows, CurrentSidebarCategoryRow)
-            LastSidebarCategory = sidebarCategory
+        SidebarTabSequence = SidebarTabSequence + 1
+        PageName:SetAttribute("THUBSidebarSequence", SidebarTabSequence)
+        PageName:SetAttribute("THUBSidebarName", Page_Name)
+        PageName.Parent = ControlList
+        table.insert(SidebarAllTabs, PageName)
+        if not THUBNarrowSidebar then
+            if sidebarCategory then
+                local categoryRow = SidebarCategoryByName[sidebarCategory]
+                if not categoryRow then
+                    local categoryHeading = Instance.new("TextLabel")
+                    categoryHeading.Name = "T_HUB_Category_" .. tostring(#SidebarCategoryRows + 1)
+                    categoryHeading.Parent = ControlList
+                    categoryHeading.BackgroundTransparency = 1
+                    categoryHeading.Size = UDim2.new(1, -10, 0, 12)
+                    categoryHeading.Font = Enum.Font.FredokaOne
+                    categoryHeading.Text = sidebarCategory
+                    categoryHeading.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+                    categoryHeading.TextSize = 9
+                    categoryHeading.TextXAlignment = Enum.TextXAlignment.Left
+                    categoryHeading.TextYAlignment = Enum.TextYAlignment.Center
+                    categoryRow = { Category = sidebarCategory, Header = categoryHeading, Tabs = {} }
+                    SidebarCategoryByName[sidebarCategory] = categoryRow
+                    table.insert(SidebarCategoryRows, categoryRow)
+                end
+                table.insert(categoryRow.Tabs, PageName)
+            else
+                table.insert(SidebarHomeTabs, PageName)
+            end
         end
-        SidebarLayoutOrder = SidebarLayoutOrder + 1
-        PageName.LayoutOrder = SidebarLayoutOrder
-        if CurrentSidebarCategoryRow then table.insert(CurrentSidebarCategoryRow.Tabs, PageName) end
-		PageName.Parent = ControlList
 		PageName.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		PageName.BackgroundTransparency = 1.000
-		PageName.Size = UDim2.new(1, -10, 0, 32)
+		PageName.Size = UDim2.new(1, -10, 0, 28)
+        ReflowSoraSidebar()
 
 		Frame.Parent = PageName
+        Frame:SetAttribute("THUBSidebarTabFrame", true)
+        Frame:SetAttribute("THUBSelected", false)
 		Frame.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
 		Frame.BackgroundTransparency = 0.96
 		Frame.Position = UDim2.new(0, 4, 0, 0)
@@ -3264,23 +3537,36 @@ addTMark(Ruafimg)
         TabIconBadge.Position = UDim2.new(0, 14, 0.5, 0)
         TabIconBadge.Size = UDim2.fromOffset(16, 16)
         TabIconBadge.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-        TabIconBadge.BackgroundTransparency = 0.48
+        TabIconBadge.BackgroundTransparency = 1
         TabIconBadge.BorderSizePixel = 0
         TabIconBadge.ZIndex = 2
         local TabIconCorner = Instance.new("UICorner")
         TabIconCorner.CornerRadius = UDim.new(0, 5)
         TabIconCorner.Parent = TabIconBadge
+        TabIconImage.Name = "TabIconImage"
+        TabIconImage.Parent = TabIconBadge
+        TabIconImage.AnchorPoint = Vector2.new(0.5, 0.5)
+        TabIconImage.Position = UDim2.fromScale(0.5, 0.5)
+        TabIconImage.Size = UDim2.fromOffset(14, 14)
+        TabIconImage.BackgroundTransparency = 1
+        TabIconImage.Image = "rbxassetid://" .. tostring(ResolveSoraTabIcon(Page_Name))
+        TabIconImage.ImageColor3 = getgenv().UIColor["Placeholder Text Color"]
+        TabIconImage.ScaleType = Enum.ScaleType.Fit
+        TabIconImage.ZIndex = 3
+        TabIconScale.Parent = TabIconImage
+        TabIconScale.Scale = 1
         TabIcon.Name = "TabIcon"
         TabIcon.Parent = TabIconBadge
         TabIcon.BackgroundTransparency = 1
         TabIcon.Size = UDim2.fromScale(1, 1)
-        TabIcon.Font = Enum.Font.GothamBold
+        TabIcon.Font = Enum.Font.FredokaOne
         local tabGlyph = string.match(Page_Name, "^[%a%d]") or "•"
         TabIcon.Text = string.upper(tabGlyph)
         TabIcon.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
         TabIcon.TextSize = 9
         TabIcon.TextXAlignment = Enum.TextXAlignment.Center
         TabIcon.TextYAlignment = Enum.TextYAlignment.Center
+        TabIcon.Visible = false
         TabIcon.ZIndex = 3
 
 		Line.Name = "Line"
@@ -3296,7 +3582,7 @@ addTMark(Ruafimg)
 		InLine.AnchorPoint = Vector2.new(0.5, 0.5)
 		InLine.BorderSizePixel = 0
 		InLine.Position = UDim2.new(0.5, 0, 0.5, 0)
-		InLine.Size = UDim2.new(1, -10, 1, -10)
+		InLine.Size = UDim2.new(1, -12, 1, -14)
 		InLine.BackgroundColor3 = getgenv().UIColor["Page Selected Color"]
 		InLine.BackgroundTransparency = 1.000
 
@@ -3311,24 +3597,26 @@ addTMark(Ruafimg)
 		TabTitleContainer.Size = UDim2.new(1, -36, 1, 0)
 
 		TabTitle.Name = "GUITextColor"
+        TabTitle:SetAttribute("THUBSidebarTabTitle", true)
+        TabTitle:SetAttribute("THUBSelected", false)
 		TabTitle.Parent = TabTitleContainer
 		TabTitle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		TabTitle.BackgroundTransparency = 1.000
 		TabTitle.Size = UDim2.new(1, 0, 1, 0)
-		TabTitle.Font = Enum.Font.GothamBold
+		TabTitle.Font = Enum.Font.FredokaOne
 		TabTitle.Text = Page_Name
 		TabTitle.TextColor3 = Color3.fromRGB(230, 230, 230)
-		TabTitle.TextSize = 14.000
+		TabTitle.TextSize = 12.000
 		TabTitle.TextXAlignment = Enum.TextXAlignment.Left
         TabTitle.TextTruncate = Enum.TextTruncate.AtEnd
-		TabTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
+		TabTitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
 
 		PageButton.Name = "PageButton"
 		PageButton.Parent = PageName
 		PageButton.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		PageButton.BackgroundTransparency = 1.000
 		PageButton.Size = UDim2.new(1, 0, 1, 0)
-		PageButton.Font = Enum.Font.SourceSans
+		PageButton.Font = Enum.Font.FredokaOne
 		PageButton.Text = ""
 		PageButton.TextColor3 = Color3.fromRGB(0, 0, 0)
 		PageButton.TextSize = 14.000
@@ -3336,8 +3624,11 @@ addTMark(Ruafimg)
             if SelectedPageButton ~= PageName then
                 Frame.BackgroundColor3 = getgenv().UIColor["Background 3 Color"]
                 TabIconBadge.BackgroundColor3 = getgenv().UIColor["Background 3 Color"]
-                TabIconBadge.BackgroundTransparency = 0.22
+                TabIconBadge.BackgroundTransparency = 1
                 TabIcon.TextColor3 = getgenv().UIColor["GUI Text Color"]
+                TabTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
+                TabIconImage.ImageColor3 = getgenv().UIColor["GUI Text Color"]
+                TweenService:Create(TabIconScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.12 }):Play()
                 TweenService:Create(Frame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.82 }):Play()
                 TweenService:Create(TabOutline, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.30 }):Play()
             end
@@ -3346,8 +3637,11 @@ addTMark(Ruafimg)
             if SelectedPageButton ~= PageName then
                 Frame.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
                 TabIconBadge.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-                TabIconBadge.BackgroundTransparency = 0.48
+                TabIconBadge.BackgroundTransparency = 1
                 TabIcon.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+                TabTitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+                TabIconImage.ImageColor3 = getgenv().UIColor["Placeholder Text Color"]
+                TweenService:Create(TabIconScale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
                 TweenService:Create(Frame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.96 }):Play()
                 TweenService:Create(TabOutline, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0.62 }):Play()
             end
@@ -3367,17 +3661,17 @@ addTMark(Ruafimg)
 		PageContainer.Parent = MainPage
 		PageContainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 		PageContainer.Position = UDim2.new(0, 0, 0, 0)
-		PageContainer.Size = UDim2.new(1, 0, 0, THUBPanelHeight)
+		PageContainer.Size = UDim2.new(1, 0, 0, THUBContentPageHeight)
 		PageContainer.LayoutOrder = LayoutOrder
-		PageContainer.BackgroundTransparency = getgenv().UIColor["Background 1 Transparency"]
+		PageContainer.BackgroundTransparency = 1
 
         local SearchEmptyLabel = Instance.new("TextLabel")
         SearchEmptyLabel.Name = "SearchEmptyState"
         SearchEmptyLabel.Parent = PageContainer
         SearchEmptyLabel.BackgroundTransparency = 1
-        SearchEmptyLabel.Position = UDim2.new(0, 12, 0, 62)
+        SearchEmptyLabel.Position = UDim2.new(0, 12, 0, 48)
         SearchEmptyLabel.Size = UDim2.new(1, -24, 0, 36)
-        SearchEmptyLabel.Font = Enum.Font.GothamMedium
+        SearchEmptyLabel.Font = Enum.Font.FredokaOne
         SearchEmptyLabel.Text = "No matching results. Try another search."
         SearchEmptyLabel.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
         SearchEmptyLabel.TextSize = 13
@@ -3398,11 +3692,12 @@ addTMark(Ruafimg)
 		PageTitle.BackgroundTransparency = 1.000
 		PageTitle.Position = UDim2.new(0, 10, 0, 2)
 		PageTitle.Size = UDim2.new(1, -50, 0, 24)
-		PageTitle.Font = Enum.Font.GothamBold
+		PageTitle.Font = Enum.Font.FredokaOne
 		PageTitle.Text = Page_Title
 		PageTitle.TextSize = 16.000
 		PageTitle.TextXAlignment = Enum.TextXAlignment.Left
 		PageTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
+        PageTitle.Visible = false -- The active tab is shown in the Sora-style breadcrumb above.
 
 		PageList.Name = "PageList"
 		PageList.Parent = PageContainer
@@ -3411,10 +3706,10 @@ addTMark(Ruafimg)
 		PageList.BackgroundTransparency = 1.000
 		PageList.BorderColor3 = Color3.fromRGB(27, 42, 53)
 		PageList.BorderSizePixel = 0
-		PageList.Position = UDim2.new(0, 8, 0, 30)
-		PageList.Size = UDim2.new(1, -16, 1, -38)
+		PageList.Position = UDim2.new(0, 8, 0, 26)
+		PageList.Size = UDim2.new(1, -16, 1, -34)
 		PageList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
-		PageList.ScrollBarThickness = 7
+		PageList.ScrollBarThickness = 3
         PageList.ScrollBarImageColor3 = getgenv().UIColor["Border Color"]
         PageList.ScrollBarImageTransparency = 0
 		PageList.TopImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
@@ -3479,7 +3774,7 @@ addTMark(Ruafimg)
 		SearchButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 		SearchButton.BackgroundTransparency = 1.000
 		SearchButton.Size = UDim2.new(1, 0, 1, 0)
-		SearchButton.Font = Enum.Font.SourceSans
+		SearchButton.Font = Enum.Font.FredokaOne
 		SearchButton.Text = ""
 		SearchButton.TextColor3 = Color3.fromRGB(0, 0, 0)
 		SearchButton.TextSize = 14.000
@@ -3490,7 +3785,7 @@ addTMark(Ruafimg)
 		SearchBox.BackgroundTransparency = 1.000
 		SearchBox.Position = UDim2.new(0, 30, 0, 0)
 		SearchBox.Size = UDim2.new(1, -30, 1, 0)
-		SearchBox.Font = Enum.Font.GothamBold
+		SearchBox.Font = Enum.Font.FredokaOne
 		SearchBox.Text = ""
 		SearchBox.TextSize = 14.000
 		SearchBox.TextXAlignment = Enum.TextXAlignment.Left
@@ -3561,25 +3856,35 @@ addTMark(Ruafimg)
 		end)
 
         if not SelectedPageButton then SelectedPageButton = PageName end
+        if SelectedPageButton == PageName then
+            HeaderPageTitle.Text = Page_Name
+            AlignHeaderBreadcrumb()
+        end
         for _, tabEntry in ipairs(ControlList:GetChildren()) do
             if tabEntry:IsA("Frame") then
                 local tabFrame = tabEntry:FindFirstChild("Frame")
                 local tabLine = tabFrame and tabFrame:FindFirstChild("Line")
                 local pageIndicator = tabLine and tabLine:FindFirstChild("PageInLine")
                 local selected = tabEntry == SelectedPageButton
+                local tabTitle = tabFrame and tabFrame:FindFirstChild("GUITextColor", true)
                 local tabOutline = tabFrame and tabFrame:FindFirstChild("TabOutline")
                 local iconBadge = tabFrame and tabFrame:FindFirstChild("TabIconBadge")
                 local tabIcon = iconBadge and iconBadge:FindFirstChild("TabIcon")
+                local tabIconImage = iconBadge and iconBadge:FindFirstChild("TabIconImage")
+                if tabIconImage then tabIconImage:SetAttribute("THUBSelected", selected) end
+                if tabTitle then
+                    tabTitle:SetAttribute("THUBSelected", selected)
+                    tabTitle.TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"]
+                end
                 if tabFrame then
+                    tabFrame:SetAttribute("THUBSelected", selected)
                     tabFrame.BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"]
                     tabFrame.BackgroundTransparency = selected and 0.24 or 0.96
                 end
                 if tabOutline then tabOutline.Transparency = selected and 0.16 or 0.62 end
-                if iconBadge then
-                    iconBadge.BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"]
-                    iconBadge.BackgroundTransparency = selected and 0.12 or 0.48
-                end
+                if iconBadge then iconBadge.BackgroundTransparency = 1 end
                 if tabIcon then tabIcon.TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"] end
+                if tabIconImage then tabIconImage.ImageColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"] end
                 if pageIndicator then pageIndicator.BackgroundTransparency = selected and 0 or 1 end
             end
         end
@@ -3599,16 +3904,23 @@ addTMark(Ruafimg)
 			UIPage:JumpTo(PageContainer)
 
             SelectedPageButton = PageName
+            HeaderPageTitle.Text = Page_Name
+            AlignHeaderBreadcrumb()
             for _, tabEntry in ipairs(ControlList:GetChildren()) do
                 if tabEntry:IsA("Frame") then
                     local tabFrame = tabEntry:FindFirstChild("Frame")
                     local tabLine = tabFrame and tabFrame:FindFirstChild("Line")
                     local pageIndicator = tabLine and tabLine:FindFirstChild("PageInLine")
                     local selected = tabEntry == SelectedPageButton
+                    local tabTitle = tabFrame and tabFrame:FindFirstChild("GUITextColor", true)
                     local tabOutline = tabFrame and tabFrame:FindFirstChild("TabOutline")
                     local iconBadge = tabFrame and tabFrame:FindFirstChild("TabIconBadge")
                     local tabIcon = iconBadge and iconBadge:FindFirstChild("TabIcon")
+                    local tabIconImage = iconBadge and iconBadge:FindFirstChild("TabIconImage")
+                    if tabIconImage then tabIconImage:SetAttribute("THUBSelected", selected) end
+                    if tabTitle then tabTitle:SetAttribute("THUBSelected", selected) end
                     if tabFrame then
+                        tabFrame:SetAttribute("THUBSelected", selected)
                         TweenService:Create(tabFrame, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
                             BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"],
                             BackgroundTransparency = selected and 0.24 or 0.96,
@@ -3619,13 +3931,18 @@ addTMark(Ruafimg)
                             Transparency = selected and 0.16 or 0.62,
                         }):Play()
                     end
-                    if iconBadge then
-                        TweenService:Create(iconBadge, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-                            BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"],
-                            BackgroundTransparency = selected and 0.12 or 0.48,
+                    if iconBadge then iconBadge.BackgroundTransparency = 1 end
+                    if tabIcon then tabIcon.TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"] end
+                    if tabTitle then
+                        TweenService:Create(tabTitle, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
+                            TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"],
                         }):Play()
                     end
-                    if tabIcon then tabIcon.TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"] end
+                    if tabIconImage then
+                        TweenService:Create(tabIconImage, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
+                            ImageColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"],
+                        }):Play()
+                    end
                     if pageIndicator then
                         TweenService:Create(pageIndicator, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
                             BackgroundTransparency = selected and 0 or 1,
@@ -3750,6 +4067,7 @@ addTMark(Ruafimg)
 			local UICorner = Instance.new("UICorner")
 			local Topsec = Instance.new("Frame")
 			local Sectiontitle = Instance.new("TextLabel")
+            local SectionIcon = Instance.new("ImageLabel")
 			local Linesec = Instance.new("Frame")
 			local UIGradient = Instance.new("UIGradient")
 			local SectionList = Instance.new("UIListLayout")
@@ -3758,24 +4076,25 @@ addTMark(Ruafimg)
             Section.LayoutOrder = sectionLayoutOrder
 			Section.Parent = sectionParent
 			Section.Size = UDim2.new(1, -5, 0, 30)
-			Section.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-			Section.BackgroundTransparency = 0.14
+			Section.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+			Section.BackgroundTransparency = 0.12
 			Section.ClipsDescendants = true
 
 			local sectionStroke = Instance.new("UIStroke", Section)
 			sectionStroke.Color = getgenv().UIColor["Border Color"]
 			sectionStroke.Thickness = 1
-            sectionStroke.Transparency = 0.42
+            sectionStroke.Transparency = 0.62
 
 			local sectionGradient = Instance.new("UIGradient", Section)
+            sectionGradient.Name = "T_HUB_SectionGradient"
 			sectionGradient.Color = ColorSequence.new{
-				ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 2 Color"]),
-				ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 3 Color"])
+				ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 1 Color"]),
+				ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 2 Color"])
 			}
 			sectionGradient.Rotation = 90
 			sectionGradient.Transparency = NumberSequence.new{
-				NumberSequenceKeypoint.new(0, 0.05),
-				NumberSequenceKeypoint.new(1, 0.15)
+				NumberSequenceKeypoint.new(0, 0.38),
+				NumberSequenceKeypoint.new(1, 0.62)
 			}
 
 			UICorner.CornerRadius = UDim.new(0, 4)
@@ -3789,12 +4108,22 @@ addTMark(Ruafimg)
 			Topsec.Size = UDim2.new(1, 0, 0, 30)
 
 			Sectiontitle.Name = "Sectiontitle"
+			SectionIcon.Name = "T_HUB_SectionIcon"
+            SectionIcon.Parent = Topsec
+            SectionIcon.AnchorPoint = Vector2.new(0, 0.5)
+            SectionIcon.Position = UDim2.new(0, 10, 0.5, 0)
+            SectionIcon.Size = UDim2.fromOffset(14, 14)
+            SectionIcon.BackgroundTransparency = 1
+            SectionIcon.Image = "rbxassetid://" .. tostring(ResolveSoraTabIcon(Section_Name))
+            SectionIcon.ImageColor3 = getgenv().UIColor["Page Selected Color"]
+            SectionIcon.ScaleType = Enum.ScaleType.Fit
+
 			Sectiontitle.Parent = Topsec
 			Sectiontitle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 			Sectiontitle.BackgroundTransparency = 1.000
-			Sectiontitle.Position = UDim2.new(0, 10, 0, 0)
-			Sectiontitle.Size = UDim2.new(1, -38, 1, 0)
-			Sectiontitle.Font = Enum.Font.GothamBold
+			Sectiontitle.Position = UDim2.new(0, 32, 0, 0)
+			Sectiontitle.Size = UDim2.new(1, -60, 1, 0)
+			Sectiontitle.Font = Enum.Font.FredokaOne
 			Sectiontitle.TextXAlignment = Enum.TextXAlignment.Left
 			Sectiontitle.TextTruncate = Enum.TextTruncate.AtEnd
 			Sectiontitle.Text = Section_Name
@@ -3851,7 +4180,7 @@ addTMark(Ruafimg)
 				VisibilityButton.BackgroundTransparency = 1.000
 				VisibilityButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
 				VisibilityButton.BorderSizePixel = 0
-				VisibilityButton.Font = Enum.Font.SourceSans
+				VisibilityButton.Font = Enum.Font.FredokaOne
 				VisibilityButton.Text = ""
 				VisibilityButton.TextColor3 = Color3.fromRGB(0, 0, 0)
 				VisibilityButton.TextSize = 14.000
@@ -4019,7 +4348,7 @@ addTMark(Ruafimg)
 					ToggleDesc.BackgroundTransparency = 1.000
 					ToggleDesc.Position = UDim2.new(0, 15, 0, 20)
 					ToggleDesc.Size = UDim2.new(1, -50, 0, 0)
-					ToggleDesc.Font = Enum.Font.GothamBlack
+					ToggleDesc.Font = Enum.Font.FredokaOne
 					ToggleDesc.Text = Desc
 					ToggleDesc.TextSize = 13.000
 					ToggleDesc.TextWrapped = true
@@ -4036,7 +4365,7 @@ addTMark(Ruafimg)
 				ToggleTitle.BackgroundTransparency = 1.000
 				ToggleTitle.Position = UDim2.new(0, 10, 0, cac)
 				ToggleTitle.Size = UDim2.new(1, -10, 0, 20)
-				ToggleTitle.Font = Enum.Font.GothamBlack
+				ToggleTitle.Font = Enum.Font.FredokaOne
 				ToggleTitle.Text = Title
 				ToggleTitle.TextSize = 14.000
 				ToggleTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -4060,7 +4389,7 @@ addTMark(Ruafimg)
 				ToggleButton.AnchorPoint = Vector2.new(1, 0.5)
 				ToggleButton.Size = UDim2.new(0, 25, 0, 25)
 				ToggleButton.Position = UDim2.new(1, -5, 0.5, 3)
-				ToggleButton.Font = Enum.Font.SourceSans
+				ToggleButton.Font = Enum.Font.FredokaOne
 				ToggleButton.Text = ""
 				ToggleButton.TextColor3 = Color3.fromRGB(0, 0, 0)
 				ToggleButton.TextSize = 14.000
@@ -4186,13 +4515,13 @@ addTMark(Ruafimg)
              TextColor_1.BackgroundTransparency = 1
              TextColor_1.Position = UDim2.new(0, 12,0, 0)
              TextColor_1.Size = UDim2.new(1, -110,1, 0)
-             TextColor_1.Font = Enum.Font.GothamBold
+             TextColor_1.Font = Enum.Font.FredokaOne
              TextColor_1.Text = Title
              TextColor_1.TextColor3 = getgenv().UIColor["GUI Text Color"]
              TextColor_1.TextSize = 14
               TextColor_1.TextWrapped = true
               TextColor_1.TextYAlignment = Enum.TextYAlignment.Center
-             TextColor_1.TextStrokeTransparency = 0.8500000238418579
+             TextColor_1.TextStrokeTransparency = getgenv().UIColor["Text Stroke Transparency"]
              TextColor_1.TextXAlignment = Enum.TextXAlignment.Left
              
              ClickArea_1.Name = "ClickArea"
@@ -4206,12 +4535,13 @@ addTMark(Ruafimg)
              UICorner_3.Parent = ClickArea_1
              UICorner_3.CornerRadius = UDim.new(0,12)
              
+             UIGradient_1.Name = "T_HUB_ButtonGradient"
              UIGradient_1.Parent = ClickArea_1
              UIGradient_1.Color = ColorSequence.new{
-                 ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 195, 255)),
-                 ColorSequenceKeypoint.new(0.4, Color3.fromRGB(60, 165, 255)),
-                 ColorSequenceKeypoint.new(0.6, Color3.fromRGB(24, 100, 175)),
-                 ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 60, 120))
+                 ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 3 Color"]),
+                 ColorSequenceKeypoint.new(0.4, getgenv().UIColor["Background 2 Color"]),
+                 ColorSequenceKeypoint.new(0.6, getgenv().UIColor["Background 2 Color"]),
+                 ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 1 Color"])
              }
              UIGradient_1.Rotation = 90
              
@@ -4247,7 +4577,7 @@ addTMark(Ruafimg)
              Button_1.BackgroundColor3 = Color3.fromRGB(163,162,165)
              Button_1.BackgroundTransparency = 1
              Button_1.Size = UDim2.new(1, 0,1, 0)
-             Button_1.Font = Enum.Font.GothamBold
+             Button_1.Font = Enum.Font.FredokaOne
              local buttonActionText = tostring(Setting.ActionText or Setting.ButtonText or "Click")
              local buttonLoadingText = tostring(Setting.LoadingText or "Loading...")
              local buttonDisabled = Setting.Disabled == true
@@ -4417,7 +4747,7 @@ addTMark(Ruafimg)
                 TitleLabel.BackgroundTransparency = 1
                 TitleLabel.Position = UDim2.fromOffset(2, 0)
                 TitleLabel.Size = UDim2.new(1, -158, 1, 0)
-                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Font = Enum.Font.FredokaOne
                 TitleLabel.Text = title
                 TitleLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
                 TitleLabel.TextSize = 12
@@ -4434,7 +4764,7 @@ addTMark(Ruafimg)
                     button.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
                     button.BorderSizePixel = 0
                     button.AutoButtonColor = false
-                    button.Font = Enum.Font.GothamBold
+                    button.Font = Enum.Font.FredokaOne
                     button.Text = text
                     button.TextColor3 = getgenv().UIColor["Text Color"]
                     button.TextSize = 9
@@ -4629,7 +4959,7 @@ addTMark(Ruafimg)
                 TitleLabel.BackgroundTransparency = 1
                 TitleLabel.Size = UDim2.new(1, 0, 0, 0)
                 TitleLabel.AutomaticSize = Enum.AutomaticSize.Y
-                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Font = Enum.Font.FredokaOne
                 TitleLabel.Text = title
                 TitleLabel.TextColor3 = getgenv().UIColor["Title Text Color"]
                 TitleLabel.TextSize = 14
@@ -4642,7 +4972,7 @@ addTMark(Ruafimg)
                 ContentLabel.BackgroundTransparency = 1
                 ContentLabel.Size = UDim2.new(1, 0, 0, 0)
                 ContentLabel.AutomaticSize = Enum.AutomaticSize.Y
-                ContentLabel.Font = Enum.Font.Gotham
+                ContentLabel.Font = Enum.Font.FredokaOne
                 ContentLabel.Text = content
                 ContentLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
                 ContentLabel.TextSize = 12
@@ -4708,7 +5038,7 @@ addTMark(Ruafimg)
                 TitleLabel.Parent = Head
                 TitleLabel.BackgroundTransparency = 1
                 TitleLabel.Size = UDim2.new(1, -92, 1, 0)
-                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Font = Enum.Font.FredokaOne
                 TitleLabel.Text = title
                 TitleLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
                 TitleLabel.TextSize = 13
@@ -4722,7 +5052,7 @@ addTMark(Ruafimg)
                 Badge.Size = UDim2.new(0, 86, 0, 20)
                 Badge.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
                 Badge.BorderSizePixel = 0
-                Badge.Font = Enum.Font.GothamBold
+                Badge.Font = Enum.Font.FredokaOne
                 Badge.Text = tostring(config.Version or config.Tag or "UPDATE")
                 Badge.TextColor3 = getgenv().UIColor["Title Text Color"]
                 Badge.TextSize = 10
@@ -4735,7 +5065,7 @@ addTMark(Ruafimg)
                 Summary.BackgroundTransparency = 1
                 Summary.Size = UDim2.new(1, 0, 0, 0)
                 Summary.AutomaticSize = Enum.AutomaticSize.Y
-                Summary.Font = Enum.Font.Gotham
+                Summary.Font = Enum.Font.FredokaOne
                 Summary.Text = tostring(config.Description or config.Content or config.Summary or "")
                 Summary.TextColor3 = getgenv().UIColor["GUI Text Color"]
                 Summary.TextSize = 12
@@ -4761,7 +5091,7 @@ addTMark(Ruafimg)
                     row.BackgroundTransparency = 1
                     row.Size = UDim2.new(1, 0, 0, 0)
                     row.AutomaticSize = Enum.AutomaticSize.Y
-                    row.Font = Enum.Font.Gotham
+                    row.Font = Enum.Font.FredokaOne
                     row.Text = "•  " .. tostring(text or "")
                     row.TextColor3 = getgenv().UIColor["Toggle Desc Color"]
                     row.TextSize = 11
@@ -4819,7 +5149,7 @@ addTMark(Ruafimg)
                 local function ToHex(color)
                     return string.format("#%02X%02X%02X", math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5))
                 end
-                local current = ParseColor(initial) or Color3.fromRGB(60, 165, 255)
+                local current = ParseColor(initial) or Color3.fromRGB(242, 242, 242)
                 local Root = Instance.new("Frame")
                 Root.Name = "T_HUB_ColorPicker"
                 Root.Parent = Section
@@ -4846,7 +5176,7 @@ addTMark(Ruafimg)
                 TitleLabel.BackgroundTransparency = 1
                 TitleLabel.Position = UDim2.fromOffset(10, 0)
                 TitleLabel.Size = UDim2.new(1, -94, 1, 0)
-                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Font = Enum.Font.FredokaOne
                 TitleLabel.Text = title
                 TitleLabel.TextColor3 = getgenv().UIColor["Text Color"]
                 TitleLabel.TextSize = 13
@@ -4900,7 +5230,7 @@ addTMark(Ruafimg)
                 ApplyButton.Size = UDim2.new(0, 56, 0, 22)
                 ApplyButton.BackgroundColor3 = getgenv().UIColor["Button Color"]
                 ApplyButton.BorderSizePixel = 0
-                ApplyButton.Font = Enum.Font.GothamBold
+                ApplyButton.Font = Enum.Font.FredokaOne
                 ApplyButton.Text = "APPLY"
                 ApplyButton.TextColor3 = Color3.new(1, 1, 1)
                 ApplyButton.TextSize = 10
@@ -5003,14 +5333,14 @@ addTMark(Ruafimg)
                 FolderHeader.Size = UDim2.new(1, 0, 0, 32)
                 FolderHeader.BackgroundTransparency = 1
                 FolderHeader.AutoButtonColor = false
-                FolderHeader.Font = Enum.Font.GothamBold
+                FolderHeader.Font = Enum.Font.FredokaOne
                 FolderHeader.Text = ""
                 local FolderTitle = Instance.new("TextLabel")
                 FolderTitle.Parent = FolderHeader
                 FolderTitle.BackgroundTransparency = 1
                 FolderTitle.Position = UDim2.fromOffset(10, 0)
                 FolderTitle.Size = UDim2.new(1, -34, 1, 0)
-                FolderTitle.Font = Enum.Font.GothamBold
+                FolderTitle.Font = Enum.Font.FredokaOne
                 FolderTitle.TextColor3 = getgenv().UIColor["Text Color"]
                 FolderTitle.TextSize = 12
                 FolderTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -5103,11 +5433,11 @@ addTMark(Ruafimg)
                 TextColor.BackgroundTransparency = 1
                 TextColor.Position = UDim2.new(0, 12,0, 6)
                 TextColor.Size = UDim2.new(1, -24,1, -12)
-                TextColor.Font = Enum.Font.GothamMedium
+                TextColor.Font = Enum.Font.FredokaOne
                 TextColor.Text = Title
                 TextColor.TextColor3 = Color3.fromRGB(240,240,230)
                 TextColor.TextSize = 14
-                TextColor.TextStrokeTransparency = 0.8500000238418579
+                TextColor.TextStrokeTransparency = getgenv().UIColor["Text Stroke Transparency"]
                 TextColor.TextWrapped = true
                 TextColor.TextXAlignment = Enum.TextXAlignment.Left
 				local labelFunction = {}
@@ -5170,7 +5500,7 @@ addTMark(Ruafimg)
                 TitleLabel.BackgroundTransparency = 1
                 TitleLabel.Position = UDim2.new(0, 98, 0, 18)
                 TitleLabel.Size = UDim2.new(1, -108, 0, 24)
-                TitleLabel.Font = Enum.Font.GothamBold
+                TitleLabel.Font = Enum.Font.FredokaOne
                 TitleLabel.Text = Title
                 TitleLabel.TextColor3 = getgenv().UIColor["Title Text Color"]
                 TitleLabel.TextSize = 15
@@ -5183,7 +5513,7 @@ addTMark(Ruafimg)
                 DescriptionLabel.BackgroundTransparency = 1
                 DescriptionLabel.Position = UDim2.new(0, 98, 0, 44)
                 DescriptionLabel.Size = UDim2.new(1, -108, 0, 38)
-                DescriptionLabel.Font = Enum.Font.Gotham
+                DescriptionLabel.Font = Enum.Font.FredokaOne
                 DescriptionLabel.Text = Description
                 DescriptionLabel.TextColor3 = getgenv().UIColor["GUI Text Color"]
                 DescriptionLabel.TextSize = 12
@@ -5277,7 +5607,7 @@ addTMark(Ruafimg)
                 Dropdowntitle.BackgroundTransparency = 1.000
                 Dropdowntitle.Position = UDim2.new(0, 10, 0, 0)
                 Dropdowntitle.Size = UDim2.new(1, -40, 1, 0)
-                Dropdowntitle.Font = Enum.Font.GothamBlack
+                Dropdowntitle.Font = Enum.Font.FredokaOne
                 Dropdowntitle.TextSize = 14.000
                 Dropdowntitle.TextXAlignment = Enum.TextXAlignment.Left
                 Dropdowntitle.ClipsDescendants = true
@@ -5299,7 +5629,7 @@ addTMark(Ruafimg)
                 DropdownButton.BackgroundTransparency = 1.000
                 DropdownButton.Size = Search and UDim2.new(0, 30, 0, 30) or UDim2.new(1, 0, 1 , 0)
                 DropdownButton.Position = Search and UDim2.new(1, -35, 0, 0) or UDim2.new(0 , 0 , 0 , 0)
-                DropdownButton.Font = Enum.Font.GothamBold
+                DropdownButton.Font = Enum.Font.FredokaOne
                 DropdownButton.Text = ""
                 DropdownButton.TextColor3 = Color3.fromRGB(230, 230, 230)
                 DropdownButton.TextSize = 14.000
@@ -5450,7 +5780,7 @@ addTMark(Ruafimg)
                     SliderTitle.BackgroundTransparency = 1.000
                     SliderTitle.Position = UDim2.new(0, 10, 0, 0)
                     SliderTitle.Size = UDim2.new(0.65, -10, 0, 25)  -- Title chiếm 65%
-                    SliderTitle.Font = Enum.Font.GothamBlack
+                    SliderTitle.Font = Enum.Font.FredokaOne
                     SliderTitle.Text = TitleText
                     SliderTitle.TextSize = 14.000
                     SliderTitle.RichText = true
@@ -5469,7 +5799,7 @@ addTMark(Ruafimg)
                     SliderButton.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
                     SliderButton.BackgroundTransparency = 1.000
                     SliderButton.Size = UDim2.new(1, 0, 1, 0)
-                    SliderButton.Font = Enum.Font.GothamBold
+                    SliderButton.Font = Enum.Font.FredokaOne
                     SliderButton.Text = ""
                     SliderButton.TextColor3 = Color3.fromRGB(230, 230, 230)
                     SliderButton.TextSize = 14.000
@@ -5504,7 +5834,7 @@ addTMark(Ruafimg)
                     Sliderbox_2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
                     Sliderbox_2.BackgroundTransparency = 1.000
                     Sliderbox_2.Size = UDim2.new(1, 0, 1, 0)
-                    Sliderbox_2.Font = Enum.Font.GothamBold
+                    Sliderbox_2.Font = Enum.Font.FredokaOne
                     Sliderbox_2.Text = ""
                     Sliderbox_2.TextSize = 14.000
                     Sliderbox_2.TextColor3 = getgenv().UIColor["Text Color"]
@@ -5729,7 +6059,7 @@ addTMark(Ruafimg)
 				Dropdowntitle.BackgroundTransparency = 1.000
 				Dropdowntitle.Position = UDim2.new(0, 10, 0, 0)
 				Dropdowntitle.Size = UDim2.new(1, -40, 1, 0)
-				Dropdowntitle.Font = Enum.Font.GothamBlack
+				Dropdowntitle.Font = Enum.Font.FredokaOne
 				Dropdowntitle.Text = ''
 				Dropdowntitle.TextSize = 14.000
 				Dropdowntitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -5770,7 +6100,7 @@ addTMark(Ruafimg)
 				DropdownButton.BackgroundTransparency = 1.000
 				DropdownButton.Size = Search and UDim2.new(0, 30, 0, 30) or UDim2.new(1, 0, 1 , 0)
 				DropdownButton.Position = Search and UDim2.new(1, -35, 0, 0) or UDim2.new(0 , 0 , 0 , 0)
-				DropdownButton.Font = Enum.Font.GothamBold
+				DropdownButton.Font = Enum.Font.FredokaOne
 				DropdownButton.Text = ""
 				DropdownButton.TextColor3 = Color3.fromRGB(230, 230, 230)
 				DropdownButton.TextSize = 14.000
@@ -5929,11 +6259,11 @@ addTMark(Ruafimg)
 							SampleItemTitle.BorderColor3 = Color3.fromRGB(27, 42, 53)
 							SampleItemTitle.Position = UDim2.new(0, 10, 0, 0)
 							SampleItemTitle.Size = UDim2.new(1, -40, 0, 25)
-							SampleItemTitle.Font = Enum.Font.GothamBlack
+							SampleItemTitle.Font = Enum.Font.FredokaOne
 							SampleItemTitle.Text = tostring(i)
 							SampleItemTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
 							SampleItemTitle.TextSize = 14.000
-							SampleItemTitle.TextStrokeTransparency = 0.500
+							SampleItemTitle.TextStrokeTransparency = getgenv().UIColor["Text Stroke Transparency"]
 							SampleItemTitle.TextXAlignment = Enum.TextXAlignment.Left
 							SampleItemCheck.Name = "SampleItemCheck"
 							SampleItemCheck.Parent = SampleItemBG
@@ -5954,7 +6284,7 @@ addTMark(Ruafimg)
 							SampleItemButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
 							SampleItemButton.BorderSizePixel = 0
 							SampleItemButton.Size = UDim2.new(1, 0, 1, 0)
-							SampleItemButton.Font = Enum.Font.SourceSans
+							SampleItemButton.Font = Enum.Font.FredokaOne
 							SampleItemButton.TextColor3 = getgenv().UIColor["Text Color"]
 							SampleItemButton.TextSize = 14.000
 							SampleItemButton.TextTransparency = 1.000
@@ -6076,7 +6406,7 @@ addTMark(Ruafimg)
 							SliderTitle.BackgroundTransparency = 1.000
 							SliderTitle.Position = UDim2.new(0, 10, 0, 0)
 							SliderTitle.Size = UDim2.new(1, -10, 0, 25)
-							SliderTitle.Font = Enum.Font.GothamBlack
+							SliderTitle.Font = Enum.Font.FredokaOne
 							SliderTitle.Text = TitleText
 							SliderTitle.TextSize = 14.000
 							SliderTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -6092,7 +6422,7 @@ addTMark(Ruafimg)
 							SliderButton.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 							SliderButton.BackgroundTransparency = 1.000
 							SliderButton.Size = UDim2.new(1, 0, 1, 0)
-							SliderButton.Font = Enum.Font.GothamBold
+							SliderButton.Font = Enum.Font.FredokaOne
 							SliderButton.Text = ""
 							SliderButton.TextColor3 = Color3.fromRGB(230, 230, 230)
 							SliderButton.TextSize = 14.000
@@ -6121,7 +6451,7 @@ addTMark(Ruafimg)
 							Sliderbox_2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 							Sliderbox_2.BackgroundTransparency = 1.000
 							Sliderbox_2.Size = UDim2.new(1, 0, 1, 0)
-							Sliderbox_2.Font = Enum.Font.GothamBold
+							Sliderbox_2.Font = Enum.Font.FredokaOne
 							Sliderbox_2.Text = ""
 							Sliderbox_2.TextSize = 14.000
 							Sliderbox_2.TextColor3 = getgenv().UIColor["Text Color"]
@@ -6315,11 +6645,11 @@ addTMark(Ruafimg)
 								SampleItemTitle.BorderColor3 = Color3.fromRGB(27, 42, 53)
 								SampleItemTitle.Position = UDim2.new(0, 10, 0, 0)
 								SampleItemTitle.Size = UDim2.new(1, -40, 0, 25)
-								SampleItemTitle.Font = Enum.Font.GothamBlack
+								SampleItemTitle.Font = Enum.Font.FredokaOne
 								SampleItemTitle.Text = v
 								SampleItemTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
 								SampleItemTitle.TextSize = 14.000
-								SampleItemTitle.TextStrokeTransparency = 0.500
+								SampleItemTitle.TextStrokeTransparency = getgenv().UIColor["Text Stroke Transparency"]
 								SampleItemTitle.TextXAlignment = Enum.TextXAlignment.Left
 								SampleItemCheck.Name = "SampleItemCheck"
 								SampleItemCheck.Parent = SampleItemBG
@@ -6340,7 +6670,7 @@ addTMark(Ruafimg)
 								SampleItemButton.BorderColor3 = Color3.fromRGB(0, 0, 0)
 								SampleItemButton.BorderSizePixel = 0
 								SampleItemButton.Size = UDim2.new(1, 0, 1, 0)
-								SampleItemButton.Font = Enum.Font.SourceSans
+								SampleItemButton.Font = Enum.Font.FredokaOne
 								SampleItemButton.TextColor3 = getgenv().UIColor["Text Color"]
 								SampleItemButton.TextSize = 14.000
 								SampleItemButton.TextTransparency = 1.000
@@ -6642,7 +6972,7 @@ function sectionFunction:AddKeyBind(Setting, Callback)
     BindButtonTitle.Position = UDim2.new(0, 10, 0, 0)
     BindButtonTitle.Size = UDim2.new(0.54, -10, 1, 0)
     BindButtonTitle.TextTruncate = Enum.TextTruncate.AtEnd
-    BindButtonTitle.Font = Enum.Font.GothamBlack
+    BindButtonTitle.Font = Enum.Font.FredokaOne
     BindButtonTitle.Text = TitleText
     BindButtonTitle.TextSize = 14.000
     BindButtonTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -6664,7 +6994,7 @@ function sectionFunction:AddKeyBind(Setting, Callback)
     Bindkey.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
     Bindkey.BackgroundTransparency = 1.000
     Bindkey.Size = UDim2.new(1, 0, 1, 0)
-    Bindkey.Font = Enum.Font.GothamBold
+    Bindkey.Font = Enum.Font.FredokaOne
     Bindkey.Text = CurrentKey
     Bindkey.TextSize = 14.000
     Bindkey.TextColor3 = getgenv().UIColor["Text Color"]
@@ -6863,7 +7193,7 @@ end
 				Boxtitle.BackgroundTransparency = 1.000
 				Boxtitle.Position = UDim2.new(0, 10, 0, 0)
 				Boxtitle.Size = UDim2.new(1, -10, 0.5, 0)
-				Boxtitle.Font = Enum.Font.GothamBlack
+				Boxtitle.Font = Enum.Font.FredokaOne
 				Boxtitle.Text = TitleText
 				Boxtitle.TextSize = 14.000
 				Boxtitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -6884,7 +7214,7 @@ end
 				Boxxx.BackgroundTransparency = 1.000
 				Boxxx.Position = UDim2.new(0, 5, 0, 0)
 				Boxxx.Size = UDim2.new(1, -5, 1, 0)
-				Boxxx.Font = Enum.Font.GothamBold
+				Boxxx.Font = Enum.Font.FredokaOne
 				Boxxx.PlaceholderText = Placeholder
 				Boxxx.Text = ""
 				Boxxx.TextSize = 14.000
@@ -7010,7 +7340,7 @@ end
 				SliderTitle.BackgroundTransparency = 1.000
 				SliderTitle.Position = UDim2.new(0, 10, 0, 0)
 				SliderTitle.Size = UDim2.new(0.54, -10, 0, 25)
-				SliderTitle.Font = Enum.Font.GothamBlack
+				SliderTitle.Font = Enum.Font.FredokaOne
 				SliderTitle.Text = TitleText
 				SliderTitle.TextSize = 14.000
 				SliderTitle.RichText = true
@@ -7028,7 +7358,7 @@ end
 				SliderButton.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 				SliderButton.BackgroundTransparency = 1.000
 				SliderButton.Size = UDim2.new(1, 0, 1, 0)
-				SliderButton.Font = Enum.Font.GothamBold
+				SliderButton.Font = Enum.Font.FredokaOne
 				SliderButton.Text = ""
 				SliderButton.TextColor3 = Color3.fromRGB(230, 230, 230)
 				SliderButton.TextSize = 14.000
@@ -7057,7 +7387,7 @@ end
 				Sliderbox_2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 				Sliderbox_2.BackgroundTransparency = 1.000
 				Sliderbox_2.Size = UDim2.new(1, 0, 1, 0)
-				Sliderbox_2.Font = Enum.Font.GothamBold
+				Sliderbox_2.Font = Enum.Font.FredokaOne
 				Sliderbox_2.Text = ""
 				Sliderbox_2.TextSize = 14.000
 				Sliderbox_2.TextColor3 = getgenv().UIColor["Text Color"]
@@ -7438,8 +7768,8 @@ end
             if SettingsHandles.CustomAccent then SettingsHandles.CustomAccent:SetValue(getgenv().UIColor["Title Text Color"], true) end
             if SettingsHandles.CustomBackground then SettingsHandles.CustomBackground:SetValue(getgenv().UIColor["Background Main Color"], true) end
             if SettingsHandles.CustomElement then SettingsHandles.CustomElement:SetValue(getgenv().UIColor["Background 1 Color"], true) end
-            if SettingsHandles.Theme then SettingsHandles.Theme:SetValue("T HUB Blue") end
-            Library:Notify({ Title = "T HUB Theme", Description = "Palette restored to the T HUB Blue defaults.", Duration = 3 })
+            if SettingsHandles.Theme then SettingsHandles.Theme:SetValue("T HUB Sora") end
+            Library:Notify({ Title = "T HUB Theme", Description = "Palette restored to the T HUB Sora defaults.", Duration = 3 })
         end,
     })
 
