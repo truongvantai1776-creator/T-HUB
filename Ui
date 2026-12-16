@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r16"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r18"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -93,6 +93,7 @@ getgenv().THUBMaskAvatar = getgenv().THUBMaskAvatar == true
 getgenv().THUBBackgroundDim = getgenv().THUBBackgroundDim == true
 getgenv().THUBTransparency = tonumber(getgenv().THUBTransparency) or 0
 getgenv().THUBPillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover")
+getgenv().THUBLanguage = tostring(getgenv().THUBLanguage or "en")
 getgenv().UIToggled = true
 
 local currcolor = {}
@@ -107,6 +108,217 @@ local ApplyPaletteToObject
 local THUBSettingsPersistTimer
 local THUBCleanupTasks = {}
 local THUBUnloadCallbacks = {}
+
+local function NormalizeTHUBLanguage(value)
+    local language = string.lower(tostring(value or "en")):gsub("%s", "")
+    if language == "vi" or language == "vn" or language == "vietnamese" or language == "tiengviet" then return "vi" end
+    return "en"
+end
+
+local THUBVietnameseText = {
+    ["Settings"] = "Cài đặt", ["Setting"] = "Cài đặt", ["PAGES"] = "TRANG",
+    ["Farm Options"] = "Tùy chọn Farm", ["Summon & More"] = "Triệu hồi & Khác", ["Macro"] = "Macro",
+    ["T HUB Layout Test"] = "Kiểm tra bố cục T HUB", ["Legacy Feature"] = "Tính năng cũ",
+    ["Layout Smoke Test"] = "Kiểm tra bố cục", ["Legacy API Smoke Test"] = "Kiểm tra API tương thích",
+    ["Interface & Layout"] = "Giao diện & Bố cục",
+    ["Motion, Effects & Privacy"] = "Chuyển động, Hiệu ứng & Riêng tư",
+    ["T HUB Themes & Palette"] = "Chủ đề & Bảng màu T HUB",
+    ["Configuration Manager"] = "Quản lý cấu hình", ["Session Utilities"] = "Tiện ích phiên", ["Maintenance"] = "Bảo trì",
+    ["Minimize / Restore Key"] = "Phím thu nhỏ / khôi phục", ["Start Minimized"] = "Khởi động ở trạng thái thu nhỏ",
+    ["Keep the main window hidden after it is created; the hotkey still works."] = "Ẩn cửa sổ chính sau khi tạo; phím tắt vẫn hoạt động.",
+    ["UI Scale"] = "Tỷ lệ giao diện", ["Adjust the full window size while preserving the tab and content layout."] = "Điều chỉnh kích thước cửa sổ, giữ nguyên bố cục tab và nội dung.",
+    ["Text Density"] = "Mật độ chữ", ["Compact"] = "Gọn", ["Default"] = "Mặc định", ["Comfortable"] = "Thoải mái",
+    ["Compact uses smaller labels so more controls fit in the panel."] = "Chế độ Gọn dùng chữ nhỏ hơn để hiển thị thêm điều khiển.",
+    ["Corner Radius"] = "Độ bo góc", ["Window Transparency"] = "Độ trong suốt cửa sổ",
+    ["Dim the Game Behind T HUB"] = "Làm tối nền game phía sau T HUB", ["Lock Window Position"] = "Khóa vị trí cửa sổ",
+    ["Smooth Animations"] = "Hoạt ảnh mượt", ["Animation Speed"] = "Tốc độ hoạt ảnh",
+    ["Fast"] = "Nhanh", ["Normal"] = "Bình thường", ["Slow"] = "Chậm", ["Reduced Motion"] = "Giảm chuyển động",
+    ["Disable or soften UI motion for a calmer interface."] = "Tắt hoặc giảm chuyển động để giao diện dịu hơn.",
+    ["Interface VFX Quality"] = "Chất lượng hiệu ứng giao diện", ["Off"] = "Tắt", ["Low"] = "Thấp", ["Full"] = "Đầy đủ",
+    ["Window Drag Style"] = "Kiểu kéo cửa sổ", ["Direct"] = "Trực tiếp", ["Smooth"] = "Mượt", ["Ghost Outline"] = "Viền bóng",
+    ["Drag Afterimage Trail"] = "Vệt kéo cửa sổ", ["Show a small capped outline trail when dragging the main window."] = "Hiện vệt viền ngắn khi kéo cửa sổ chính.",
+    ["Floating Button Preview"] = "Xem trước nút nổi", ["Show on Hover"] = "Hiện khi rê chuột", ["Click Only"] = "Chỉ khi bấm",
+    ["Background Blur"] = "Làm mờ nền", ["Add a subtle Lighting blur while the T HUB window is open."] = "Thêm hiệu ứng làm mờ nhẹ khi cửa sổ T HUB đang mở.",
+    ["Notifications"] = "Thông báo", ["Anti-AFK Protection"] = "Bảo vệ chống AFK",
+    ["On Roblox idle events, send a small activity input. This is opt-in."] = "Gửi tín hiệu hoạt động nhỏ khi Roblox báo không thao tác. Tùy chọn này mặc định tắt.",
+    ["Mask Profile Name"] = "Ẩn tên hồ sơ", ["Hide the displayed Roblox name in T HUB's profile card."] = "Ẩn tên Roblox hiển thị trong thẻ hồ sơ T HUB.",
+    ["Mask Profile Avatar"] = "Ẩn ảnh đại diện", ["Hide the avatar image in T HUB's profile card."] = "Ẩn ảnh đại diện trong thẻ hồ sơ T HUB.",
+    ["Theme Preset"] = "Giao diện chủ đề", ["Custom Accent"] = "Màu nhấn tùy chỉnh",
+    ["Choose a custom accent color; use Reset Theme to remove it."] = "Chọn màu nhấn tùy chỉnh; dùng Đặt lại giao diện để xóa.",
+    ["Main Background Surface"] = "Nền chính", ["Card / Element Surface"] = "Nền thẻ / thành phần",
+    ["Reset Theme & Palette"] = "Đặt lại giao diện & bảng màu",
+    ["Config Name"] = "Tên cấu hình", ["Saved Configs"] = "Cấu hình đã lưu", ["Config Code"] = "Mã cấu hình",
+    ["Save Config"] = "Lưu cấu hình", ["Load Config"] = "Tải cấu hình", ["Rename Selected Config"] = "Đổi tên cấu hình đã chọn",
+    ["Type DELETE to confirm deletion"] = "Nhập DELETE để xác nhận xóa", ["Delete Selected Config"] = "Xóa cấu hình đã chọn",
+    ["Export Config Code"] = "Xuất mã cấu hình", ["Import Config Code"] = "Nhập mã cấu hình",
+    ["Auto-load Selected Config"] = "Tự tải cấu hình đã chọn", ["Refresh Config List"] = "Làm mới danh sách cấu hình",
+    ["Copy Place ID"] = "Sao chép Place ID", ["Copy Current Server Job ID"] = "Sao chép Job ID máy chủ hiện tại",
+    ["Copy User ID"] = "Sao chép User ID", ["Rejoin Current Server"] = "Vào lại máy chủ hiện tại",
+    ["Teleport to the current place/server after an explicit button click."] = "Chỉ dịch chuyển về máy chủ hiện tại sau khi bấm nút.",
+    ["Stop All Registered Toggle Features"] = "Tắt mọi tính năng bật/tắt đã đăng ký",
+    ["Turn off registered gameplay toggles that opted into config registration."] = "Tắt các tính năng gameplay đã đăng ký cấu hình.",
+    ["Reset All Settings"] = "Đặt lại mọi cài đặt", ["Unload T HUB UI"] = "Gỡ giao diện T HUB",
+    ["Disconnect tracked UI/runtime tasks and remove the T HUB screens."] = "Ngắt tác vụ giao diện/runtime đã theo dõi và xóa cửa sổ T HUB.",
+    ["Search UI..."] = "Tìm trong giao diện...", ["Search..."] = "Tìm kiếm...", ["Search Settings..."] = "Tìm cài đặt...",
+    ["Paste a THUBCFG: code here"] = "Dán mã THUBCFG: vào đây",
+    ["Click"] = "Bấm", ["Save"] = "Lưu", ["Load"] = "Tải", ["Apply"] = "Áp dụng", ["Cancel"] = "Hủy",
+    ["Confirm"] = "Xác nhận", ["Delete"] = "Xóa", ["Delete UI"] = "Xóa UI", ["Close"] = "Đóng", ["Open"] = "Mở", ["Refresh"] = "Làm mới",
+    ["English"] = "Tiếng Anh", ["Vietnamese"] = "Tiếng Việt",
+    ["Switch interface to English."] = "Chuyển giao diện sang tiếng Anh.",
+    ["Switch interface to Vietnamese."] = "Chuyển giao diện sang tiếng Việt.",
+    ["Hide T HUB UI. Use the floating button to reopen."] = "Ẩn giao diện T HUB. Dùng nút nổi để mở lại.",
+    ["Zoom the window; click again to restore it."] = "Phóng to cửa sổ; bấm lại để khôi phục.",
+    ["Remove T HUB UI after confirmation."] = "Xóa giao diện T HUB sau khi xác nhận.",
+    ["Delete all T HUB UI?"] = "Xóa toàn bộ giao diện T HUB?",
+    ["The UI and floating button will be removed. Run the script again to reopen."] = "Giao diện và nút nổi sẽ bị xóa. Chạy lại script để mở lại.",
+    ["Select"] = "Chọn", ["Select All"] = "Chọn tất cả", ["None"] = "Không có", ["No results"] = "Không có kết quả",
+    ["Farm"] = "Farm", ["Pets"] = "Thú cưng", ["Pet"] = "Thú cưng", ["Shop"] = "Cửa hàng", ["Market"] = "Chợ",
+    ["Summon"] = "Triệu hồi", ["Webhook"] = "Webhook", ["Rewards"] = "Phần thưởng", ["Misc"] = "Khác",
+    ["T HUB WORKSPACE"] = "KHÔNG GIAN T HUB",
+    ["Account & Current Session"] = "Tài khoản & phiên chơi hiện tại",
+    ["Open account details and the current session."] = "Mở thông tin tài khoản và phiên chơi hiện tại.",
+    ["No matching results. Try another search."] = "Không có kết quả phù hợp. Hãy thử tìm kiếm khác.",
+    ["T HUB Player"] = "Người chơi T HUB", ["Roblox account"] = "Tài khoản Roblox",
+    ["Toggle the T HUB window without changing the game UI."] = "Bật/tắt cửa sổ T HUB mà không thay đổi giao diện trò chơi.",
+    ["Choose a custom accent color; use Reset Theme to remove it."] = "Chọn màu nhấn tùy chỉnh; dùng Đặt lại giao diện để xóa.",
+    ["Config names are sanitized before they are used as file names."] = "Tên cấu hình được chuẩn hóa trước khi dùng làm tên tệp.",
+    ["Import validates JSON and applies stored UI options; it never runs code."] = "Nhập sẽ kiểm tra JSON và áp dụng tùy chọn giao diện đã lưu; không chạy mã.",
+    ["Type DELETE in the confirmation field first."] = "Trước tiên, hãy nhập DELETE vào ô xác nhận.",
+    ["Export code copied to clipboard."] = "Đã sao chép mã xuất vào bảng nhớ tạm.",
+    ["Code placed in the Config Code field."] = "Mã đã được điền vào ô Mã cấu hình.",
+    ["Export failed."] = "Xuất thất bại.", ["Import failed."] = "Nhập thất bại.",
+    ["Imported."] = "Đã nhập.", ["Saved."] = "Đã lưu.", ["Save failed."] = "Lưu thất bại.",
+    ["Loaded."] = "Đã tải.", ["Load failed."] = "Tải thất bại.",
+    ["Deleted."] = "Đã xóa.", ["Delete failed."] = "Xóa thất bại.",
+    ["Config list refreshed."] = "Danh sách cấu hình đã được làm mới.",
+    ["Unavailable."] = "Không khả dụng.",
+    ["Rejoin is not available in this session."] = "Không thể vào lại máy chủ trong phiên này.",
+    ["Rejoining the current server..."] = "Đang vào lại máy chủ hiện tại...",
+    ["Palette restored to the T HUB Sora defaults."] = "Đã khôi phục bảng màu mặc định của T HUB Sora.",
+    ["Settings restored to T HUB defaults."] = "Đã khôi phục cài đặt mặc định của T HUB.",
+    ["The current config does not exist."] = "Cấu hình hiện tại không tồn tại.",
+    ["No config is selected."] = "Chưa chọn cấu hình nào.",
+    ["No options available"] = "Không có tùy chọn nào",
+    ["No options available yet"] = "Chưa có tùy chọn nào",
+    ["Loading..."] = "Đang tải...", ["On"] = "Bật", ["Off"] = "Tắt",
+    ["Anti-AFK"] = "Chống AFK",
+    ["Load this config after controls finish registering on the next UI startup."] = "Tự tải cấu hình này sau khi các điều khiển đăng ký xong ở lần khởi động giao diện tiếp theo.",
+    ["T HUB Config"] = "Cấu hình T HUB", ["T HUB Session"] = "Phiên T HUB", ["T HUB Theme"] = "Chủ đề T HUB",
+    ["Teleport failed"] = "Dịch chuyển thất bại",
+}
+
+local THUBEnglishText = {}
+for english, vietnamese in pairs(THUBVietnameseText) do
+    if english ~= vietnamese and THUBEnglishText[vietnamese] == nil then THUBEnglishText[vietnamese] = english end
+end
+THUBEnglishText["Hủy"] = "Cancel"
+THUBEnglishText["Xóa UI"] = "Delete UI"
+THUBEnglishText["Cài đặt"] = "Settings"
+THUBEnglishText["TRANG"] = "PAGES"
+THUBEnglishText["Thú cưng"] = "Pets"
+
+getgenv().THUBLanguage = NormalizeTHUBLanguage(getgenv().THUBLanguage)
+local THUBLocalizationApplying = setmetatable({}, { __mode = "k" })
+local THUBOriginalText = setmetatable({}, { __mode = "k" })
+local THUBLastLocalizedText = setmetatable({}, { __mode = "k" })
+local THUBOriginalPlaceholder = setmetatable({}, { __mode = "k" })
+local THUBLastLocalizedPlaceholder = setmetatable({}, { __mode = "k" })
+
+local function TranslateTHUBText(value)
+    local text = tostring(value or "")
+    local isVietnamese = getgenv().THUBLanguage == "vi"
+    local dictionary = isVietnamese and THUBVietnameseText or THUBEnglishText
+    local exact = dictionary[text]
+    if exact then return exact end
+
+    -- Keep dynamic values (keys, counts, config names) while translating known UI prefixes.
+    local prefix, suffix = text:match("^([^:]+):%s*(.*)$")
+    if prefix and dictionary[prefix] then return dictionary[prefix] .. ": " .. suffix end
+    if isVietnamese then
+        local copied = text:match("^Copied (.+)$")
+        if copied then return "Đã sao chép " .. copied end
+        local savedPath = text:match("^Saved to (.+)$")
+        if savedPath then return "Đã lưu vào " .. savedPath end
+        local loadedCount = text:match("^Loaded (%d+) control%(s%)%.$")
+        if loadedCount then return "Đã tải " .. loadedCount .. " điều khiển." end
+        local disabledCount = text:match("^Disabled (%d+) registered toggle%(s%)%.$")
+        if disabledCount then return "Đã tắt " .. disabledCount .. " tính năng bật/tắt đã đăng ký." end
+        local autoLoaded = text:match("^Auto%-loaded (.+)$")
+        if autoLoaded then return "Đã tự tải " .. autoLoaded end
+    end
+    return text
+end
+
+local function THUBTextMatchesQuery(value, query)
+    local term = string.lower(tostring(query or ""))
+    if term == "" then return true end
+    local source = tostring(value or "")
+    if string.find(string.lower(source), term, 1, true) then return true end
+    local localized = TranslateTHUBText(source)
+    return string.find(string.lower(localized), term, 1, true) ~= nil
+end
+
+local function IsTHUBTextObject(object)
+    return object and (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox"))
+end
+
+local function ApplyLocalizedProperty(object, propertyName, originals, lastValues)
+    local current = object[propertyName]
+    local original = originals[object]
+    local lastLocalized = lastValues[object]
+    if original == nil or current ~= lastLocalized then
+        original = current
+        originals[object] = original
+    end
+    local translated = TranslateTHUBText(original)
+    lastValues[object] = translated
+    if current ~= translated then
+        THUBLocalizationApplying[object] = true
+        object[propertyName] = translated
+        THUBLocalizationApplying[object] = nil
+    end
+end
+
+local function ApplyTHUBTextLanguage(object)
+    if not IsTHUBTextObject(object) or THUBLocalizationApplying[object] then return end
+    if object:IsA("TextBox") then
+        -- Never rewrite user-entered content; only localize the input hint.
+        ApplyLocalizedProperty(object, "PlaceholderText", THUBOriginalPlaceholder, THUBLastLocalizedPlaceholder)
+    else
+        ApplyLocalizedProperty(object, "Text", THUBOriginalText, THUBLastLocalizedText)
+    end
+end
+
+local function WatchTHUBTextObject(object)
+    if not IsTHUBTextObject(object) then return end
+    if object:GetAttribute("THUBLocalizationWatched") ~= true then
+        object:SetAttribute("THUBLocalizationWatched", true)
+        local function onLocalizedPropertyChanged()
+            if THUBLocalizationApplying[object] then return end
+            task.defer(function()
+                if object.Parent then ApplyTHUBTextLanguage(object) end
+            end)
+        end
+        local propertyName = object:IsA("TextBox") and "PlaceholderText" or "Text"
+        local connection = object:GetPropertyChangedSignal(propertyName):Connect(onLocalizedPropertyChanged)
+        if type(Library.AddCleanup) == "function" then Library:AddCleanup(connection) end
+    end
+    ApplyTHUBTextLanguage(object)
+end
+
+local function AttachTHUBLocalization(gui)
+    if not gui then return end
+    for _, object in ipairs(gui:GetDescendants()) do WatchTHUBTextObject(object) end
+    if gui:GetAttribute("THUBLocalizationAttached") then return end
+    gui:SetAttribute("THUBLocalizationAttached", true)
+    local connection = gui.DescendantAdded:Connect(WatchTHUBTextObject)
+    if type(Library.AddCleanup) == "function" then Library:AddCleanup(connection) end
+end
+
+local function ApplyTHUBLocalizationTree(gui)
+    if not gui then return end
+    for _, object in ipairs(gui:GetDescendants()) do ApplyTHUBTextLanguage(object) end
+end
 
 local function SafeTHUBHexColor(value)
     if type(value) ~= "string" then return nil end
@@ -159,7 +371,7 @@ local function LoadTHUBPersistentSettings()
     end
     for key, globalName in pairs({
         AnimationSpeed = "THUBAnimationSpeed", VFXLevel = "THUBVFXLevel", DragStyle = "THUBDragStyle",
-        Density = "THUBDensity", MinimizeKey = "THUBMinimizeKey", PillPreview = "THUBPillPreview",
+        Density = "THUBDensity", MinimizeKey = "THUBMinimizeKey", PillPreview = "THUBPillPreview", Language = "THUBLanguage",
     }) do
         if type(saved[key]) == "string" then getgenv()[globalName] = saved[key] end
     end
@@ -207,6 +419,7 @@ PersistTHUBSettings = function()
         BackgroundDim = getgenv().THUBBackgroundDim == true,
         Transparency = tonumber(getgenv().THUBTransparency) or 0,
         PillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover"),
+        Language = NormalizeTHUBLanguage(getgenv().THUBLanguage),
         AutoLoadConfig = type(getgenv().THUBAutoLoadConfig) == "string" and getgenv().THUBAutoLoadConfig or nil,
     }
     getgenv().THUBPersistentSettings = data
@@ -384,7 +597,7 @@ local function MakeTHUBTheme(accent, main, background1, background2, background3
         ["Toggle Border Color"] = accent,
         ["Toggle Checked Color"] = accent,
         ["Toggle Desc Color"] = secondaryText,
-        ["Button Color"] = Color3.fromRGB(math.floor(accent.R * 145), math.floor(accent.G * 145), math.floor(accent.B * 145)),
+        ["Button Color"] = background2,
         ["Label Color"] = background2,
         ["Dropdown Icon Color"] = textColor,
         ["Dropdown Selected Color"] = accent,
@@ -469,7 +682,6 @@ local function ApplyCustomAccent(color)
     if typeof(color) ~= "Color3" then return false end
     for _, key in ipairs(THUBAccentKeys) do getgenv().UIColor[key] = color end
     getgenv().UIColor["Slider Highlight Color"] = Color3.new(math.min(1, color.R + 0.25), math.min(1, color.G + 0.25), math.min(1, color.B + 0.25))
-    getgenv().UIColor["Button Color"] = Color3.fromRGB(math.floor(color.R * 145), math.floor(color.G * 145), math.floor(color.B * 145))
     getgenv().THUBCustomAccent = color
     local gui = Library_Function.Gui
     if gui then
@@ -511,15 +723,40 @@ ApplyPaletteToObject = function(obj, palette)
         end
     end
     if obj:IsA("GuiObject") then
-        if obj:GetAttribute("THUBSidebarTabFrame") then
+        local paletteRole = obj:GetAttribute("THUBPaletteRole")
+        if paletteRole == "row-surface" then
+            obj.BackgroundColor3 = palette["Background 1 Color"]
+            obj.BackgroundTransparency = palette["Background 1 Transparency"] or 0
+        elseif paletteRole == "row-hover" then
+            obj.BackgroundColor3 = palette["Background 2 Color"]
+        elseif paletteRole == "compact-action" then
+            obj.BackgroundColor3 = palette["Button Color"] or palette["Background 2 Color"]
+        elseif obj:GetAttribute("THUBSidebarTabFrame") then
             local selected = obj:GetAttribute("THUBSelected") == true
             obj.BackgroundColor3 = selected and palette["Background 3 Color"] or palette["Background 2 Color"]
             obj.BackgroundTransparency = selected and 0.24 or 0.96
+        elseif paletteRole == "header-action" then
+            obj.BackgroundColor3 = palette["Background 2 Color"]
+            obj.BackgroundTransparency = 0.08
+        elseif paletteRole == "language-shell" then
+            obj.BackgroundColor3 = palette["Background 2 Color"]
+        elseif paletteRole == "language-option" then
+            local selected = obj:GetAttribute("THUBLanguageCode") == getgenv().THUBLanguage
+            obj.BackgroundColor3 = selected and palette["Background 3 Color"] or palette["Background 2 Color"]
+            obj.BackgroundTransparency = selected and 0.08 or 0.58
         elseif name == "MainContainer" then obj.BackgroundColor3 = palette["Background Main Color"]
-        elseif name == "Background1" or name == "TopMain" or name == "T_HUB_ProfileDetails" then obj.BackgroundColor3 = palette["Background 1 Color"]
-        elseif name == "Background2" or name == "PageSearch" or name == "Page Search" or name == "ProfileDetailsClose" then obj.BackgroundColor3 = palette["Background 2 Color"]
+        elseif name == "Background1" or name == "TopMain" or name == "T_HUB_ProfileDetails" or name == "RowBG"
+            or name == "T_HUB_Paragraph" then
+            obj.BackgroundColor3 = palette["Background 1 Color"]
+            if name == "RowBG" then obj.BackgroundTransparency = palette["Background 1 Transparency"] or 0 end
+        elseif name == "Background2" or name == "PageSearch" or name == "Page Search" or name == "ProfileDetailsClose"
+            or name == "RowHover" or name == "PalettePanel" or name == "Sliderboxframe" or name == "LabelBG"
+            or name == "Topdrop" or name == "BindCor" or name == "BoxCor" or name == "CloseUIButton"
+            or name == "ZoomUIButton" or name == "DeleteUIButton" or name == "T_HUB_LanguageSelector" then
+            obj.BackgroundColor3 = palette["Background 2 Color"]
         elseif name == "Background3" then obj.BackgroundColor3 = palette["Background 3 Color"]
         elseif name == "T_HUB_PlayerProfile" then obj.BackgroundColor3 = palette["Background 1 Color"]
+        elseif name == "ColorHex" then obj.BackgroundColor3 = palette["Background Main Color"]
         elseif name == "ProfileAvatar" or name:match("^ProfileMetric_") then obj.BackgroundColor3 = palette["Background 2 Color"]
         elseif name == "ProfileDetailsDivider" then obj.BackgroundColor3 = palette["Border Color"]
         elseif name:match("_Dot$") then obj.BackgroundColor3 = palette["Background 1 Color"]
@@ -534,9 +771,12 @@ ApplyPaletteToObject = function(obj, palette)
     end
     if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
         obj.TextStrokeTransparency = palette["Text Stroke Transparency"] or obj.TextStrokeTransparency
-        if name == "GUITextColor" and obj:GetAttribute("THUBSidebarTabTitle") then
+        if obj:GetAttribute("THUBLanguageCode") then
+            obj.TextColor3 = obj:GetAttribute("THUBLanguageCode") == getgenv().THUBLanguage and palette["GUI Text Color"] or palette["Placeholder Text Color"]
+        elseif name == "GUITextColor" and obj:GetAttribute("THUBSidebarTabTitle") then
             obj.TextColor3 = obj:GetAttribute("THUBSelected") and palette["GUI Text Color"] or palette["Placeholder Text Color"]
-        elseif name == "GUITextColor" or name == "TextLabelMain" or name == "HeaderPageTitle"
+        elseif name == "GUITextColor" or name == "TextLabelMain" or name == "HeaderPageTitle" or name == "ApplyHex"
+            or name == "CloseUIButton" or name == "ZoomUIButton" or name == "DeleteUIButton"
             or name == "ProfileDisplayName" or name == "ProfileDetailsName" or name == "ProfileDetailsTitle"
             or name == "ProfileDetailsClose" or name == "ProfileChevron" or name == "ProfileMetricValue" then
             obj.TextColor3 = palette["GUI Text Color"]
@@ -546,7 +786,7 @@ ApplyPaletteToObject = function(obj, palette)
             obj.TextColor3 = palette["Placeholder Text Color"]
         elseif name == "Sectiontitle" then obj.TextColor3 = palette["Section Text Color"]
         elseif name == "ToggleDesc" then obj.TextColor3 = palette["Toggle Desc Color"]
-        elseif name == "SearchBox" or name == "Search Box" then
+        elseif name == "SearchBox" or name == "Search Box" or name == "ColorHex" then
             obj.TextColor3 = palette["Text Color"]
             obj.PlaceholderColor3 = palette["Placeholder Text Color"]
         elseif name == "TextColorPlaceholder" then
@@ -569,7 +809,6 @@ local function SetThemePalette(themeName, force)
         for _, key in ipairs(THUBAccentKeys) do getgenv().UIColor[key] = getgenv().THUBCustomAccent end
         local accent = getgenv().THUBCustomAccent
         getgenv().UIColor["Slider Highlight Color"] = Color3.new(math.min(1, accent.R + 0.25), math.min(1, accent.G + 0.25), math.min(1, accent.B + 0.25))
-        getgenv().UIColor["Button Color"] = Color3.fromRGB(math.floor(accent.R * 145), math.floor(accent.G * 145), math.floor(accent.B * 145))
     end
     if typeof(getgenv().THUBCustomBackground) == "Color3" then getgenv().UIColor["Background Main Color"] = getgenv().THUBCustomBackground end
     if typeof(getgenv().THUBCustomElement) == "Color3" then getgenv().UIColor["Background 1 Color"] = getgenv().THUBCustomElement end
@@ -805,6 +1044,20 @@ function Library:SetAdaptiveLayout(enabled)
     return false
 end
 
+function Library:SetLanguage(language)
+    language = NormalizeTHUBLanguage(language)
+    getgenv().THUBLanguage = language
+    if Library_Function.Gui then ApplyTHUBLocalizationTree(Library_Function.Gui) end
+    if Library_Function.NotiGui then ApplyTHUBLocalizationTree(Library_Function.NotiGui) end
+    if type(self._SyncLanguageUI) == "function" then pcall(self._SyncLanguageUI) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    return true, language
+end
+
+function Library:GetLanguage()
+    return NormalizeTHUBLanguage(getgenv().THUBLanguage)
+end
+
 function Library:SetDensity(density)
     density = tostring(density or "Default")
     if density ~= "Compact" and density ~= "Default" and density ~= "Comfortable" then return false, "Unknown control density." end
@@ -882,6 +1135,7 @@ function Library:ResetSettings()
     self:SetMaskAvatar(false)
     self:SetTransparency(0)
     self:SetPillPreview("Show on Hover")
+    self:SetLanguage("en")
     self:SetAntiAFK(false)
     if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
     if type(self._SyncSettingsUI) == "function" then pcall(self._SyncSettingsUI) end
@@ -937,6 +1191,7 @@ local function BuildTHUBConfigSnapshot()
             BackgroundDim = getgenv().THUBBackgroundDim == true,
             Transparency = tonumber(getgenv().THUBTransparency) or 0,
             PillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover"),
+            Language = NormalizeTHUBLanguage(getgenv().THUBLanguage),
         },
         Controls = {},
     }
@@ -981,6 +1236,7 @@ local function ApplyTHUBConfigSnapshot(library, data)
     if type(savedSettings.BackgroundDim) == "boolean" then library:SetBackgroundDim(savedSettings.BackgroundDim) end
     if type(savedSettings.Transparency) == "number" then library:SetTransparency(savedSettings.Transparency) end
     if type(savedSettings.PillPreview) == "string" then library:SetPillPreview(savedSettings.PillPreview) end
+    if type(savedSettings.Language) == "string" then library:SetLanguage(savedSettings.Language) end
     if savedSettings.CustomAccent ~= nil then library:SetCustomAccent(savedSettings.CustomAccent) end
     if savedSettings.CustomBackground ~= nil then library:SetCustomSurface("Background", savedSettings.CustomBackground) end
     if savedSettings.CustomElement ~= nil then library:SetCustomSurface("Element", savedSettings.CustomElement) end
@@ -1330,6 +1586,7 @@ end
 
 -- Restore saved T HUB preferences after palettes exist, then apply the requested theme.
 LoadTHUBPersistentSettings()
+getgenv().THUBLanguage = NormalizeTHUBLanguage(getgenv().THUBLanguage)
 -- Ignore saved r15 two-column preferences so group boxes no longer jump between columns.
 getgenv().THUBAdaptiveLayout = false
 if (tonumber(getgenv().THUBLayoutStyleVersion) or 1) < 2 then
@@ -1589,6 +1846,7 @@ Library_Function.Gui = Instance.new('ScreenGui')
 Library_Function.Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.Gui.Name = 'T HUB GUI'
 Library_Function.Gui.Enabled = false
+AttachTHUBLocalization(Library_Function.Gui)
 
 getgenv().ReadyForGuiLoaded = false
 spawn(function()
@@ -1604,6 +1862,7 @@ end)
 Library_Function.NotiGui = Instance.new('ScreenGui')
 Library_Function.NotiGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.NotiGui.Name = 'T HUB Notification'
+AttachTHUBLocalization(Library_Function.NotiGui)
 
 Library_Function.HideGui = Instance.new('ScreenGui')
 Library_Function.HideGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -2262,7 +2521,7 @@ function Library:CreateWindow(Setting)
     local function ShowTooltip(target, rawText)
         if not target or not target.Parent then return end
         if uis.TouchEnabled and not uis.KeyboardEnabled then return end
-        local text = tostring(rawText or "")
+        local text = TranslateTHUBText(rawText or "")
         if text:gsub("%s", "") == "" then return end
 
         TooltipToken = TooltipToken + 1
@@ -2390,7 +2649,7 @@ addTMark(Ruafimg)
     HeaderPageTitle.Parent = TopMain
     HeaderPageTitle.BackgroundTransparency = 1
     HeaderPageTitle.Position = UDim2.new(0, 0, 0, 2)
-    HeaderPageTitle.Size = UDim2.new(1, -84, 0, 16)
+    HeaderPageTitle.Size = UDim2.new(1, -100, 0, 16)
     HeaderPageTitle.Font = Enum.Font.FredokaOne
     HeaderPageTitle.Text = ""
     HeaderPageTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
@@ -2406,7 +2665,7 @@ addTMark(Ruafimg)
         local pageTitleX = separatorX + 13
         HeaderSeparator.Position = UDim2.new(0, separatorX, 0, 2)
         HeaderPageTitle.Position = UDim2.new(0, pageTitleX, 0, 2)
-        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 84), 16)
+        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 100), 16)
     end
     TextLabelMain:GetPropertyChangedSignal("TextBounds"):Connect(AlignHeaderBreadcrumb)
     task.defer(AlignHeaderBreadcrumb)
@@ -2416,7 +2675,7 @@ addTMark(Ruafimg)
     HeaderSubtitle.Parent = TopMain
     HeaderSubtitle.BackgroundTransparency = 1
     HeaderSubtitle.Position = UDim2.new(0, 8, 0, 18)
-    HeaderSubtitle.Size = UDim2.new(1, -84, 0, 11)
+    HeaderSubtitle.Size = UDim2.new(1, -100, 0, 11)
     HeaderSubtitle.Font = Enum.Font.FredokaOne
     HeaderSubtitle.Text = tostring(getgenv().MainDesc or "")
     if HeaderSubtitle.Text == "" then HeaderSubtitle.Text = "T HUB WORKSPACE" end
@@ -2430,16 +2689,17 @@ addTMark(Ruafimg)
         button.Name = name
         button.Parent = TopMain
         button.AnchorPoint = Vector2.new(1, 0)
-        button.Position = UDim2.new(1, rightOffset, 0, 4)
-        button.Size = UDim2.new(0, width, 0, 20)
+        button.Position = UDim2.new(1, rightOffset, 0, 5)
+        button.Size = UDim2.new(0, width, 0, 18)
+        button:SetAttribute("THUBPaletteRole", "header-action")
         button.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
         button.BackgroundTransparency = 0.08
         button.BorderSizePixel = 0
-        button.AutoButtonColor = true
+        button.AutoButtonColor = false
         button.Font = Enum.Font.FredokaOne
         button.Text = text
         button.TextColor3 = getgenv().UIColor["Title Text Color"]
-        button.TextSize = 11
+        button.TextSize = 9
         button.ZIndex = 10
         local corner = Instance.new("UICorner")
         corner.CornerRadius = UDim.new(0, 4)
@@ -2447,14 +2707,68 @@ addTMark(Ruafimg)
         return button
     end
 
-    local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 20, -52)
-    local ZoomUIButton = CreateHeaderButton("ZoomUIButton", "□", 20, -28)
-    local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 20, -4)
+    local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 16, -4)
+    local LanguageSelector = Instance.new("Frame")
+    LanguageSelector.Name = "T_HUB_LanguageSelector"
+    LanguageSelector.Parent = TopMain
+    LanguageSelector.AnchorPoint = Vector2.new(1, 0)
+    LanguageSelector.Position = UDim2.new(1, -58, 0, 5)
+    LanguageSelector.Size = UDim2.fromOffset(30, 18)
+    LanguageSelector.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+    LanguageSelector.BackgroundTransparency = 0.28
+    LanguageSelector.BorderSizePixel = 0
+    LanguageSelector:SetAttribute("THUBPaletteRole", "language-shell")
+    LanguageSelector.ZIndex = 10
+    local languageSelectorCorner = Instance.new("UICorner")
+    languageSelectorCorner.CornerRadius = UDim.new(0, 5)
+    languageSelectorCorner.Parent = LanguageSelector
+
+    local function CreateLanguageChoice(code, xOffset)
+        local choice = Instance.new("TextButton")
+        choice.Name = "T_HUB_Language_" .. string.upper(code)
+        choice.Parent = LanguageSelector
+        choice.Position = UDim2.fromOffset(xOffset, 0)
+        choice.Size = UDim2.fromOffset(14, 18)
+        choice:SetAttribute("THUBPaletteRole", "language-option")
+        choice:SetAttribute("THUBLanguageCode", code)
+        choice.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+        choice.BackgroundTransparency = 0.58
+        choice.BorderSizePixel = 0
+        choice.AutoButtonColor = false
+        choice.Font = Enum.Font.GothamMedium
+        choice.Text = string.upper(code)
+        choice.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+        choice.TextSize = 8
+        choice.ZIndex = 11
+        local choiceCorner = Instance.new("UICorner")
+        choiceCorner.CornerRadius = UDim.new(0, 4)
+        choiceCorner.Parent = choice
+        choice.MouseButton1Click:Connect(function() Library:SetLanguage(code) end)
+        return choice
+    end
+    local EnglishLanguageButton = CreateLanguageChoice("en", 0)
+    local VietnameseLanguageButton = CreateLanguageChoice("vi", 16)
+    local function SyncLanguageButtons()
+        local selectedLanguage = Library:GetLanguage()
+        for _, choice in ipairs({ EnglishLanguageButton, VietnameseLanguageButton }) do
+            local selected = choice:GetAttribute("THUBLanguageCode") == selectedLanguage
+            choice.BackgroundColor3 = selected and getgenv().UIColor["Background 3 Color"] or getgenv().UIColor["Background 2 Color"]
+            choice.BackgroundTransparency = selected and 0.08 or 0.58
+            choice.TextColor3 = selected and getgenv().UIColor["GUI Text Color"] or getgenv().UIColor["Placeholder Text Color"]
+        end
+    end
+    Library._SyncLanguageUI = SyncLanguageButtons
+    SyncLanguageButtons()
+
+    local ZoomUIButton = CreateHeaderButton("ZoomUIButton", "□", 16, -22)
+    local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 16, -40)
     local CloseProfileDetailsPanel
 
-    BindTooltip(CloseUIButton, "Ẩn giao diện T HUB. Dùng nút nổi để mở lại.")
-    BindTooltip(ZoomUIButton, "Phóng to giao diện; bấm lần nữa để khôi phục.")
-    BindTooltip(DeleteUIButton, "Xóa UI T HUB sau khi xác nhận.")
+    BindTooltip(EnglishLanguageButton, "Switch interface to English.")
+    BindTooltip(VietnameseLanguageButton, "Switch interface to Vietnamese.")
+    BindTooltip(CloseUIButton, "Hide T HUB UI. Use the floating button to reopen.")
+    BindTooltip(ZoomUIButton, "Zoom the window; click again to restore it.")
+    BindTooltip(DeleteUIButton, "Remove T HUB UI after confirmation.")
     CloseUIButton.MouseButton1Click:Connect(function()
         if CloseProfileDetailsPanel then CloseProfileDetailsPanel() end
         Library.ToggleUI()
@@ -2496,7 +2810,7 @@ addTMark(Ruafimg)
     ConfirmTitle.Position = UDim2.new(0, 10, 0, 10)
     ConfirmTitle.Size = UDim2.new(1, -20, 0, 28)
     ConfirmTitle.Font = Enum.Font.FredokaOne
-    ConfirmTitle.Text = "Xóa toàn bộ UI T HUB?"
+    ConfirmTitle.Text = "Delete all T HUB UI?"
     ConfirmTitle.TextColor3 = getgenv().UIColor["Title Text Color"]
     ConfirmTitle.TextSize = 15
     ConfirmTitle.TextWrapped = true
@@ -2509,7 +2823,7 @@ addTMark(Ruafimg)
     ConfirmDescription.Position = UDim2.new(0, 10, 0, 39)
     ConfirmDescription.Size = UDim2.new(1, -20, 0, 33)
     ConfirmDescription.Font = Enum.Font.FredokaOne
-    ConfirmDescription.Text = "UI và nút nổi sẽ bị xóa. Bạn cần chạy lại script để mở lại."
+    ConfirmDescription.Text = "The UI and floating button will be removed. Run the script again to reopen."
     ConfirmDescription.TextColor3 = getgenv().UIColor["GUI Text Color"]
     ConfirmDescription.TextSize = 12
     ConfirmDescription.TextWrapped = true
@@ -2536,8 +2850,8 @@ addTMark(Ruafimg)
         return button
     end
 
-    local CancelDeleteButton = CreateConfirmButton("CancelDeleteButton", "Hủy", 0.30)
-    local ConfirmDeleteButton = CreateConfirmButton("ConfirmDeleteButton", "Xóa UI", 0.70)
+    local CancelDeleteButton = CreateConfirmButton("CancelDeleteButton", "Cancel", 0.30)
+    local ConfirmDeleteButton = CreateConfirmButton("ConfirmDeleteButton", "Delete UI", 0.70)
     CancelDeleteButton.MouseButton1Click:Connect(function()
         DeleteConfirmOverlay.Visible = false
     end)
@@ -2825,7 +3139,7 @@ addTMark(Ruafimg)
     ProfileDetailsTitle.Position = UDim2.fromOffset(12, 8)
     ProfileDetailsTitle.Size = UDim2.new(1, -50, 0, 22)
     ProfileDetailsTitle.Font = Enum.Font.FredokaOne
-    ProfileDetailsTitle.Text = "Tài khoản & phiên chơi"
+    ProfileDetailsTitle.Text = "Account & Current Session"
     ProfileDetailsTitle.TextColor3 = getgenv().UIColor["Title Text Color"]
     ProfileDetailsTitle.TextSize = 13
     ProfileDetailsTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -3012,7 +3326,7 @@ addTMark(Ruafimg)
     ProfileDetailsClose.MouseButton1Click:Connect(function()
         SetProfilePanelOpen(false)
     end)
-    BindTooltip(ProfileCard, "Mở thông tin tài khoản và phiên chơi hiện tại.")
+    BindTooltip(ProfileCard, "Open account details and the current session.")
 
     local ProfileFrameCount, ProfileElapsed = 0, 0
     local function ReadProfilePing()
@@ -3151,13 +3465,10 @@ addTMark(Ruafimg)
             
             -- Phân tích từng control
             for _, control in pairs(getgenv().AllControls) do
-                local elementName = string.lower(control.Name or "")
-                local sectionName = string.lower(control.SectionName or "")
-                
-                -- Kiểm tra phần tử (sử dụng string.find thay vì string.match)
-                local elementFound = string.find(elementName, searchText, 1, true) ~= nil
-                -- Kiểm tra section
-                local sectionFound = string.find(sectionName, searchText, 1, true) ~= nil
+                -- Search both source strings and their translated UI equivalents.
+                local elementFound = THUBTextMatchesQuery(control.Name, searchText)
+                    or THUBTextMatchesQuery(control.TabName, searchText)
+                local sectionFound = THUBTextMatchesQuery(control.SectionName, searchText)
                 
                 -- Tạo bản đồ section
                 if not elementsInSection[control.Section] then
@@ -3221,7 +3532,9 @@ addTMark(Ruafimg)
             -- Hiển thị các tab có kết quả
             for tabName, _ in pairs(foundTabs) do
                 for _, tab in pairs(ControlList:GetChildren()) do
-                    if not tab:IsA('UIListLayout') and string.find(tab.Name, tabName, 1, true) then
+                    local sidebarName = tab:GetAttribute("THUBSidebarName") or tab.Name
+                    if not tab:IsA('UIListLayout') and (string.find(tab.Name, tabName, 1, true)
+                        or THUBTextMatchesQuery(sidebarName, searchText)) then
                         tab.Visible = true
                     end
                 end
@@ -3429,8 +3742,14 @@ addTMark(Ruafimg)
         return "PAGES"
     end
 
+    local THUBSettingsGearIconId = 10734950309
+    local THUBLayersMenuIconId = 10734884548 -- compact list/layers glyph used for neutral menu-style entries
+    local function IsTHUBCompactNavigationGlyph(iconId)
+        return iconId == THUBSettingsGearIconId or iconId == THUBLayersMenuIconId
+    end
+
     local THUBSoraTabIconRules = {
-        { { "setting", "config", "option" }, 10734950309 },
+        { { "setting", "config", "option" }, THUBSettingsGearIconId },
         { { "webhook", "notif", "alert" }, 10709775704 },
         { { "reward", "misc", "gift" }, 10723396402 },
         { { "macro", "record" }, 10709782230 },
@@ -3453,7 +3772,7 @@ addTMark(Ruafimg)
                 if lower:find(keyword, 1, true) then return rule[2] end
             end
         end
-        return 10734884548 -- Sora's layers glyph, used as the neutral legacy-tab icon.
+        return THUBLayersMenuIconId
     end
 
 	function Main_Function:AddTab(PageName)
@@ -3537,8 +3856,8 @@ addTMark(Ruafimg)
         TabIconBadge.Name = "TabIconBadge"
         TabIconBadge.Parent = Frame
         TabIconBadge.AnchorPoint = Vector2.new(0, 0.5)
-        TabIconBadge.Position = UDim2.new(0, 14, 0.5, 0)
-        TabIconBadge.Size = UDim2.fromOffset(16, 16)
+        TabIconBadge.Position = UDim2.new(0, 12, 0.5, 0)
+        TabIconBadge.Size = UDim2.fromOffset(12, 12)
         TabIconBadge.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
         TabIconBadge.BackgroundTransparency = 1
         TabIconBadge.BorderSizePixel = 0
@@ -3550,9 +3869,13 @@ addTMark(Ruafimg)
         TabIconImage.Parent = TabIconBadge
         TabIconImage.AnchorPoint = Vector2.new(0.5, 0.5)
         TabIconImage.Position = UDim2.fromScale(0.5, 0.5)
-        TabIconImage.Size = UDim2.fromOffset(14, 14)
+        local tabIconAssetId = ResolveSoraTabIcon(Page_Name)
+        local compactTabGlyph = IsTHUBCompactNavigationGlyph(tabIconAssetId)
+        TabIconImage.Size = UDim2.fromOffset(compactTabGlyph and 9 or 11, compactTabGlyph and 9 or 11)
+        TabIconImage:SetAttribute("THUBSoraIconRole", tabIconAssetId == THUBSettingsGearIconId and "settings-gear"
+            or (tabIconAssetId == THUBLayersMenuIconId and "menu-layers" or nil))
         TabIconImage.BackgroundTransparency = 1
-        TabIconImage.Image = "rbxassetid://" .. tostring(ResolveSoraTabIcon(Page_Name))
+        TabIconImage.Image = "rbxassetid://" .. tostring(tabIconAssetId)
         TabIconImage.ImageColor3 = getgenv().UIColor["Placeholder Text Color"]
         TabIconImage.ScaleType = Enum.ScaleType.Fit
         TabIconImage.ZIndex = 3
@@ -3596,8 +3919,8 @@ addTMark(Ruafimg)
 		TabTitleContainer.Parent = Frame
 		TabTitleContainer.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		TabTitleContainer.BackgroundTransparency = 1.000
-		TabTitleContainer.Position = UDim2.new(0, 36, 0, 0)
-		TabTitleContainer.Size = UDim2.new(1, -36, 1, 0)
+		TabTitleContainer.Position = UDim2.new(0, 28, 0, 0)
+		TabTitleContainer.Size = UDim2.new(1, -28, 1, 0)
 
 		TabTitle.Name = "GUITextColor"
         TabTitle:SetAttribute("THUBSidebarTabTitle", true)
@@ -3838,7 +4161,10 @@ addTMark(Ruafimg)
                                         if section.Name == "SectionGap" then
                                             section.Visible = query == ""
                                         else
-                                            section.Visible = query == "" or string.find(string.lower(section.Name), query, 1, true) ~= nil
+                                            local topsec = section:FindFirstChild("Topsec")
+                                            local sectionTitle = topsec and topsec:FindFirstChild("Sectiontitle")
+                                            section.Visible = query == "" or THUBTextMatchesQuery(section.Name, query)
+                                                or THUBTextMatchesQuery(sectionTitle and sectionTitle.Text or "", query)
                                         end
                                     end
                                 end
@@ -3847,7 +4173,7 @@ addTMark(Ruafimg)
                         local reflow = GroupColumnReflows[item]
                         if reflow then reflow() end
                     else
-                        item.Visible = query == "" or string.find(string.lower(item.Name), query, 1, true) ~= nil
+                        item.Visible = query == "" or THUBTextMatchesQuery(item.Name, query)
                     end
                 end
             end
@@ -4249,18 +4575,23 @@ addTMark(Ruafimg)
 			SectionIcon.Name = "T_HUB_SectionIcon"
             SectionIcon.Parent = Topsec
             SectionIcon.AnchorPoint = Vector2.new(0, 0.5)
-            SectionIcon.Position = UDim2.new(0, 10, 0.5, 0)
-            SectionIcon.Size = UDim2.fromOffset(14, 14)
+            SectionIcon.Position = UDim2.new(0, 8, 0.5, 0)
+            local sectionIconAssetId = ResolveSoraTabIcon(Section_Name)
+            local compactSectionGlyph = IsTHUBCompactNavigationGlyph(sectionIconAssetId)
+            SectionIcon.Size = UDim2.fromOffset(compactSectionGlyph and 9 or 10, compactSectionGlyph and 9 or 10)
+            SectionIcon:SetAttribute("THUBSoraIconRole", sectionIconAssetId == THUBSettingsGearIconId and "settings-gear"
+                or (sectionIconAssetId == THUBLayersMenuIconId and "menu-layers" or nil))
             SectionIcon.BackgroundTransparency = 1
-            SectionIcon.Image = "rbxassetid://" .. tostring(ResolveSoraTabIcon(Section_Name))
+            SectionIcon.Image = "rbxassetid://" .. tostring(sectionIconAssetId)
             SectionIcon.ImageColor3 = getgenv().UIColor["Page Selected Color"]
             SectionIcon.ScaleType = Enum.ScaleType.Fit
 
 			Sectiontitle.Parent = Topsec
 			Sectiontitle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 			Sectiontitle.BackgroundTransparency = 1.000
-			Sectiontitle.Position = UDim2.new(0, 32, 0, 0)
-			Sectiontitle.Size = UDim2.new(1, -60, 1, 0)
+			Sectiontitle.Position = UDim2.new(0, compactSectionGlyph and 23 or 25, 0, 0)
+            -- Only toggleable sections reserve room for the eye control on the right.
+			Sectiontitle.Size = UDim2.new(1, Toggleable and -49 or -37, 1, 0)
 			Sectiontitle.Font = Enum.Font.FredokaOne
 			Sectiontitle.TextXAlignment = Enum.TextXAlignment.Left
 			Sectiontitle.TextTruncate = Enum.TextTruncate.AtEnd
@@ -4628,6 +4959,7 @@ addTMark(Ruafimg)
             Button.Size = UDim2.new(1, 0,0, 40)
              
             RowBG_1.Name = "RowBG"
+            RowBG_1:SetAttribute("THUBPaletteRole", "row-surface")
             RowBG_1.Parent = Button
             RowBG_1.AnchorPoint = Vector2.new(0.5, 0.5)
             RowBG_1.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
@@ -4639,6 +4971,7 @@ addTMark(Ruafimg)
             UICorner_1.CornerRadius = UDim.new(0,10)
              
             RowHover_1.Name = "RowHover"
+            RowHover_1:SetAttribute("THUBPaletteRole", "row-hover")
             RowHover_1.Parent = RowBG_1
             RowHover_1.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
             RowHover_1.BackgroundTransparency = 1
@@ -4653,7 +4986,7 @@ addTMark(Ruafimg)
              TextColor_1.BackgroundColor3 = Color3.fromRGB(163,162,165)
              TextColor_1.BackgroundTransparency = 1
              TextColor_1.Position = UDim2.new(0, 12,0, 0)
-             TextColor_1.Size = UDim2.new(1, -110,1, 0)
+             TextColor_1.Size = UDim2.new(1, -94,1, 0)
              TextColor_1.Font = Enum.Font.FredokaOne
              TextColor_1.Text = Title
              TextColor_1.TextColor3 = getgenv().UIColor["GUI Text Color"]
@@ -4664,11 +4997,12 @@ addTMark(Ruafimg)
              TextColor_1.TextXAlignment = Enum.TextXAlignment.Left
              
              ClickArea_1.Name = "ClickArea"
+             ClickArea_1:SetAttribute("THUBPaletteRole", "compact-action")
              ClickArea_1.Parent = RowBG_1
              ClickArea_1.AnchorPoint = Vector2.new(1, 0.5)
              ClickArea_1.BackgroundColor3 = getgenv().UIColor["Button Color"]
              ClickArea_1.Position = UDim2.new(1, -8,0.5, 0)
-             ClickArea_1.Size = UDim2.new(0, 94,0, 30)
+             ClickArea_1.Size = UDim2.new(0, 76,0, 30)
              ClickArea_1.ClipsDescendants = true  -- THÊM DÒNG NÀY: Ngăn ripple tràn ra
              
              UICorner_3.Parent = ClickArea_1
@@ -5364,6 +5698,7 @@ addTMark(Ruafimg)
                 hexCorner.Parent = HexBox
                 local ApplyButton = Instance.new("TextButton")
                 ApplyButton.Name = "ApplyHex"
+                ApplyButton:SetAttribute("THUBPaletteRole", "compact-action")
                 ApplyButton.Parent = PalettePanel
                 ApplyButton.Position = UDim2.fromOffset(97, 6)
                 ApplyButton.Size = UDim2.new(0, 56, 0, 22)
