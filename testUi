@@ -1,0 +1,220 @@
+-- T HUB Sora-layout smoke test
+-- Runs the published raw GitHub file, so upload T_HUB_UI.lua as Ui before using this test.
+-- Requires executor support for loadstring, game:HttpGet, and getgenv.
+
+local UiUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/T-HUB/refs/heads/main/Ui"
+local Library = loadstring(game:HttpGet(UiUrl))()
+assert(type(Library) == "table", "T HUB loader did not return the Library table")
+assert(
+    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r16",
+    "The published Ui file is not the Sora r16 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
+)
+assert(type(Library.CreateWindow) == "function", "Legacy CreateWindow API is missing")
+assert(type(Library.Destroy) == "function" and type(Library.DestroyUI) == "function", "Legacy cleanup API is missing")
+assert(getgenv().THUBAdaptiveLayout == false, "The stable single-column groupbox layout should be the default")
+assert(type(Library.SetAdaptiveLayout) == "function" and Library:SetAdaptiveLayout(true) == false,
+    "Legacy adaptive-layout calls must not re-enable the jitter-prone two-column layout")
+assert(type(Library.ThemePresets["T HUB Sora"]) == "table", "The Sora palette is missing")
+assert(type(Library.ThemePresets["T HUB Blue"]) == "table", "The legacy T HUB Blue preset must remain available")
+assert(Library.ThemePresets["T HUB Sora"]["Page Selected Color"] == Color3.fromRGB(60, 165, 255), "Sora accents should use T HUB blue")
+
+local Window = Library:CreateWindow({
+    Title = "T HUB",
+    Desc = "Sora layout smoke test",
+})
+assert(Window == Library.Window, "CreateWindow did not register the active legacy window")
+assert(type(Window.AddTab) == "function", "Legacy window is missing AddTab")
+task.wait()
+
+local function FindMainGui()
+    local containers = { game:GetService("CoreGui") }
+    if type(gethui) == "function" then
+        local ok, hui = pcall(gethui)
+        if ok and hui then table.insert(containers, 1, hui) end
+    end
+    for _, container in ipairs(containers) do
+        local gui = container:FindFirstChild("T HUB GUI")
+        if gui then return gui end
+    end
+    return nil
+end
+
+local MainGui = FindMainGui()
+assert(MainGui, "T HUB GUI was not created")
+local Main = MainGui:FindFirstChild("Main", true)
+local Header = MainGui:FindFirstChild("TopMain", true)
+local Sidebar = MainGui:FindFirstChild("Background1", true)
+local Content = MainGui:FindFirstChild("MainPage", true)
+local Footer = MainGui:FindFirstChild("T_HUB_Footer", true)
+assert(Main and Header and Sidebar and Content, "Sora-style header/sidebar/content layout is incomplete")
+assert(not Footer, "The T HUB/READY footer should remain absent")
+assert(Main.Size.X.Offset >= 320 and Main.Size.X.Offset <= 620, "Window width is outside the compact responsive range")
+assert(Main.Size.Y.Offset >= 250 and Main.Size.Y.Offset <= 400, "Window height is outside the compact responsive range")
+assert(Header.Size.Y.Offset == 32 and Header.Position.Y.Offset == 6, "Compact top header geometry is incorrect")
+assert(Sidebar.Size.X.Offset >= 118 and Sidebar.Size.X.Offset <= 132, "Sidebar width should follow the compact Sora proportions")
+assert(Content.Position.X.Offset >= Sidebar.Position.X.Offset + Sidebar.Size.X.Offset, "Content overlaps the floating sidebar")
+assert(Content.Position.Y.Offset == 38, "Content pages should start directly below the reduced top header")
+assert(Content.Position.Y.Offset + Content.Size.Y.Offset <= Main.Size.Y.Offset - 8, "Content extends past the compact window bottom")
+
+local HeaderTitle = MainGui:FindFirstChild("TextLabelMain", true)
+local HeaderSeparator = MainGui:FindFirstChild("T_HUB_HeaderSeparator", true)
+local HeaderPageTitle = MainGui:FindFirstChild("HeaderPageTitle", true)
+local HeaderSubtitle = MainGui:FindFirstChild("T_HUB_HeaderSubtitle", true)
+local CloseButton = MainGui:FindFirstChild("CloseUIButton", true)
+assert(HeaderTitle and HeaderSeparator and HeaderPageTitle and HeaderSubtitle and CloseButton, "Sora breadcrumb or window controls are missing")
+assert(HeaderSeparator.Text == "/" and HeaderPageTitle.Text ~= "", "The active page breadcrumb is not populated")
+assert(HeaderTitle.TextSize <= 12 and HeaderPageTitle.TextSize <= 10, "Top brand/page breadcrumb text should stay compact")
+assert(HeaderTitle.AbsolutePosition.X + HeaderTitle.AbsoluteSize.X <= CloseButton.AbsolutePosition.X, "Header brand area overlaps the window controls")
+assert(HeaderPageTitle.AbsolutePosition.X + HeaderPageTitle.AbsoluteSize.X <= CloseButton.AbsolutePosition.X, "Header page breadcrumb overlaps the window controls")
+
+local FirstTab = Window:AddTab("T HUB Layout Test")
+assert(type(FirstTab) == "table" and type(FirstTab.AddLeftGroupbox) == "function", "Legacy tab/groupbox API changed")
+local LayoutSmokeGroup = FirstTab:AddLeftGroupbox("Layout Smoke Test")
+assert(type(LayoutSmokeGroup.AddLabel) == "function", "Legacy groupbox label API changed")
+LayoutSmokeGroup:AddLabel("T HUB layout and API smoke test")
+task.wait()
+
+local ControlList = MainGui:FindFirstChild("ControlList", true)
+local SidebarSearch = MainGui:FindFirstChild("PageSearch", true)
+local SidebarSectionLabel = MainGui:FindFirstChild("T_HUB_SidebarSectionLabel", true)
+assert(ControlList and SidebarSearch and SidebarSectionLabel, "Sidebar search, section heading, or tab list is missing")
+assert(SidebarSectionLabel.Text == "PAGES", "The narrow-sidebar fallback heading is missing")
+assert(SidebarSearch.Position.Y.Offset + SidebarSearch.Size.Y.Offset <= ControlList.Position.Y.Offset, "Sidebar search overlaps the navigation list")
+if Sidebar.Size.X.Offset < 120 then
+    assert(SidebarSectionLabel.Visible, "A narrow sidebar should show its single PAGES heading")
+    assert(SidebarSectionLabel.Position.Y.Offset + SidebarSectionLabel.Size.Y.Offset <= ControlList.Position.Y.Offset, "The narrow-sidebar heading overlaps its tabs")
+else
+    assert(not SidebarSectionLabel.Visible, "A standard sidebar should use grouped headings rather than a duplicate PAGES label")
+    local categoryCount = 0
+    for _, child in ipairs(ControlList:GetChildren()) do
+        if child.Name:match("^T_HUB_Category_%d+$") then
+            categoryCount = categoryCount + 1
+            assert(child:IsA("TextLabel") and child.Size.Y.Offset == 14 and child.TextSize >= 9 and child.TextSize <= 11,
+                "Sidebar category row should use the larger readable PAGES/category label size")
+        end
+    end
+    assert(categoryCount == 2, "Only the populated Settings and layout-test tabs should be present")
+    local orderedCategories = {}
+    for _, child in ipairs(ControlList:GetChildren()) do
+        if child.Name:match("^T_HUB_Category_%d+$") then
+            orderedCategories[#orderedCategories + 1] = { Name = child.Text, Order = child.LayoutOrder }
+        end
+    end
+    table.sort(orderedCategories, function(a, b) return a.Order < b.Order end)
+    local expectedCategories = { "Setting", "PAGES" }
+    for index, expected in ipairs(expectedCategories) do
+        assert(orderedCategories[index] and orderedCategories[index].Name == expected,
+            "Sidebar categories do not follow the Sora navigation order at position " .. index)
+    end
+    local orderedTabs = {}
+    for _, child in ipairs(ControlList:GetChildren()) do
+        if child:IsA("Frame") and child.Name:match("_Control$") then
+            orderedTabs[#orderedTabs + 1] = { Name = child:GetAttribute("THUBSidebarName"), Order = child.LayoutOrder }
+        end
+    end
+    table.sort(orderedTabs, function(a, b) return a.Order < b.Order end)
+    local expectedTabOrder = { "Settings", "T HUB Layout Test" }
+    for index, expected in ipairs(expectedTabOrder) do
+        assert(orderedTabs[index] and orderedTabs[index].Name == expected,
+            "Sidebar tabs do not match the Sora page order at position " .. index)
+    end
+end
+
+local ProfileCard = MainGui:FindFirstChild("T_HUB_PlayerProfile", true)
+assert(ProfileCard, "The T HUB account/profile area is missing")
+assert(ProfileCard.Size.Y.Offset == 44, "The compact Sora profile row should remain 44px high")
+local ProfileCardCorner = ProfileCard:FindFirstChildOfClass("UICorner")
+assert(ProfileCardCorner and ProfileCardCorner.CornerRadius.Scale >= 0.5, "The Sora profile row should use its pill-shaped corner radius")
+assert(
+    ControlList.AbsolutePosition.Y + ControlList.AbsoluteSize.Y <= ProfileCard.AbsolutePosition.Y,
+    "Sidebar tabs overlap the profile area"
+)
+
+local function CountTabs()
+    local count = 0
+    for _, child in ipairs(ControlList:GetChildren()) do
+        if child:IsA("Frame") and child.Name:match("_Control$") then
+            count = count + 1
+            assert(child.Size.Y.Scale == 0 and child.Size.Y.Offset == 28, "Sidebar tabs must use the Sora 28px row height")
+            assert(child.Size.X.Scale == 1 and child.Size.X.Offset == -10, "Sidebar tabs must have a uniform width")
+            local tabFrame = child:FindFirstChild("Frame")
+            local outline = tabFrame and tabFrame:FindFirstChild("TabOutline")
+            local iconBadge = tabFrame and tabFrame:FindFirstChild("TabIconBadge")
+            local iconImage = iconBadge and iconBadge:FindFirstChild("TabIconImage")
+            local tabTitle = tabFrame and tabFrame:FindFirstChild("GUITextColor", true)
+            assert(outline and outline:IsA("UIStroke"), "A sidebar tab is missing its visible outline")
+            assert(iconBadge and iconImage and iconImage:IsA("ImageLabel"), "A sidebar tab is missing its Sora glyph")
+            assert(tabTitle and tabTitle.Font == Enum.Font.GothamMedium and tabTitle.TextSize <= 10,
+                "Sidebar page names such as Farm should use the compact T HUB navigation typography")
+            assert(outline.Transparency < 1, "A sidebar tab outline is fully hidden")
+        end
+    end
+    return count
+end
+
+local PageContainer = Content:FindFirstChild("Page1")
+assert(PageContainer, "The initial page container was not created")
+local PageTitle = PageContainer:FindFirstChild("GUITextColor")
+local PageList = PageContainer:FindFirstChild("PageList")
+local ContentSearch = PageContainer:FindFirstChild("Page Search")
+assert(PageTitle and PageList and ContentSearch, "The content page title/search/list API elements are missing")
+assert(not PageTitle.Visible, "The active page title should be shown in the Sora breadcrumb, not duplicated above the cards")
+assert(PageList.Position.X.Offset == 6 and PageList.Size.X.Offset == -12, "Content cards should use the available page width consistently")
+assert(PageList.Position.Y.Offset == 26, "Content cards should begin beneath the page-search affordance")
+assert(ContentSearch.Position.Y.Offset + ContentSearch.Size.Y.Offset <= PageList.Position.Y.Offset, "Content search overlaps the card list")
+assert(PageList.AbsolutePosition.Y + PageList.AbsoluteSize.Y <= PageContainer.AbsolutePosition.Y + PageContainer.AbsoluteSize.Y - 5, "Content list leaves an oversized bottom margin")
+
+task.wait(0.2) -- Let the single-column groupbox layout finish placing the built-in Settings cards.
+local GroupColumns = PageList:FindFirstChild("GroupColumns")
+assert(GroupColumns and GroupColumns:GetAttribute("THUBAutoBalanced") == true, "Groupboxes are missing the adaptive balance layout")
+local LeftGroupColumn = GroupColumns:FindFirstChild("LeftGroupColumn")
+local RightGroupColumn = GroupColumns:FindFirstChild("RightGroupColumn")
+assert(LeftGroupColumn and RightGroupColumn, "Adaptive groupbox columns are incomplete")
+local GroupLayout = GroupColumns:FindFirstChild("GroupColumnsLayout")
+assert(GroupLayout and GroupLayout.Padding.Offset == 6, "Groupbox column spacing is inconsistent")
+local densityFactors = { Compact = 0.86, Default = 0.93, Comfortable = 1.0 }
+local expectedSectionTitleSize = math.max(8, math.floor(14 * (densityFactors[getgenv().THUBDensity] or 0.86) + 0.5))
+local function CheckColumnStyle(column)
+    local layout = column:FindFirstChildOfClass("UIListLayout")
+    assert(layout and layout.Padding.Offset == 6, "Cards in both columns should use the same vertical rhythm")
+    for _, child in ipairs(column:GetChildren()) do
+        if child:IsA("Frame") and child.Name ~= "SectionGap" then
+            assert(child.Size.X.Scale == 1 and child.Size.X.Offset == -4, "Groupbox cards should fill their assigned column consistently")
+            local top = child:FindFirstChild("Topsec")
+            local sectionList = child:FindFirstChild("SectionList")
+            local title = top and top:FindFirstChild("Sectiontitle")
+            assert(top and top.Size.Y.Offset == 28, "Groupbox headers should use the compact shared height")
+            assert(sectionList and sectionList.Padding.Offset == 4, "Groupbox controls should use compact, consistent spacing")
+            assert(title and title.TextSize == expectedSectionTitleSize, "Groupbox title text does not match the selected compact density")
+        end
+    end
+end
+CheckColumnStyle(LeftGroupColumn)
+CheckColumnStyle(RightGroupColumn)
+assert(getgenv().THUBAdaptiveLayout == false, "The two-column layout should remain disabled")
+assert(GroupColumns:GetAttribute("THUBLayoutMode") == "SingleColumn", "Groupboxes should stay in one stable column")
+assert(GroupLayout.FillDirection == Enum.FillDirection.Vertical, "Groupboxes should not switch between horizontal columns")
+assert(LeftGroupColumn.Visible and not RightGroupColumn.Visible, "Single-column layout should avoid a second groupbox column")
+
+local tabsBeforeReload = CountTabs()
+local currentBuild = Library._T_HUB_LAYOUT_BUILD_ID
+Library._T_HUB_LAYOUT_BUILD_ID = "legacy-build-simulation"
+local LegacyReloadedLibrary = loadstring(game:HttpGet(UiUrl))()
+assert(LegacyReloadedLibrary == Library, "A live legacy window should be reused instead of destroyed")
+assert(Library._T_HUB_LAYOUT_UPDATE_AVAILABLE == currentBuild, "Legacy reload should mark the Sora layout as pending")
+assert(CountTabs() == tabsBeforeReload, "Cross-build reload removed an existing legacy tab")
+Library._T_HUB_LAYOUT_BUILD_ID = currentBuild
+
+local ReloadedLibrary = loadstring(game:HttpGet(UiUrl))()
+assert(ReloadedLibrary == Library, "Reloading the library should reuse its singleton")
+local ReusedWindow = ReloadedLibrary:CreateWindow({ Title = "Legacy feature script" })
+assert(ReusedWindow == Window, "Repeated CreateWindow call should keep the live window")
+assert(CountTabs() == tabsBeforeReload, "Repeated load/CreateWindow removed or duplicated existing tabs")
+
+local LegacyTab = ReusedWindow:AddTab("Legacy Feature")
+assert(type(LegacyTab) == "table" and CountTabs() == tabsBeforeReload + 1, "Legacy feature tab was not added")
+local LegacyGroup = LegacyTab:AddLeftGroupbox("Legacy API Smoke Test")
+LegacyGroup:AddLabel("Legacy feature page retained")
+assert(ControlList:FindFirstChild("T HUB Layout Test_Control"), "The earlier tab disappeared")
+
+print("[T HUB test] Blue Sora accents, populated tabs, compact header, stable single-column groupboxes, and legacy API checks passed.")
