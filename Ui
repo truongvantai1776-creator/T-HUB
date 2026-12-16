@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r20"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r21"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -94,6 +94,7 @@ getgenv().THUBBackgroundDim = getgenv().THUBBackgroundDim == true
 getgenv().THUBTransparency = tonumber(getgenv().THUBTransparency) or 0
 getgenv().THUBPillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover")
 getgenv().THUBLanguage = tostring(getgenv().THUBLanguage or "en")
+getgenv().THUBAutoTranslate = getgenv().THUBAutoTranslate ~= false
 getgenv().UIToggled = true
 
 local currcolor = {}
@@ -160,6 +161,8 @@ local THUBVietnameseText = {
     ["Reset All Settings"] = "Đặt lại mọi cài đặt", ["Unload T HUB UI"] = "Gỡ giao diện T HUB",
     ["Disconnect tracked UI/runtime tasks and remove the T HUB screens."] = "Ngắt tác vụ giao diện/runtime đã theo dõi và xóa cửa sổ T HUB.",
     ["Search UI..."] = "Tìm trong giao diện...", ["Search..."] = "Tìm kiếm...", ["Search Settings..."] = "Tìm cài đặt...",
+    ["Auto-translate Script UI"] = "Tự dịch giao diện script",
+    ["Translate unmatched English UI text online via MyMemory. Text is sent to the service; anonymous quota is about 5,000 characters per day."] = "Tự dịch văn bản giao diện tiếng Anh chưa có trong từ điển qua MyMemory. Nội dung sẽ được gửi tới dịch vụ; tài khoản ẩn danh có giới hạn khoảng 5.000 ký tự mỗi ngày.",
     ["Paste a THUBCFG: code here"] = "Dán mã THUBCFG: vào đây",
     ["Click"] = "Bấm", ["Save"] = "Lưu", ["Load"] = "Tải", ["Apply"] = "Áp dụng", ["Cancel"] = "Hủy",
     ["Confirm"] = "Xác nhận", ["Delete"] = "Xóa", ["Delete UI"] = "Xóa UI", ["Close"] = "Đóng", ["Open"] = "Mở", ["Refresh"] = "Làm mới",
@@ -224,7 +227,235 @@ local THUBLastLocalizedText = setmetatable({}, { __mode = "k" })
 local THUBOriginalPlaceholder = setmetatable({}, { __mode = "k" })
 local THUBLastLocalizedPlaceholder = setmetatable({}, { __mode = "k" })
 
-local function TranslateTHUBText(value)
+local THUBTranslationCache = getgenv().THUBTranslationCache
+if type(THUBTranslationCache) ~= "table" then
+    THUBTranslationCache = {}
+    getgenv().THUBTranslationCache = THUBTranslationCache
+end
+local THUBTranslationCacheOrder = getgenv().THUBTranslationCacheOrder
+if type(THUBTranslationCacheOrder) ~= "table" then
+    THUBTranslationCacheOrder = {}
+    getgenv().THUBTranslationCacheOrder = THUBTranslationCacheOrder
+end
+local THUBTranslationQueue = {}
+local THUBTranslationPending = {}
+local THUBTranslationRetryUntil = {}
+local THUBTranslationProviderRetryUntil = 0
+local THUBTranslationWorkerRunning = false
+local THUBTranslationLastWarning = 0
+local THUBTranslationMaxBytes = 480 -- Stay under MyMemory's 500-character per-query limit.
+local THUBTranslationDailyLimit = 4500 -- Keep below the anonymous 5,000-character daily allowance.
+
+local function IsTHUBAutoTranslateCandidate(object, value)
+    if getgenv().THUBAutoTranslate ~= true or getgenv().THUBAutoTranslatePaused == true then return false end
+    -- Scripts may mark dynamic/user-provided labels with this opt-out attribute.
+    if object and object:GetAttribute("THUBNoAutoTranslate") == true then return false end
+    local text = tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if #text < 2 or #text > THUBTranslationMaxBytes then return false end
+    if not text:find("%a") or text:match("^[%d%p%s_%-]+$") then return false end
+    -- Avoid sending likely IDs, counts, formatted values, or label/value pairs to the provider.
+    if text:find("%d") or text:find(":", 1, true) or text:find("=", 1, true)
+        or text:find("{", 1, true) or text:find("}", 1, true) then return false end
+    local lower = string.lower(text)
+    if lower == "t hub" or lower == "roblox" or lower:find("http://", 1, true)
+        or lower:find("https://", 1, true) or lower:find("rbxassetid://", 1, true)
+        or lower:find("www.", 1, true) or text:find("@", 1, true)
+        or text:find("<", 1, true) or text:find(">", 1, true) then
+        return false
+    end
+    -- The fallback assumes ASCII English; leave existing Vietnamese/other Unicode text alone.
+    for index = 1, #text do
+        if string.byte(text, index) >= 128 then return false end
+    end
+    if object then
+        local name = string.lower(tostring(object.Name or ""))
+        for _, sensitiveMarker in ipairs({
+            "username", "userid", "playername", "displayname", "accountname", "configname",
+            "selectedname", "profiledetailsname", "ownername", "creatorname", "jobid", "placeid", "serverid",
+        }) do
+            if name:find(sensitiveMarker, 1, true) then return false end
+        end
+    end
+    return true
+end
+
+local function StoreTHUBTranslation(source, translated)
+    if THUBTranslationCache[source] == nil then table.insert(THUBTranslationCacheOrder, source) end
+    THUBTranslationCache[source] = translated
+    while #THUBTranslationCacheOrder > 800 do
+        local expired = table.remove(THUBTranslationCacheOrder, 1)
+        if expired ~= source then THUBTranslationCache[expired] = nil end
+    end
+end
+
+local function THUBTranslationDayKey()
+    local ok, day = pcall(function() return os.date("!%Y-%m-%d") end)
+    if ok and type(day) == "string" then return day end
+    return tostring(math.floor(os.time() / 86400))
+end
+
+local function ReserveTHUBTranslationQuota(text)
+    local today = THUBTranslationDayKey()
+    local usage = getgenv().THUBTranslationUsage
+    if type(usage) ~= "table" or usage.Day ~= today then
+        usage = { Day = today, Characters = 0 }
+        getgenv().THUBTranslationUsage = usage
+    end
+    local used = math.max(0, tonumber(usage.Characters) or 0)
+    if used + #text > THUBTranslationDailyLimit then
+        getgenv().THUBTranslationQuotaReachedDay = today
+        return false
+    end
+    usage.Characters = used + #text
+    return true
+end
+
+local function DecodeTHUBHttpResponse(response)
+    if type(response) == "string" then return response end
+    if type(response) ~= "table" then return nil, "No HTTP response body." end
+    local body = response.Body or response.body or response.ResponseBody
+    if type(body) ~= "string" then return nil, "No HTTP response body." end
+    local status = tonumber(response.StatusCode or response.Status or response.status_code)
+    if status and (status < 200 or status >= 300) then return nil, "HTTP status " .. tostring(status) end
+    return body
+end
+
+local function TryTHUBRequestFunction(requestFunction, url)
+    if type(requestFunction) ~= "function" then return nil end
+    local ok, response = pcall(requestFunction, { Url = url, Method = "GET" })
+    if not ok then return nil, tostring(response) end
+    return DecodeTHUBHttpResponse(response)
+end
+
+local function THUBHttpGet(url)
+    local env
+    local okEnv, resolvedEnv = pcall(function() return getgenv() end)
+    if okEnv and type(resolvedEnv) == "table" then env = resolvedEnv else env = _G end
+    local body, err
+    body, err = TryTHUBRequestFunction(env.request, url)
+    if body then return body end
+    if type(env.http_request) == "function" then
+        body, err = TryTHUBRequestFunction(env.http_request, url)
+        if body then return body end
+    end
+    if type(env.syn) == "table" and type(env.syn.request) == "function" then
+        body, err = TryTHUBRequestFunction(env.syn.request, url)
+        if body then return body end
+    end
+    if type(env.http) == "table" and type(env.http.request) == "function" then
+        body, err = TryTHUBRequestFunction(env.http.request, url)
+        if body then return body end
+    end
+    local okHttpGet, httpBody = pcall(function() return game:HttpGet(url) end)
+    if okHttpGet and type(httpBody) == "string" then return httpBody end
+    if okHttpGet then err = "game:HttpGet returned no text." else err = tostring(httpBody) end
+    local okGetAsync, asyncBody = pcall(function() return HttpService:GetAsync(url, true) end)
+    if okGetAsync and type(asyncBody) == "string" then return asyncBody end
+    if not okGetAsync then err = tostring(asyncBody) end
+    return nil, err or "No HTTPS request method is available in this executor."
+end
+
+local function TranslateTHUBOnline(text)
+    local okEncode, encoded = pcall(function() return HttpService:UrlEncode(text) end)
+    if not okEncode or type(encoded) ~= "string" then return nil, "Could not URL-encode UI text." end
+    local url = "https://api.mymemory.translated.net/get?q=" .. encoded .. "&langpair=en%7Cvi&mt=1"
+    local body, requestError = THUBHttpGet(url)
+    if not body then return nil, requestError end
+    local okDecode, payload = pcall(function() return HttpService:JSONDecode(body) end)
+    if not okDecode or type(payload) ~= "table" then return nil, "Translation service returned invalid JSON." end
+    if tonumber(payload.responseStatus) ~= 200 then
+        return nil, tostring(payload.responseDetails or "Translation service rejected the request.")
+    end
+    local responseData = type(payload.responseData) == "table" and payload.responseData or nil
+    local translated = responseData and responseData.translatedText
+    if type(translated) ~= "string" then return nil, "Translation response did not contain translated text." end
+    translated = translated:gsub("^%s+", ""):gsub("%s+$", "")
+    local htmlEntities = {
+        ["&amp;"] = "&", ["&quot;"] = "\"", ["&#39;"] = "'", ["&#x27;"] = "'",
+        ["&apos;"] = "'", ["&lt;"] = "<", ["&gt;"] = ">",
+    }
+    for entity, character in pairs(htmlEntities) do translated = translated:gsub(entity, character) end
+    if translated == "" then return nil, "Translation service returned empty text." end
+    return translated
+end
+
+local function RecordTHUBTranslationError(message)
+    getgenv().THUBAutoTranslateLastError = tostring(message or "Automatic translation is unavailable.")
+    local now = os.clock()
+    if now - THUBTranslationLastWarning >= 30 then
+        THUBTranslationLastWarning = now
+        warn("[T HUB] Automatic translation is unavailable or has reached its free quota; unmatched UI text will stay in English.")
+    end
+end
+
+local function RunTHUBTranslationQueue()
+    while #THUBTranslationQueue > 0 do
+        local item = table.remove(THUBTranslationQueue, 1)
+        if THUBTranslationPending[item.Source] == item then
+            local translated, translateError
+            if Library._Destroyed or getgenv().THUBAutoTranslate ~= true or getgenv().THUBAutoTranslatePaused == true
+                or getgenv().THUBLanguage ~= "vi" or THUBTranslationProviderRetryUntil > os.clock() then
+                translateError = "skipped"
+            elseif not ReserveTHUBTranslationQuota(item.Source) then
+                THUBTranslationPending[item.Source] = nil
+                RecordTHUBTranslationError("Anonymous translation quota reached.")
+                for index = #THUBTranslationQueue, 1, -1 do
+                    local queued = table.remove(THUBTranslationQueue, index)
+                    THUBTranslationPending[queued.Source] = nil
+                end
+                break
+            else
+                local okTranslate, result, err = pcall(TranslateTHUBOnline, item.Source)
+                if okTranslate then translated, translateError = result, err else translateError = tostring(result) end
+            end
+            THUBTranslationPending[item.Source] = nil
+            if type(translated) == "string" then
+                StoreTHUBTranslation(item.Source, translated)
+                THUBTranslationRetryUntil[item.Source] = nil
+                THUBTranslationProviderRetryUntil = 0
+                getgenv().THUBAutoTranslateLastError = nil
+                for _, callback in ipairs(item.Callbacks) do pcall(callback, translated) end
+            elseif translateError and translateError ~= "skipped" then
+                local retryAt = os.clock() + 60
+                THUBTranslationRetryUntil[item.Source] = retryAt
+                THUBTranslationProviderRetryUntil = retryAt
+                RecordTHUBTranslationError(translateError)
+                for index = #THUBTranslationQueue, 1, -1 do
+                    local queued = table.remove(THUBTranslationQueue, index)
+                    THUBTranslationPending[queued.Source] = nil
+                end
+            end
+            task.wait(0.25) -- One public request at a time; avoid hammering the free endpoint.
+        end
+    end
+    THUBTranslationWorkerRunning = false
+    if #THUBTranslationQueue > 0 and not Library._Destroyed and not THUBTranslationWorkerRunning then
+        THUBTranslationWorkerRunning = true
+        task.spawn(RunTHUBTranslationQueue)
+    end
+end
+
+local function QueueTHUBTranslation(text, callback)
+    if type(callback) ~= "function" or not IsTHUBAutoTranslateCandidate(nil, text) then return end
+    if THUBTranslationProviderRetryUntil > os.clock()
+        or getgenv().THUBTranslationQuotaReachedDay == THUBTranslationDayKey() then return end
+    if THUBTranslationCache[text] ~= nil or (THUBTranslationRetryUntil[text] or 0) > os.clock() then return end
+    local pending = THUBTranslationPending[text]
+    if pending then
+        table.insert(pending.Callbacks, callback)
+        return
+    end
+    if #THUBTranslationQueue >= 250 then return end
+    local item = { Source = text, Callbacks = { callback } }
+    THUBTranslationPending[text] = item
+    table.insert(THUBTranslationQueue, item)
+    if not THUBTranslationWorkerRunning then
+        THUBTranslationWorkerRunning = true
+        task.spawn(RunTHUBTranslationQueue)
+    end
+end
+
+local function TranslateTHUBText(value, object, onTranslated)
     local text = tostring(value or "")
     local isVietnamese = getgenv().THUBLanguage == "vi"
     local dictionary = isVietnamese and THUBVietnameseText or THUBEnglishText
@@ -245,6 +476,13 @@ local function TranslateTHUBText(value)
         if disabledCount then return "Đã tắt " .. disabledCount .. " tính năng bật/tắt đã đăng ký." end
         local autoLoaded = text:match("^Auto%-loaded (.+)$")
         if autoLoaded then return "Đã tự tải " .. autoLoaded end
+        if getgenv().THUBAutoTranslate == true then
+            local cached = THUBTranslationCache[text]
+            if type(cached) == "string" then return cached end
+            if onTranslated and IsTHUBAutoTranslateCandidate(object, text) then
+                QueueTHUBTranslation(text, onTranslated)
+            end
+        end
     end
     return text
 end
@@ -270,12 +508,26 @@ local function ApplyLocalizedProperty(object, propertyName, originals, lastValue
         original = current
         originals[object] = original
     end
-    local translated = TranslateTHUBText(original)
+    local function ApplyOnlineResult(onlineTranslation)
+        if not object.Parent or getgenv().THUBLanguage ~= "vi" or getgenv().THUBAutoTranslate ~= true
+            or getgenv().THUBAutoTranslatePaused == true then return end
+        if originals[object] ~= original then return end
+        local currentValue = object[propertyName]
+        local lastValue = lastValues[object]
+        if currentValue ~= original and currentValue ~= lastValue then return end
+        lastValues[object] = onlineTranslation
+        THUBLocalizationApplying[object] = true
+        local okSet = pcall(function() object[propertyName] = onlineTranslation end)
+        THUBLocalizationApplying[object] = nil
+        if not okSet then lastValues[object] = currentValue end
+    end
+    local translated = TranslateTHUBText(original, object, ApplyOnlineResult)
     lastValues[object] = translated
     if current ~= translated then
         THUBLocalizationApplying[object] = true
-        object[propertyName] = translated
+        local okSet = pcall(function() object[propertyName] = translated end)
         THUBLocalizationApplying[object] = nil
+        if not okSet then lastValues[object] = current end
     end
 end
 
@@ -366,6 +618,7 @@ local function LoadTHUBPersistentSettings()
         NotificationsEnabled = "THUBNotificationsEnabled", AnimationsEnabled = "THUBAnimationsEnabled",
         AfterimageTrail = "THUBAfterimageTrail", AdaptiveLayout = "THUBAdaptiveLayout", MinimizeOnStart = "THUBMinimizeOnStart",
         AntiAFK = "THUBAntiAFK", MaskIdentity = "THUBMaskIdentity", MaskAvatar = "THUBMaskAvatar", BackgroundDim = "THUBBackgroundDim",
+        AutoTranslate = "THUBAutoTranslate",
     }) do
         if type(saved[key]) == "boolean" then getgenv()[globalName] = saved[key] end
     end
@@ -420,6 +673,7 @@ PersistTHUBSettings = function()
         Transparency = tonumber(getgenv().THUBTransparency) or 0,
         PillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover"),
         Language = NormalizeTHUBLanguage(getgenv().THUBLanguage),
+        AutoTranslate = getgenv().THUBAutoTranslate == true,
         AutoLoadConfig = type(getgenv().THUBAutoLoadConfig) == "string" and getgenv().THUBAutoLoadConfig or nil,
     }
     getgenv().THUBPersistentSettings = data
@@ -1058,6 +1312,19 @@ function Library:GetLanguage()
     return NormalizeTHUBLanguage(getgenv().THUBLanguage)
 end
 
+function Library:SetAutoTranslate(enabled)
+    getgenv().THUBAutoTranslate = enabled == true
+    if Library_Function.Gui then ApplyTHUBLocalizationTree(Library_Function.Gui) end
+    if Library_Function.NotiGui then ApplyTHUBLocalizationTree(Library_Function.NotiGui) end
+    if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
+    if type(self._SyncSettingsUI) == "function" then pcall(self._SyncSettingsUI) end
+    return getgenv().THUBAutoTranslate
+end
+
+function Library:GetAutoTranslate()
+    return getgenv().THUBAutoTranslate == true
+end
+
 function Library:SetDensity(density)
     density = tostring(density or "Default")
     if density ~= "Compact" and density ~= "Default" and density ~= "Comfortable" then return false, "Unknown control density." end
@@ -1136,6 +1403,7 @@ function Library:ResetSettings()
     self:SetTransparency(0)
     self:SetPillPreview("Show on Hover")
     self:SetLanguage("en")
+    self:SetAutoTranslate(true)
     self:SetAntiAFK(false)
     if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
     if type(self._SyncSettingsUI) == "function" then pcall(self._SyncSettingsUI) end
@@ -1192,6 +1460,7 @@ local function BuildTHUBConfigSnapshot()
             Transparency = tonumber(getgenv().THUBTransparency) or 0,
             PillPreview = tostring(getgenv().THUBPillPreview or "Show on Hover"),
             Language = NormalizeTHUBLanguage(getgenv().THUBLanguage),
+            AutoTranslate = getgenv().THUBAutoTranslate == true,
         },
         Controls = {},
     }
@@ -1236,6 +1505,7 @@ local function ApplyTHUBConfigSnapshot(library, data)
     if type(savedSettings.BackgroundDim) == "boolean" then library:SetBackgroundDim(savedSettings.BackgroundDim) end
     if type(savedSettings.Transparency) == "number" then library:SetTransparency(savedSettings.Transparency) end
     if type(savedSettings.PillPreview) == "string" then library:SetPillPreview(savedSettings.PillPreview) end
+    if type(savedSettings.AutoTranslate) == "boolean" then library:SetAutoTranslate(savedSettings.AutoTranslate) end
     if type(savedSettings.Language) == "string" then library:SetLanguage(savedSettings.Language) end
     if savedSettings.CustomAccent ~= nil then library:SetCustomAccent(savedSettings.CustomAccent) end
     if savedSettings.CustomBackground ~= nil then library:SetCustomSurface("Background", savedSettings.CustomBackground) end
@@ -8096,6 +8366,13 @@ end
         Tooltip = "Compact uses smaller labels so more controls fit in the panel.",
         Callback = function(value) Library:SetDensity(value) end,
     })
+    SettingsHandles.AutoTranslate = interface:AddToggle("THUB_AutoTranslate", {
+        Title = "Auto-translate Script UI",
+        Desc = "Translate unmatched English UI text online via MyMemory. Text is sent to the service; anonymous quota is about 5,000 characters per day.",
+        Default = getgenv().THUBAutoTranslate,
+        SaveToConfig = false,
+        Callback = function(value) Library:SetAutoTranslate(value) end,
+    })
     SettingsHandles.CornerRadius = interface:AddSlider({
         Title = "Corner Radius",
         Min = 4,
@@ -8498,6 +8775,7 @@ end
         setToggle(SettingsHandles.MinimizeOnStart, getgenv().THUBMinimizeOnStart)
         setInput(SettingsHandles.UIScale, math.floor((tonumber(getgenv().THUBUIScale) or 1) * 100 + 0.5))
         setDropdown(SettingsHandles.Density, getgenv().THUBDensity)
+        setToggle(SettingsHandles.AutoTranslate, getgenv().THUBAutoTranslate)
         setInput(SettingsHandles.CornerRadius, getgenv().THUBCornerRadius)
         setInput(SettingsHandles.Transparency, math.floor((tonumber(getgenv().THUBTransparency) or 0) * 100 + 0.5))
         setToggle(SettingsHandles.BackgroundDim, getgenv().THUBBackgroundDim)
