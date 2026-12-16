@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r18"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r19"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -1674,16 +1674,16 @@ function Library:IsAntiAFK()
 end
 
 function Library:IsOpen()
-    return not self._Destroyed and getgenv().UIToggled == true
+    return not self._Destroyed and Library_Function.Gui ~= nil and Library_Function.Gui.Enabled == true
 end
 
 function Library:Show()
-    if not getgenv().UIToggled and type(self.ToggleUI) == "function" then self.ToggleUI() end
+    if not self:IsOpen() and type(self.ToggleUI) == "function" then self.ToggleUI() end
     return self
 end
 
 function Library:Hide()
-    if getgenv().UIToggled and type(self.ToggleUI) == "function" then self.ToggleUI() end
+    if self:IsOpen() and type(self.ToggleUI) == "function" then self.ToggleUI() end
     return self
 end
 
@@ -1849,14 +1849,13 @@ Library_Function.Gui.Enabled = false
 AttachTHUBLocalization(Library_Function.Gui)
 
 getgenv().ReadyForGuiLoaded = false
-spawn(function()
-	repeat
-		task.wait()
-	until getgenv().ReadyForGuiLoaded
-	if getgenv().UIToggled then
-		Library_Function.Gui.Enabled = true
-	end
-end)
+local function SyncMainGuiVisibility()
+    local enabled = getgenv().UIToggled == true
+    if Library_Function.Gui then
+        Library_Function.Gui.Enabled = enabled
+    end
+    return enabled
+end
 
 
 Library_Function.NotiGui = Instance.new('ScreenGui')
@@ -1910,7 +1909,9 @@ UICornerBtnHide.CornerRadius = UDim.new(1, 0)
 
 Library.ToggleUI = function()
     if Library._Destroyed then return end
-	getgenv().UIToggled = not getgenv().UIToggled
+    -- Use the actual ScreenGui state, not a possibly stale global during first-load readiness.
+    local currentlyEnabled = Library_Function.Gui ~= nil and Library_Function.Gui.Enabled == true
+    getgenv().UIToggled = not currentlyEnabled
     if not getgenv().UIToggled and type(Library._HideTooltip) == "function" then
         pcall(Library._HideTooltip)
     end
@@ -1921,13 +1922,7 @@ Library.ToggleUI = function()
 	TweenService:Create(btnHideFrame, TweenInfo.new(DisableAnimation and 0 or .25), {
 		BackgroundTransparency = getgenv().UIToggled and 0 or .25
 	}):Play()
-	if game.CoreGui:FindFirstChild("T HUB GUI") then
-		for a, b in ipairs(game.CoreGui:GetChildren()) do
-			if b.Name == "T HUB GUI" then
-				b.Enabled = getgenv().UIToggled
-			end
-		end
-	end
+    SyncMainGuiVisibility()
 end
 
 Library.DestroyUI = function()
@@ -2467,6 +2462,7 @@ function Library:CreateWindow(Setting)
     Library:SetBackgroundBlur(getgenv().THUBBackgroundBlur)
 
 	getgenv().ReadyForGuiLoaded = true
+    SyncMainGuiVisibility()
 	
 	MainCorner.CornerRadius = UDim.new(0, 10)
 	MainCorner.Name = "MainCorner"
@@ -2621,7 +2617,7 @@ addTMark(Ruafimg)
 	TextLabelMain.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 	TextLabelMain.BackgroundTransparency = 1.000
 	TextLabelMain.Position = UDim2.new(0, 8, 0, 2)
-	TextLabelMain.Size = UDim2.new(1, -100, 0, 16)
+	TextLabelMain.Size = UDim2.new(1, -130, 0, 16)
 	TextLabelMain.Font = Enum.Font.FredokaOne
 	TextLabelMain.RichText = false
 	TextLabelMain.TextSize = 12.000
@@ -2649,7 +2645,7 @@ addTMark(Ruafimg)
     HeaderPageTitle.Parent = TopMain
     HeaderPageTitle.BackgroundTransparency = 1
     HeaderPageTitle.Position = UDim2.new(0, 0, 0, 2)
-    HeaderPageTitle.Size = UDim2.new(1, -100, 0, 16)
+    HeaderPageTitle.Size = UDim2.new(1, -130, 0, 16)
     HeaderPageTitle.Font = Enum.Font.FredokaOne
     HeaderPageTitle.Text = ""
     HeaderPageTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
@@ -2665,7 +2661,7 @@ addTMark(Ruafimg)
         local pageTitleX = separatorX + 13
         HeaderSeparator.Position = UDim2.new(0, separatorX, 0, 2)
         HeaderPageTitle.Position = UDim2.new(0, pageTitleX, 0, 2)
-        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 100), 16)
+        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 122), 16)
     end
     TextLabelMain:GetPropertyChangedSignal("TextBounds"):Connect(AlignHeaderBreadcrumb)
     task.defer(AlignHeaderBreadcrumb)
@@ -2675,7 +2671,7 @@ addTMark(Ruafimg)
     HeaderSubtitle.Parent = TopMain
     HeaderSubtitle.BackgroundTransparency = 1
     HeaderSubtitle.Position = UDim2.new(0, 8, 0, 18)
-    HeaderSubtitle.Size = UDim2.new(1, -100, 0, 11)
+    HeaderSubtitle.Size = UDim2.new(1, -130, 0, 11)
     HeaderSubtitle.Font = Enum.Font.FredokaOne
     HeaderSubtitle.Text = tostring(getgenv().MainDesc or "")
     if HeaderSubtitle.Text == "" then HeaderSubtitle.Text = "T HUB WORKSPACE" end
@@ -2690,7 +2686,7 @@ addTMark(Ruafimg)
         button.Parent = TopMain
         button.AnchorPoint = Vector2.new(1, 0)
         button.Position = UDim2.new(1, rightOffset, 0, 5)
-        button.Size = UDim2.new(0, width, 0, 18)
+        button.Size = UDim2.new(0, width, 0, 22)
         button:SetAttribute("THUBPaletteRole", "header-action")
         button.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
         button.BackgroundTransparency = 0.08
@@ -2699,7 +2695,7 @@ addTMark(Ruafimg)
         button.Font = Enum.Font.FredokaOne
         button.Text = text
         button.TextColor3 = getgenv().UIColor["Title Text Color"]
-        button.TextSize = 9
+        button.TextSize = 10
         button.ZIndex = 10
         local corner = Instance.new("UICorner")
         corner.CornerRadius = UDim.new(0, 4)
@@ -2707,20 +2703,20 @@ addTMark(Ruafimg)
         return button
     end
 
-    local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 16, -4)
+    local DeleteUIButton = CreateHeaderButton("DeleteUIButton", "X", 20, -4)
     local LanguageSelector = Instance.new("Frame")
     LanguageSelector.Name = "T_HUB_LanguageSelector"
     LanguageSelector.Parent = TopMain
     LanguageSelector.AnchorPoint = Vector2.new(1, 0)
-    LanguageSelector.Position = UDim2.new(1, -58, 0, 5)
-    LanguageSelector.Size = UDim2.fromOffset(30, 18)
+    LanguageSelector.Position = UDim2.new(1, -70, 0, 5)
+    LanguageSelector.Size = UDim2.fromOffset(42, 22)
     LanguageSelector.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
     LanguageSelector.BackgroundTransparency = 0.28
     LanguageSelector.BorderSizePixel = 0
     LanguageSelector:SetAttribute("THUBPaletteRole", "language-shell")
     LanguageSelector.ZIndex = 10
     local languageSelectorCorner = Instance.new("UICorner")
-    languageSelectorCorner.CornerRadius = UDim.new(0, 5)
+    languageSelectorCorner.CornerRadius = UDim.new(0, 6)
     languageSelectorCorner.Parent = LanguageSelector
 
     local function CreateLanguageChoice(code, xOffset)
@@ -2728,7 +2724,7 @@ addTMark(Ruafimg)
         choice.Name = "T_HUB_Language_" .. string.upper(code)
         choice.Parent = LanguageSelector
         choice.Position = UDim2.fromOffset(xOffset, 0)
-        choice.Size = UDim2.fromOffset(14, 18)
+        choice.Size = UDim2.fromOffset(20, 22)
         choice:SetAttribute("THUBPaletteRole", "language-option")
         choice:SetAttribute("THUBLanguageCode", code)
         choice.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
@@ -2738,7 +2734,7 @@ addTMark(Ruafimg)
         choice.Font = Enum.Font.GothamMedium
         choice.Text = string.upper(code)
         choice.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
-        choice.TextSize = 8
+        choice.TextSize = 9
         choice.ZIndex = 11
         local choiceCorner = Instance.new("UICorner")
         choiceCorner.CornerRadius = UDim.new(0, 4)
@@ -2747,7 +2743,7 @@ addTMark(Ruafimg)
         return choice
     end
     local EnglishLanguageButton = CreateLanguageChoice("en", 0)
-    local VietnameseLanguageButton = CreateLanguageChoice("vi", 16)
+    local VietnameseLanguageButton = CreateLanguageChoice("vi", 22)
     local function SyncLanguageButtons()
         local selectedLanguage = Library:GetLanguage()
         for _, choice in ipairs({ EnglishLanguageButton, VietnameseLanguageButton }) do
@@ -2760,8 +2756,8 @@ addTMark(Ruafimg)
     Library._SyncLanguageUI = SyncLanguageButtons
     SyncLanguageButtons()
 
-    local ZoomUIButton = CreateHeaderButton("ZoomUIButton", "□", 16, -22)
-    local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 16, -40)
+    local ZoomUIButton = CreateHeaderButton("ZoomUIButton", "□", 20, -26)
+    local CloseUIButton = CreateHeaderButton("CloseUIButton", "-", 20, -48)
     local CloseProfileDetailsPanel
 
     BindTooltip(EnglishLanguageButton, "Switch interface to English.")
@@ -8523,4 +8519,5 @@ end
 Library._T_HUB_LAYOUT_BUILD_ID = T_HUB_LAYOUT_BUILD_ID
 getgenv().THUBLibrary = Library
 
-return Libraryary
+-- Return the initialized table; returning an undefined name made the very first load return nil.
+return Library
