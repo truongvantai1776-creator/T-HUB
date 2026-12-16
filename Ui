@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r21"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r22"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -204,7 +204,13 @@ local THUBVietnameseText = {
     ["No options available"] = "Không có tùy chọn nào",
     ["No options available yet"] = "Chưa có tùy chọn nào",
     ["Loading..."] = "Đang tải...", ["On"] = "Bật", ["Off"] = "Tắt",
-    ["Anti-AFK"] = "Chống AFK",
+    ["Anti-AFK"] = "Chống AFK", ["Anti AFK"] = "Chống AFK",
+    ["Config"] = "Cấu hình",
+    ["Auto Farm Boss"] = "Tự động săn Boss",
+    ["Auto Farm Secret Boss"] = "Tự động săn Boss Bí Ẩn",
+    ["Auto Sell Fish"] = "Tự động bán cá",
+    ["Method Sell #1: Spam"] = "Phương thức bán #1: Liên tục",
+    ["Method Sell #2: Instant"] = "Phương thức bán #2: Ngay lập tức",
     ["Load this config after controls finish registering on the next UI startup."] = "Tự tải cấu hình này sau khi các điều khiển đăng ký xong ở lần khởi động giao diện tiếp theo.",
     ["T HUB Config"] = "Cấu hình T HUB", ["T HUB Session"] = "Phiên T HUB", ["T HUB Theme"] = "Chủ đề T HUB",
     ["Teleport failed"] = "Dịch chuyển thất bại",
@@ -226,6 +232,8 @@ local THUBOriginalText = setmetatable({}, { __mode = "k" })
 local THUBLastLocalizedText = setmetatable({}, { __mode = "k" })
 local THUBOriginalPlaceholder = setmetatable({}, { __mode = "k" })
 local THUBLastLocalizedPlaceholder = setmetatable({}, { __mode = "k" })
+local THUBWatchedTextObjects = setmetatable({}, { __mode = "k" })
+local THUBLocalizationAttachedGuis = setmetatable({}, { __mode = "k" })
 
 local THUBTranslationCache = getgenv().THUBTranslationCache
 if type(THUBTranslationCache) ~= "table" then
@@ -543,8 +551,10 @@ end
 
 local function WatchTHUBTextObject(object)
     if not IsTHUBTextObject(object) then return end
-    if object:GetAttribute("THUBLocalizationWatched") ~= true then
-        object:SetAttribute("THUBLocalizationWatched", true)
+    -- Track instances out-of-band: Attributes are copied by Instance:Clone(), which can
+    -- otherwise make cloned feature controls skip the property-change watcher.
+    if not THUBWatchedTextObjects[object] then
+        THUBWatchedTextObjects[object] = true
         local function onLocalizedPropertyChanged()
             if THUBLocalizationApplying[object] then return end
             task.defer(function()
@@ -561,8 +571,8 @@ end
 local function AttachTHUBLocalization(gui)
     if not gui then return end
     for _, object in ipairs(gui:GetDescendants()) do WatchTHUBTextObject(object) end
-    if gui:GetAttribute("THUBLocalizationAttached") then return end
-    gui:SetAttribute("THUBLocalizationAttached", true)
+    if THUBLocalizationAttachedGuis[gui] then return end
+    THUBLocalizationAttachedGuis[gui] = true
     local connection = gui.DescendantAdded:Connect(WatchTHUBTextObject)
     if type(Library.AddCleanup) == "function" then Library:AddCleanup(connection) end
 end
