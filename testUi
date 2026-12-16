@@ -6,11 +6,14 @@ local UiUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/T-HUB/
 local Library = loadstring(game:HttpGet(UiUrl))()
 assert(type(Library) == "table", "T HUB loader did not return the Library table")
 assert(
-    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r16",
-    "The published Ui file is not the Sora r16 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
+    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r18",
+    "The published Ui file is not the Sora r18 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
 )
 assert(type(Library.CreateWindow) == "function", "Legacy CreateWindow API is missing")
 assert(type(Library.Destroy) == "function" and type(Library.DestroyUI) == "function", "Legacy cleanup API is missing")
+assert(type(Library.SetLanguage) == "function" and type(Library.GetLanguage) == "function", "Bilingual language API is missing")
+Library:SetLanguage("en") -- Keep smoke-test assertions deterministic even when a saved preference is Vietnamese.
+assert(Library:GetLanguage() == "en", "English language selection did not apply")
 assert(getgenv().THUBAdaptiveLayout == false, "The stable single-column groupbox layout should be the default")
 assert(type(Library.SetAdaptiveLayout) == "function" and Library:SetAdaptiveLayout(true) == false,
     "Legacy adaptive-layout calls must not re-enable the jitter-prone two-column layout")
@@ -61,11 +64,79 @@ local HeaderSeparator = MainGui:FindFirstChild("T_HUB_HeaderSeparator", true)
 local HeaderPageTitle = MainGui:FindFirstChild("HeaderPageTitle", true)
 local HeaderSubtitle = MainGui:FindFirstChild("T_HUB_HeaderSubtitle", true)
 local CloseButton = MainGui:FindFirstChild("CloseUIButton", true)
-assert(HeaderTitle and HeaderSeparator and HeaderPageTitle and HeaderSubtitle and CloseButton, "Sora breadcrumb or window controls are missing")
+local ZoomButton = MainGui:FindFirstChild("ZoomUIButton", true)
+local LanguageSelector = MainGui:FindFirstChild("T_HUB_LanguageSelector", true)
+local EnglishLanguageButton = MainGui:FindFirstChild("T_HUB_Language_EN", true)
+local VietnameseLanguageButton = MainGui:FindFirstChild("T_HUB_Language_VI", true)
+assert(HeaderTitle and HeaderSeparator and HeaderPageTitle and HeaderSubtitle and CloseButton and ZoomButton,
+    "Sora breadcrumb or window controls are missing")
+assert(LanguageSelector and EnglishLanguageButton and VietnameseLanguageButton, "The top-bar EN/VI selector is missing")
+assert(EnglishLanguageButton.Text == "EN" and VietnameseLanguageButton.Text == "VI", "Language choices should remain clearly labeled EN and VI")
+local languageToCloseGap = CloseButton.AbsolutePosition.X - (LanguageSelector.AbsolutePosition.X + LanguageSelector.AbsoluteSize.X)
+assert(languageToCloseGap > 0 and languageToCloseGap <= 3, "The language selector should sit immediately left of Close")
+assert(LanguageSelector.AbsolutePosition.X + LanguageSelector.AbsoluteSize.X < CloseButton.AbsolutePosition.X,
+    "The language selector must not overlap the Close UI button")
 assert(HeaderSeparator.Text == "/" and HeaderPageTitle.Text ~= "", "The active page breadcrumb is not populated")
 assert(HeaderTitle.TextSize <= 12 and HeaderPageTitle.TextSize <= 10, "Top brand/page breadcrumb text should stay compact")
 assert(HeaderTitle.AbsolutePosition.X + HeaderTitle.AbsoluteSize.X <= CloseButton.AbsolutePosition.X, "Header brand area overlaps the window controls")
 assert(HeaderPageTitle.AbsolutePosition.X + HeaderPageTitle.AbsoluteSize.X <= CloseButton.AbsolutePosition.X, "Header page breadcrumb overlaps the window controls")
+
+local SettingsTabControl = MainGui:FindFirstChild("Settings_Control", true)
+local SettingsTabTitle = SettingsTabControl and SettingsTabControl:FindFirstChild("GUITextColor", true)
+local SettingsSectionFrame = MainGui:FindFirstChild("Interface & Layout_Dot", true)
+local SettingsSectionTitle = SettingsSectionFrame and SettingsSectionFrame:FindFirstChild("Sectiontitle", true)
+local SidebarSearchInput = MainGui:FindFirstChild("SearchBox", true)
+local SidebarSectionLabel = MainGui:FindFirstChild("T_HUB_SidebarSectionLabel", true)
+assert(SettingsTabTitle and SettingsSectionTitle and SidebarSearchInput and SidebarSectionLabel,
+    "The localized sidebar and Settings controls are missing")
+SidebarSearchInput.Text = "Settings"
+Library:SetLanguage("vi")
+task.wait()
+assert(Library:GetLanguage() == "vi" and getgenv().THUBPersistentSettings.Language == "vi", "Vietnamese selection was not persisted")
+assert(HeaderPageTitle.Text == "Cài đặt" and SettingsTabTitle.Text == "Cài đặt", "Vietnamese selection did not translate the active page/tab")
+assert(SettingsSectionTitle.Text == "Giao diện & Bố cục", "Vietnamese selection did not translate a Settings groupbox title")
+assert(SidebarSectionLabel.Text == "TRANG", "Vietnamese selection did not translate the PAGES heading")
+assert(SidebarSearchInput.PlaceholderText == "Tìm trong giao diện...", "Vietnamese selection did not translate the search hint")
+assert(SidebarSearchInput.Text == "Settings", "Changing languages must not rewrite user-entered search text")
+assert(LanguageSelector:FindFirstChild("T_HUB_Language_VI") == VietnameseLanguageButton, "The Vietnamese selector control was replaced unexpectedly")
+SidebarSearchInput.Text = ""
+Library:SetLanguage("en")
+task.wait()
+assert(Library:GetLanguage() == "en" and HeaderPageTitle.Text == "Settings" and SettingsSectionTitle.Text == "Interface & Layout",
+    "Switching back to English did not restore the source UI text")
+assert(SidebarSearchInput.PlaceholderText == "Search UI...", "English selection did not restore the search hint")
+
+local function FindSettingsAction(title)
+    for _, control in ipairs(getgenv().AllControls or {}) do
+        if control.Name == title and control.TabName == "Settings" and control.Element then
+            return control.Element:FindFirstChild("ClickArea", true)
+        end
+    end
+    return nil
+end
+local function CheckSettingsActionTheme(title)
+    local action = FindSettingsAction(title)
+    assert(action and action:GetAttribute("THUBPaletteRole") == "compact-action", title .. " does not use the palette-aware action surface")
+    local row = action.Parent
+    local hover = row and row:FindFirstChild("RowHover")
+    assert(row and row:GetAttribute("THUBPaletteRole") == "row-surface", title .. " row surface is not palette-aware")
+    assert(hover and hover:GetAttribute("THUBPaletteRole") == "row-hover", title .. " hover surface is not palette-aware")
+    assert(action.BackgroundColor3 == getgenv().UIColor["Button Color"], title .. " action fill does not follow the active theme")
+    assert(row.BackgroundColor3 == getgenv().UIColor["Background 1 Color"], title .. " row background does not follow the active theme")
+    assert(hover.BackgroundColor3 == getgenv().UIColor["Background 2 Color"], title .. " hover background does not follow the active theme")
+    local gradient = action:FindFirstChild("T_HUB_ButtonGradient")
+    assert(gradient and gradient.Color.Keypoints[1].Value == getgenv().UIColor["Background 3 Color"]
+        and gradient.Color.Keypoints[#gradient.Color.Keypoints].Value == getgenv().UIColor["Background 1 Color"],
+        title .. " button gradient does not follow the active theme")
+end
+local savedTheme = Library:GetTheme()
+for _, title in ipairs({ "Save Config", "Load Config" }) do CheckSettingsActionTheme(title) end
+Library:SetTheme("T HUB Blue")
+task.wait()
+for _, title in ipairs({ "Save Config", "Load Config" }) do CheckSettingsActionTheme(title) end
+Library:SetTheme(savedTheme)
+task.wait()
+for _, title in ipairs({ "Save Config", "Load Config" }) do CheckSettingsActionTheme(title) end
 
 local FirstTab = Window:AddTab("T HUB Layout Test")
 assert(type(FirstTab) == "table" and type(FirstTab.AddLeftGroupbox) == "function", "Legacy tab/groupbox API changed")
@@ -73,6 +144,21 @@ local LayoutSmokeGroup = FirstTab:AddLeftGroupbox("Layout Smoke Test")
 assert(type(LayoutSmokeGroup.AddLabel) == "function", "Legacy groupbox label API changed")
 LayoutSmokeGroup:AddLabel("T HUB layout and API smoke test")
 task.wait()
+local SettingsGearIcon = SettingsTabControl:FindFirstChild("TabIconImage", true)
+local LayoutTabControl = MainGui:FindFirstChild("T HUB Layout Test_Control", true)
+local LayoutMenuIcon = LayoutTabControl and LayoutTabControl:FindFirstChild("TabIconImage", true)
+local ConfigSectionFrame = MainGui:FindFirstChild("Configuration Manager_Dot", true)
+local ConfigSectionIcon = ConfigSectionFrame and ConfigSectionFrame:FindFirstChild("T_HUB_SectionIcon", true)
+assert(SettingsGearIcon and SettingsGearIcon:GetAttribute("THUBSoraIconRole") == "settings-gear"
+    and SettingsGearIcon.Size.X.Offset <= 10, "The Settings gear glyph was not reduced")
+assert(LayoutMenuIcon and LayoutMenuIcon:GetAttribute("THUBSoraIconRole") == "menu-layers"
+    and LayoutMenuIcon.Size.X.Offset <= 10, "The neutral three-line/layers menu glyph was not reduced")
+assert(ConfigSectionIcon and ConfigSectionIcon:GetAttribute("THUBSoraIconRole") == "settings-gear"
+    and ConfigSectionIcon.Size.X.Offset <= 10, "The Settings groupbox gear glyph was not reduced")
+local LayoutTabFrame = LayoutTabControl and LayoutTabControl:FindFirstChild("Frame")
+local LayoutTabTitleContainer = LayoutTabFrame and LayoutTabFrame:FindFirstChild("TabTitleContainer")
+assert(LayoutTabTitleContainer and LayoutTabTitleContainer.Position.X.Offset == 28,
+    "Sidebar tab text should reclaim space next to the smaller navigation glyph")
 
 local ControlList = MainGui:FindFirstChild("ControlList", true)
 local SidebarSearch = MainGui:FindFirstChild("PageSearch", true)
@@ -217,4 +303,4 @@ local LegacyGroup = LegacyTab:AddLeftGroupbox("Legacy API Smoke Test")
 LegacyGroup:AddLabel("Legacy feature page retained")
 assert(ControlList:FindFirstChild("T HUB Layout Test_Control"), "The earlier tab disappeared")
 
-print("[T HUB test] Blue Sora accents, populated tabs, compact header, stable single-column groupboxes, and legacy API checks passed.")
+print("[T HUB test] Blue Sora accents, bilingual UI, left-of-Close selector, compact nav glyphs, theme-aware Save/Load, stable single-column groupboxes, and legacy API checks passed.")
