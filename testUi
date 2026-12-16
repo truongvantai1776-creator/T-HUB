@@ -1,13 +1,14 @@
--- T HUB Sora-layout smoke test
+-- T HUB Sora r19 layout and first-load smoke test
 -- Runs the published raw GitHub file, so upload T_HUB_UI.lua as Ui before using this test.
 -- Requires executor support for loadstring, game:HttpGet, and getgenv.
 
 local UiUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/T-HUB/refs/heads/main/Ui"
 local Library = loadstring(game:HttpGet(UiUrl))()
-assert(type(Library) == "table", "T HUB loader did not return the Library table")
+assert(type(Library) == "table", "T HUB loader did not return the Library table on first load")
+assert(Library == getgenv().THUBLibrary, "The first loader return is not the initialized singleton")
 assert(
-    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r18",
-    "The published Ui file is not the Sora r18 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
+    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r19",
+    "The published Ui file is not the Sora r19 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
 )
 assert(type(Library.CreateWindow) == "function", "Legacy CreateWindow API is missing")
 assert(type(Library.Destroy) == "function" and type(Library.DestroyUI) == "function", "Legacy cleanup API is missing")
@@ -51,6 +52,13 @@ local Content = MainGui:FindFirstChild("MainPage", true)
 local Footer = MainGui:FindFirstChild("T_HUB_Footer", true)
 assert(Main and Header and Sidebar and Content, "Sora-style header/sidebar/content layout is incomplete")
 assert(not Footer, "The T HUB/READY footer should remain absent")
+local initiallyOpen = Library:IsOpen()
+Library.ToggleUI()
+assert(Library:IsOpen() ~= initiallyOpen and MainGui.Enabled == Library:IsOpen(),
+    "The floating open/close action did not update the main ScreenGui on its first use")
+Library.ToggleUI()
+assert(Library:IsOpen() == initiallyOpen and MainGui.Enabled == initiallyOpen,
+    "The main ScreenGui did not return to its original visibility state")
 assert(Main.Size.X.Offset >= 320 and Main.Size.X.Offset <= 620, "Window width is outside the compact responsive range")
 assert(Main.Size.Y.Offset >= 250 and Main.Size.Y.Offset <= 400, "Window height is outside the compact responsive range")
 assert(Header.Size.Y.Offset == 32 and Header.Position.Y.Offset == 6, "Compact top header geometry is incorrect")
@@ -65,15 +73,26 @@ local HeaderPageTitle = MainGui:FindFirstChild("HeaderPageTitle", true)
 local HeaderSubtitle = MainGui:FindFirstChild("T_HUB_HeaderSubtitle", true)
 local CloseButton = MainGui:FindFirstChild("CloseUIButton", true)
 local ZoomButton = MainGui:FindFirstChild("ZoomUIButton", true)
+local DeleteButton = MainGui:FindFirstChild("DeleteUIButton", true)
 local LanguageSelector = MainGui:FindFirstChild("T_HUB_LanguageSelector", true)
 local EnglishLanguageButton = MainGui:FindFirstChild("T_HUB_Language_EN", true)
 local VietnameseLanguageButton = MainGui:FindFirstChild("T_HUB_Language_VI", true)
-assert(HeaderTitle and HeaderSeparator and HeaderPageTitle and HeaderSubtitle and CloseButton and ZoomButton,
+assert(HeaderTitle and HeaderSeparator and HeaderPageTitle and HeaderSubtitle and CloseButton and ZoomButton and DeleteButton,
     "Sora breadcrumb or window controls are missing")
 assert(LanguageSelector and EnglishLanguageButton and VietnameseLanguageButton, "The top-bar EN/VI selector is missing")
 assert(EnglishLanguageButton.Text == "EN" and VietnameseLanguageButton.Text == "VI", "Language choices should remain clearly labeled EN and VI")
+assert(LanguageSelector.Size.X.Offset == 42 and LanguageSelector.Size.Y.Offset == 22,
+    "The EN/VI selector should use the slightly larger header-button dimensions")
+for _, control in ipairs({ EnglishLanguageButton, VietnameseLanguageButton, CloseButton, ZoomButton, DeleteButton }) do
+    assert(control.Size.X.Offset >= 20 and control.Size.Y.Offset >= 22,
+        control.Name .. " was not enlarged with the top-bar controls")
+end
 local languageToCloseGap = CloseButton.AbsolutePosition.X - (LanguageSelector.AbsolutePosition.X + LanguageSelector.AbsoluteSize.X)
 assert(languageToCloseGap > 0 and languageToCloseGap <= 3, "The language selector should sit immediately left of Close")
+local zoomToCloseGap = ZoomButton.AbsolutePosition.X - (CloseButton.AbsolutePosition.X + CloseButton.AbsoluteSize.X)
+local deleteToZoomGap = DeleteButton.AbsolutePosition.X - (ZoomButton.AbsolutePosition.X + ZoomButton.AbsoluteSize.X)
+assert(zoomToCloseGap > 0 and zoomToCloseGap <= 3 and deleteToZoomGap > 0 and deleteToZoomGap <= 3,
+    "The enlarged header action buttons should remain evenly spaced")
 assert(LanguageSelector.AbsolutePosition.X + LanguageSelector.AbsoluteSize.X < CloseButton.AbsolutePosition.X,
     "The language selector must not overlap the Close UI button")
 assert(HeaderSeparator.Text == "/" and HeaderPageTitle.Text ~= "", "The active page breadcrumb is not populated")
@@ -303,4 +322,4 @@ local LegacyGroup = LegacyTab:AddLeftGroupbox("Legacy API Smoke Test")
 LegacyGroup:AddLabel("Legacy feature page retained")
 assert(ControlList:FindFirstChild("T HUB Layout Test_Control"), "The earlier tab disappeared")
 
-print("[T HUB test] Blue Sora accents, bilingual UI, left-of-Close selector, compact nav glyphs, theme-aware Save/Load, stable single-column groupboxes, and legacy API checks passed.")
+print("[T HUB test] First-load return/visibility, enlarged EN/VI and header buttons, blue Sora accents, compact nav glyphs, theme-aware Save/Load, stable single-column groupboxes, and legacy API checks passed.")
