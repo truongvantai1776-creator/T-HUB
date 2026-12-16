@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r9"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r10"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -3961,9 +3961,10 @@ addTMark(Ruafimg)
             GroupColumns.Name = "GroupColumns"
             GroupColumns.Parent = PageList
             GroupColumns.BackgroundTransparency = 1
-            GroupColumns.Size = UDim2.new(1, -5, 0, 0)
+            GroupColumns.Size = UDim2.new(1, 0, 0, 0)
             GroupColumns.AutomaticSize = Enum.AutomaticSize.Y
             GroupColumns.LayoutOrder = PageSectionOrder
+            GroupColumns:SetAttribute("THUBAutoBalanced", true)
 
             local GroupLayout = Instance.new("UIListLayout")
             GroupLayout.Name = "GroupColumnsLayout"
@@ -3984,7 +3985,7 @@ addTMark(Ruafimg)
             local LeftLayout = Instance.new("UIListLayout")
             LeftLayout.Parent = LeftColumn
             LeftLayout.SortOrder = Enum.SortOrder.LayoutOrder
-            LeftLayout.Padding = UDim.new(0, 5)
+            LeftLayout.Padding = UDim.new(0, 6)
 
             local RightColumn = Instance.new("Frame")
             RightColumn.Name = "RightGroupColumn"
@@ -3997,7 +3998,7 @@ addTMark(Ruafimg)
             local RightLayout = Instance.new("UIListLayout")
             RightLayout.Parent = RightColumn
             RightLayout.SortOrder = Enum.SortOrder.LayoutOrder
-            RightLayout.Padding = UDim.new(0, 5)
+            RightLayout.Padding = UDim.new(0, 6)
 
             local columns = {
                 Frame = GroupColumns,
@@ -4005,41 +4006,173 @@ addTMark(Ruafimg)
                 Right = RightColumn,
                 LeftOrder = 0,
                 RightOrder = 0,
+                Entries = {},
+                NextSequence = 0,
+                ReflowQueued = false,
+                IsReflowing = false,
             }
-            local function HasContent(column)
-                for _, child in ipairs(column:GetChildren()) do
-                    if child:IsA("GuiObject") and child.Name ~= "SectionGap" and child.Visible then
-                        return true
+            local balanceConnections = {}
+            local function TrackBalanceConnection(connection)
+                table.insert(balanceConnections, connection)
+                return connection
+            end
+            local function EntryHeight(entry)
+                local section = entry.Section
+                local visibleSection = section and section.Parent and section.Visible
+                local visibleGap = entry.Gap and entry.Gap.Parent and entry.Gap.Visible
+                if not visibleSection and not visibleGap then return 0 end
+                local height = visibleSection and math.max(30, tonumber(section.Size.Y.Offset) or 30) or 0
+                if visibleGap then height = height + (tonumber(entry.Gap.Size.Y.Offset) or 0) end
+                return height + 6 -- Match the column rhythm while balancing the rendered cards.
+            end
+            local Reflow
+            local function ScheduleReflow()
+                if columns.ReflowQueued or not GroupColumns.Parent then return end
+                columns.ReflowQueued = true
+                task.delay(0.06, function()
+                    columns.ReflowQueued = false
+                    if GroupColumns.Parent and Reflow then Reflow() end
+                end)
+            end
+            local function PlaceEntry(entry, side, order)
+                local target = side == "Right" and RightColumn or LeftColumn
+                local section = entry.Section
+                local currentOrder = order
+                if section and section.Parent and section.Parent ~= target then section.Parent = target end
+                if section and section.Parent == target then
+                    section.LayoutOrder = currentOrder
+                    section:SetAttribute("THUBAssignedColumn", side)
+                    currentOrder = currentOrder + 1
+                end
+                local gap = entry.Gap
+                if gap and gap.Parent and gap.Parent ~= target then gap.Parent = target end
+                if gap and gap.Parent == target then
+                    gap.LayoutOrder = currentOrder
+                    gap:SetAttribute("THUBAssignedColumn", side)
+                    currentOrder = currentOrder + 1
+                end
+                return currentOrder - 1
+            end
+            Reflow = function()
+                if not GroupColumns.Parent or columns.IsReflowing then return end
+                columns.IsReflowing = true
+
+                local visibleCount = 0
+                local orderedEntries = {}
+                for _, entry in ipairs(columns.Entries) do
+                    if entry.Section and entry.Section.Parent then
+                        orderedEntries[#orderedEntries + 1] = entry
+                        if entry.Section.Visible or (entry.Gap and entry.Gap.Visible) then
+                            visibleCount = visibleCount + 1
+                        end
                     end
                 end
-                return false
-            end
-            local function Reflow()
-                if not GroupColumns.Parent then return end
-                local hasLeft = HasContent(LeftColumn)
-                local hasRight = HasContent(RightColumn)
-                local useTwoColumns = getgenv().THUBAdaptiveLayout ~= false and PageList.AbsoluteSize.X >= 380 and hasLeft and hasRight
-                GroupColumns.Visible = hasLeft or hasRight
-                LeftColumn.Visible = hasLeft
-                RightColumn.Visible = hasRight
+                table.sort(orderedEntries, function(a, b) return a.Sequence < b.Sequence end)
+                local useTwoColumns = getgenv().THUBAdaptiveLayout ~= false
+                    and PageList.AbsoluteSize.X >= 380 and visibleCount >= 2
+                GroupColumns:SetAttribute("THUBLayoutMode", useTwoColumns and "BalancedColumns" or "SingleColumn")
+                GroupColumns.Visible = visibleCount > 0
                 GroupLayout.FillDirection = useTwoColumns and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
+
                 if useTwoColumns then
+                    local byHeight = {}
+                    for _, entry in ipairs(orderedEntries) do
+                        entry.BalanceHeight = EntryHeight(entry)
+                        byHeight[#byHeight + 1] = entry
+                    end
+                    table.sort(byHeight, function(a, b)
+                        if a.BalanceHeight == b.BalanceHeight then return a.Sequence < b.Sequence end
+                        return a.BalanceHeight > b.BalanceHeight
+                    end)
+
+                    -- Keep legacy side hints as tie-breakers, then greedily balance measured card heights.
+                    local assignments = { Left = {}, Right = {} }
+                    local heights = { Left = 0, Right = 0 }
+                    for _, entry in ipairs(byHeight) do
+                        local addLeft = math.abs((heights.Left + entry.BalanceHeight) - heights.Right)
+                        local addRight = math.abs(heights.Left - (heights.Right + entry.BalanceHeight))
+                        local side
+                        if addLeft < addRight then
+                            side = "Left"
+                        elseif addRight < addLeft then
+                            side = "Right"
+                        else
+                            side = entry.Preferred == "Right" and "Right" or "Left"
+                        end
+                        entry.Assigned = side
+                        table.insert(assignments[side], entry)
+                        heights[side] = heights[side] + entry.BalanceHeight
+                    end
+                    for _, side in ipairs({ "Left", "Right" }) do
+                        table.sort(assignments[side], function(a, b) return a.Sequence < b.Sequence end)
+                    end
+
                     LeftColumn.Size = UDim2.new(0.5, -4, 0, 0)
                     RightColumn.Size = UDim2.new(0.5, -4, 0, 0)
+                    local leftOrder, rightOrder = 0, 0
+                    local hasLeft, hasRight = false, false
+                    for _, entry in ipairs(assignments.Left) do
+                        leftOrder = PlaceEntry(entry, "Left", leftOrder + 1)
+                        if entry.Section.Visible or (entry.Gap and entry.Gap.Visible) then hasLeft = true end
+                    end
+                    for _, entry in ipairs(assignments.Right) do
+                        rightOrder = PlaceEntry(entry, "Right", rightOrder + 1)
+                        if entry.Section.Visible or (entry.Gap and entry.Gap.Visible) then hasRight = true end
+                    end
+                    columns.LeftOrder = leftOrder
+                    columns.RightOrder = rightOrder
+                    LeftColumn.Visible = hasLeft
+                    RightColumn.Visible = hasRight
                 else
-                    LeftColumn.Size = UDim2.new(1, -5, 0, 0)
-                    RightColumn.Size = UDim2.new(1, -5, 0, 0)
+                    LeftColumn.Size = UDim2.new(1, 0, 0, 0)
+                    RightColumn.Size = UDim2.new(1, 0, 0, 0)
+                    local order = 0
+                    for _, entry in ipairs(orderedEntries) do
+                        order = PlaceEntry(entry, "Left", order + 1)
+                    end
+                    columns.LeftOrder = order
+                    columns.RightOrder = 0
+                    LeftColumn.Visible = visibleCount > 0
+                    RightColumn.Visible = false
                 end
+                columns.IsReflowing = false
             end
             columns.Reflow = Reflow
-            GroupColumnReflows[GroupColumns] = Reflow
+            columns.RegisterSection = function(section, preferredSide, gap)
+                if not section then return nil end
+                columns.NextSequence = columns.NextSequence + 1
+                local entry = {
+                    Section = section,
+                    Gap = gap,
+                    Preferred = preferredSide == "Right" and "Right" or "Left",
+                    Sequence = columns.NextSequence,
+                }
+                table.insert(columns.Entries, entry)
+                section:SetAttribute("THUBGroupSequence", entry.Sequence)
+                section:SetAttribute("THUBPreferredColumn", entry.Preferred)
+                TrackBalanceConnection(section:GetPropertyChangedSignal("Size"):Connect(ScheduleReflow))
+                TrackBalanceConnection(section:GetPropertyChangedSignal("Visible"):Connect(ScheduleReflow))
+                if gap then
+                    gap:SetAttribute("THUBGroupSequence", entry.Sequence)
+                    TrackBalanceConnection(gap:GetPropertyChangedSignal("Size"):Connect(ScheduleReflow))
+                    TrackBalanceConnection(gap:GetPropertyChangedSignal("Visible"):Connect(ScheduleReflow))
+                end
+                ScheduleReflow()
+                return entry
+            end
+            TrackBalanceConnection(PageList:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleReflow))
+            TrackBalanceConnection(LeftColumn.ChildAdded:Connect(ScheduleReflow))
+            TrackBalanceConnection(LeftColumn.ChildRemoved:Connect(ScheduleReflow))
+            TrackBalanceConnection(RightColumn.ChildAdded:Connect(ScheduleReflow))
+            TrackBalanceConnection(RightColumn.ChildRemoved:Connect(ScheduleReflow))
+            GroupColumns.Destroying:Connect(function()
+                THUBGroupReflowRegistry[GroupColumns] = nil
+                for _, connection in ipairs(balanceConnections) do
+                    pcall(function() connection:Disconnect() end)
+                end
+                table.clear(balanceConnections)
+            end)
             THUBGroupReflowRegistry[GroupColumns] = Reflow
-            GroupColumns.Destroying:Connect(function() THUBGroupReflowRegistry[GroupColumns] = nil end)
-            PageList:GetPropertyChangedSignal("AbsoluteSize"):Connect(Reflow)
-            LeftColumn.ChildAdded:Connect(Reflow)
-            LeftColumn.ChildRemoved:Connect(Reflow)
-            RightColumn.ChildAdded:Connect(Reflow)
-            RightColumn.ChildRemoved:Connect(Reflow)
             Reflow()
             return columns
         end
@@ -4050,14 +4183,17 @@ addTMark(Ruafimg)
             if GroupSide == "Left" or GroupSide == "Right" then groupSide = GroupSide end
             local sectionParent = PageList
             local sectionLayoutOrder
+            local sectionColumns
+            local sectionGapFrame
             if groupSide then
                 if not ActiveGroupColumns or not ActiveGroupColumns.Frame.Parent then
                     ActiveGroupColumns = CreateGroupColumns()
                 end
-                sectionParent = ActiveGroupColumns[groupSide]
+                sectionColumns = ActiveGroupColumns
+                sectionParent = sectionColumns[groupSide]
                 local orderKey = groupSide .. "Order"
-                ActiveGroupColumns[orderKey] = ActiveGroupColumns[orderKey] + 1
-                sectionLayoutOrder = ActiveGroupColumns[orderKey]
+                sectionColumns[orderKey] = sectionColumns[orderKey] + 1
+                sectionLayoutOrder = sectionColumns[orderKey]
             else
                 ActiveGroupColumns = nil
                 PageSectionOrder = PageSectionOrder + 1
@@ -4075,7 +4211,7 @@ addTMark(Ruafimg)
 			Section.Name = Section_Name .. "_Dot"
             Section.LayoutOrder = sectionLayoutOrder
 			Section.Parent = sectionParent
-			Section.Size = UDim2.new(1, -5, 0, 30)
+			Section.Size = UDim2.new(1, -4, 0, 30)
 			Section.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 			Section.BackgroundTransparency = 0.12
 			Section.ClipsDescendants = true
@@ -4232,28 +4368,29 @@ addTMark(Ruafimg)
 						ImageTransparency = sectionIsVisible and 1 or 0
 					}):Play()
 					TweenService:Create(Section, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-						Size =  UDim2.new(1, -5, 0, (sectionIsVisible and SizeSectionY or 30))
+						Size =  UDim2.new(1, -4, 0, (sectionIsVisible and SizeSectionY or 30))
 					}):Play()
 				end)
 			end
-			            if SectionGap then
-			                local SectionGapFrame = Instance.new("Frame")
-			                local gapLayoutOrder
-			                if groupSide then
-			                    local orderKey = groupSide .. "Order"
-			                    ActiveGroupColumns[orderKey] = ActiveGroupColumns[orderKey] + 1
-			                    gapLayoutOrder = ActiveGroupColumns[orderKey]
-			                else
-			                    PageSectionOrder = PageSectionOrder + 1
-			                    gapLayoutOrder = PageSectionOrder
-			                end
-			                SectionGapFrame.LayoutOrder = gapLayoutOrder
-			                SectionGapFrame.Name = "SectionGap"
-			                SectionGapFrame.Parent = sectionParent
-			                SectionGapFrame.Size = UDim2.new(1, -5, 0, 30)
-			                SectionGapFrame.ClipsDescendants = true
-			                SectionGapFrame.BackgroundTransparency = 1
-			            end
+            if SectionGap then
+                local SectionGapFrame = Instance.new("Frame")
+                sectionGapFrame = SectionGapFrame
+                local gapLayoutOrder
+                if groupSide then
+                    local orderKey = groupSide .. "Order"
+                    sectionColumns[orderKey] = sectionColumns[orderKey] + 1
+                    gapLayoutOrder = sectionColumns[orderKey]
+                else
+                    PageSectionOrder = PageSectionOrder + 1
+                    gapLayoutOrder = PageSectionOrder
+                end
+                SectionGapFrame.LayoutOrder = gapLayoutOrder
+                SectionGapFrame.Name = "SectionGap"
+                SectionGapFrame.Parent = sectionParent
+                SectionGapFrame.Size = UDim2.new(1, -4, 0, 30)
+                SectionGapFrame.ClipsDescendants = true
+                SectionGapFrame.BackgroundTransparency = 1
+            end
 
             local SectionItemOrder = 0
             local function UpdateSectionSize()
@@ -4262,7 +4399,7 @@ addTMark(Ruafimg)
                     local contentHeight = math.max(30, SectionList.AbsoluteContentSize.Y + 10)
                     SizeSectionY = contentHeight
                     if not Toggleable then
-                        Section.Size = UDim2.new(1, -5, 0, contentHeight)
+                        Section.Size = UDim2.new(1, -4, 0, contentHeight)
                     elseif sectionIsVisible then
                         TweenService:Create(Section, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
                             Size = UDim2.new(1, -5, 0, contentHeight)
@@ -7547,7 +7684,10 @@ end
                     local id = tostring(title or "Keybind")
                     return self:AddKeybind(id, { Title = title, Description = description, Default = key, Mode = "Toggle", Callback = callback })
                 end
-                sectionFunction.NewKeyBind = sectionFunction.NewKeybind
+				sectionFunction.NewKeyBind = sectionFunction.NewKeybind
+                if sectionColumns and type(sectionColumns.RegisterSection) == "function" then
+                    sectionColumns.RegisterSection(Section, groupSide, sectionGapFrame)
+                end
 				return sectionFunction
 			end
         local pagefunc = {}
