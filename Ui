@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r11"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r14"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -34,7 +34,7 @@ local T1UIColor = {
 	["Setting Icon Color"] = Color3.fromRGB(193, 193, 193),
 	["Logo Image"] = "", -- Set to rbxassetid://... after uploading a T HUB logo
 	["Search Icon Color"] = Color3.fromRGB(133, 133, 133),
-	["Search Icon Highlight Color"] = Color3.fromRGB(196, 151, 255),
+	["Search Icon Highlight Color"] = Color3.fromRGB(60, 165, 255),
 	["GUI Text Color"] = Color3.fromRGB(242, 242, 242),
 	["Text Color"] = Color3.fromRGB(242, 242, 242),
 	["Placeholder Text Color"] = Color3.fromRGB(133, 133, 133),
@@ -45,7 +45,7 @@ local T1UIColor = {
 	["Background 2 Color"] = Color3.fromRGB(27, 27, 27),
 	["Background 3 Color"] = Color3.fromRGB(38, 38, 38),
 	["Background Image"] = "",
-	["Page Selected Color"] = Color3.fromRGB(196, 151, 255),
+	["Page Selected Color"] = Color3.fromRGB(60, 165, 255),
 	["Section Text Color"] = Color3.fromRGB(242, 242, 242),
 	["Section Underline Color"] = Color3.fromRGB(56, 56, 56),
 	["Toggle Border Color"] = Color3.fromRGB(56, 56, 56),
@@ -56,8 +56,8 @@ local T1UIColor = {
 	["Dropdown Icon Color"] = Color3.fromRGB(193, 193, 193),
 	["Dropdown Selected Color"] = Color3.fromRGB(242, 242, 242),
 	["Dropdown Selected Check Color"] = Color3.fromRGB(242, 242, 242),
-	["Textbox Highlight Color"] = Color3.fromRGB(196, 151, 255),
-	["Box Highlight Color"] = Color3.fromRGB(196, 151, 255),
+	["Textbox Highlight Color"] = Color3.fromRGB(60, 165, 255),
+	["Box Highlight Color"] = Color3.fromRGB(60, 165, 255),
 	["Slider Line Color"] = Color3.fromRGB(56, 56, 56),
 	["Slider Highlight Color"] = Color3.fromRGB(242, 242, 242),
 	["Tween Animation 1 Speed"] = DisableAnimation and 0 or 0.25,
@@ -404,7 +404,7 @@ end
 local function MakeTHUBSoraTheme()
     local white = Color3.fromRGB(242, 242, 242)
     local muted = Color3.fromRGB(133, 133, 133)
-    local violet = Color3.fromRGB(196, 151, 255)
+    local blue = Color3.fromRGB(60, 165, 255)
     local theme = MakeTHUBTheme(
         white,
         Color3.fromRGB(19, 19, 19),
@@ -418,11 +418,11 @@ local function MakeTHUBSoraTheme()
     theme["Click Effect Color"] = white
     theme["Setting Icon Color"] = Color3.fromRGB(193, 193, 193)
     theme["Search Icon Color"] = muted
-    theme["Search Icon Highlight Color"] = violet
+    theme["Search Icon Highlight Color"] = blue
     theme["Placeholder Text Color"] = muted
     theme["Title Text Color"] = white
     theme["Background 1 Transparency"] = 0.1
-    theme["Page Selected Color"] = violet
+    theme["Page Selected Color"] = blue
     theme["Section Underline Color"] = Color3.fromRGB(56, 56, 56)
     theme["Toggle Border Color"] = Color3.fromRGB(56, 56, 56)
     theme["Toggle Checked Color"] = white
@@ -432,8 +432,8 @@ local function MakeTHUBSoraTheme()
     theme["Dropdown Icon Color"] = Color3.fromRGB(193, 193, 193)
     theme["Dropdown Selected Color"] = white
     theme["Dropdown Selected Check Color"] = white
-    theme["Textbox Highlight Color"] = violet
-    theme["Box Highlight Color"] = violet
+    theme["Textbox Highlight Color"] = blue
+    theme["Box Highlight Color"] = blue
     theme["Slider Line Color"] = Color3.fromRGB(56, 56, 56)
     theme["Slider Highlight Color"] = white
     theme["Text Stroke Transparency"] = 1
@@ -2161,7 +2161,7 @@ function Library:CreateWindow(Setting)
         return mode
     end
 
-    local densityFactors = { Compact = 0.78, Default = 0.86, Comfortable = 0.94 }
+    local densityFactors = { Compact = 0.86, Default = 0.93, Comfortable = 1.0 }
     local densityBaselines = setmetatable({}, { __mode = "k" })
     local function ApplyDensityToObject(obj)
         if not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
@@ -2603,9 +2603,9 @@ addTMark(Ruafimg)
 	ControlTitle.BackgroundTransparency = 1.000
 	ControlTitle.Position = UDim2.new(0, 34, 0, 4)
 	ControlTitle.Size = UDim2.new(1, -42, 0, 18)
-	ControlTitle.Font = Enum.Font.FredokaOne
+	ControlTitle.Font = Enum.Font.GothamMedium
 	ControlTitle.Text = TitleNameMain
-	ControlTitle.TextSize = 13.000
+	ControlTitle.TextSize = 12.000
 	ControlTitle.TextXAlignment = Enum.TextXAlignment.Left
 	ControlTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
 
@@ -2664,7 +2664,7 @@ addTMark(Ruafimg)
     SidebarSectionLabel.BackgroundTransparency = 1
     SidebarSectionLabel.Position = UDim2.new(0, 10, 0, 54)
     SidebarSectionLabel.Size = UDim2.new(1, -20, 0, 12)
-    SidebarSectionLabel.Font = Enum.Font.FredokaOne
+    SidebarSectionLabel.Font = Enum.Font.GothamMedium
     SidebarSectionLabel.Text = "PAGES"
     SidebarSectionLabel.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
     SidebarSectionLabel.TextSize = 9
@@ -3492,7 +3492,7 @@ addTMark(Ruafimg)
                     categoryHeading.Parent = ControlList
                     categoryHeading.BackgroundTransparency = 1
                     categoryHeading.Size = UDim2.new(1, -10, 0, 12)
-                    categoryHeading.Font = Enum.Font.FredokaOne
+                    categoryHeading.Font = Enum.Font.GothamMedium
                     categoryHeading.Text = sidebarCategory
                     categoryHeading.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
                     categoryHeading.TextSize = 9
@@ -3603,10 +3603,10 @@ addTMark(Ruafimg)
 		TabTitle.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		TabTitle.BackgroundTransparency = 1.000
 		TabTitle.Size = UDim2.new(1, 0, 1, 0)
-		TabTitle.Font = Enum.Font.FredokaOne
+		TabTitle.Font = Enum.Font.GothamMedium
 		TabTitle.Text = Page_Name
 		TabTitle.TextColor3 = Color3.fromRGB(230, 230, 230)
-		TabTitle.TextSize = 12.000
+		TabTitle.TextSize = 11.000
 		TabTitle.TextXAlignment = Enum.TextXAlignment.Left
         TabTitle.TextTruncate = Enum.TextTruncate.AtEnd
 		TabTitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
