@@ -1,4 +1,4 @@
--- T HUB Sora r19 layout and first-load smoke test
+-- T HUB Sora r27 T-HUB/Logo manifest and local-dictionary smoke test
 -- Runs the published raw GitHub file, so upload T_HUB_UI.lua as Ui before using this test.
 -- Requires executor support for loadstring, game:HttpGet, and getgenv.
 
@@ -7,8 +7,8 @@ local Library = loadstring(game:HttpGet(UiUrl))()
 assert(type(Library) == "table", "T HUB loader did not return the Library table on first load")
 assert(Library == getgenv().THUBLibrary, "The first loader return is not the initialized singleton")
 assert(
-    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r19",
-    "The published Ui file is not the Sora r19 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
+    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r27",
+    "The published Ui file is not the Sora r27 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
 )
 assert(type(Library.CreateWindow) == "function", "Legacy CreateWindow API is missing")
 assert(type(Library.Destroy) == "function" and type(Library.DestroyUI) == "function", "Legacy cleanup API is missing")
@@ -20,7 +20,23 @@ assert(type(Library.SetAdaptiveLayout) == "function" and Library:SetAdaptiveLayo
     "Legacy adaptive-layout calls must not re-enable the jitter-prone two-column layout")
 assert(type(Library.ThemePresets["T HUB Sora"]) == "table", "The Sora palette is missing")
 assert(type(Library.ThemePresets["T HUB Blue"]) == "table", "The legacy T HUB Blue preset must remain available")
-assert(Library.ThemePresets["T HUB Sora"]["Page Selected Color"] == Color3.fromRGB(60, 165, 255), "Sora accents should use T HUB blue")
+local LogoSilver = Color3.fromRGB(192, 200, 208)
+assert(Library.ThemePresets["T HUB Sora"]["Page Selected Color"] == LogoSilver,
+    "Sora selected-page accent should match the cool metallic silver logo")
+assert(Library.ThemePresets["T HUB Sora"]["Search Icon Highlight Color"] == LogoSilver
+    and Library.ThemePresets["T HUB Sora"]["Textbox Highlight Color"] == LogoSilver
+    and Library.ThemePresets["T HUB Sora"]["Box Highlight Color"] == LogoSilver,
+    "Sora highlight accents should use the logo-matched metallic silver")
+assert(Library.ThemePresets["T HUB Blue"]["Page Selected Color"] == Color3.fromRGB(60, 165, 255),
+    "The separate T HUB Blue preset should remain available and unchanged")
+local originalThemeForSilverCheck = Library:GetTheme()
+Library:SetTheme("T HUB Sora")
+if typeof(getgenv().THUBCustomAccent) ~= "Color3" then
+    assert(getgenv().UIColor["Page Selected Color"] == LogoSilver
+        and getgenv().UIColor["Search Icon Highlight Color"] == LogoSilver,
+        "The active Sora palette did not apply the logo-matched silver accent")
+end
+Library:SetTheme(originalThemeForSilverCheck)
 
 local Window = Library:CreateWindow({
     Title = "T HUB",
@@ -45,6 +61,16 @@ end
 
 local MainGui = FindMainGui()
 assert(MainGui, "T HUB GUI was not created")
+local defaultLogoAsset = getgenv().UIColor["Logo Image"]
+if type(defaultLogoAsset) == "string" and defaultLogoAsset ~= "" then
+    local ButtonGui = game:GetService("CoreGui"):FindFirstChild("T HUB Button")
+    local FloatingLogo = ButtonGui and ButtonGui:FindFirstChildWhichIsA("ImageLabel", true)
+    local MainLogo = MainGui:FindFirstChild("Ruafimg", true)
+    assert(FloatingLogo and FloatingLogo.Image == defaultLogoAsset,
+        "Floating button did not use the configured T HUB logo asset")
+    assert(MainLogo and MainLogo.Image == defaultLogoAsset,
+        "Main T HUB branding did not use the configured logo asset")
+end
 local Main = MainGui:FindFirstChild("Main", true)
 local Header = MainGui:FindFirstChild("TopMain", true)
 local Sidebar = MainGui:FindFirstChild("Background1", true)
@@ -108,12 +134,48 @@ local SidebarSearchInput = MainGui:FindFirstChild("SearchBox", true)
 local SidebarSectionLabel = MainGui:FindFirstChild("T_HUB_SidebarSectionLabel", true)
 assert(SettingsTabTitle and SettingsSectionTitle and SidebarSearchInput and SidebarSectionLabel,
     "The localized sidebar and Settings controls are missing")
+local BuiltinTranslationCases = {
+    { "Config", "Cấu hình" },
+    { "Auto Farm Boss", "Tự động săn Boss" },
+    { "Auto Farm Secret Boss", "Tự động săn Boss Bí Ẩn" },
+    { "Anti AFK", "Chống AFK" },
+    { "Auto Sell Fish", "Tự động bán cá" },
+    { "Method Sell #1: Spam", "Phương thức bán #1: Liên tục" },
+    { "Method Sell #2: Instant", "Phương thức bán #2: Ngay lập tức" },
+}
+local BuiltinTranslationLabels = {}
+for index, translationCase in ipairs(BuiltinTranslationCases) do
+    local label = Instance.new("TextLabel")
+    label.Name = "THUB_BuiltinTranslation_Smoke_" .. tostring(index)
+    label.Text = translationCase[1]
+    label.Visible = false
+    label.Parent = MainGui
+    table.insert(BuiltinTranslationLabels, label)
+end
+local CloneTemplate = Instance.new("TextLabel")
+CloneTemplate.Name = "THUB_CloneTranslation_Template"
+CloneTemplate.Text = "Template"
+CloneTemplate.Visible = false
+CloneTemplate:SetAttribute("THUBLocalizationWatched", true) -- Simulate a cloned UI element carrying the old watcher marker.
+CloneTemplate.Parent = MainGui
+local ClonedFeatureLabel = CloneTemplate:Clone()
+ClonedFeatureLabel.Name = "THUB_CloneTranslation_Smoke"
+ClonedFeatureLabel.Visible = false
+ClonedFeatureLabel.Parent = MainGui
 SidebarSearchInput.Text = "Settings"
 Library:SetLanguage("vi")
 task.wait()
 assert(Library:GetLanguage() == "vi" and getgenv().THUBPersistentSettings.Language == "vi", "Vietnamese selection was not persisted")
 assert(HeaderPageTitle.Text == "Cài đặt" and SettingsTabTitle.Text == "Cài đặt", "Vietnamese selection did not translate the active page/tab")
 assert(SettingsSectionTitle.Text == "Giao diện & Bố cục", "Vietnamese selection did not translate a Settings groupbox title")
+for index, translationCase in ipairs(BuiltinTranslationCases) do
+    assert(BuiltinTranslationLabels[index].Text == translationCase[2],
+        "The loader's built-in dictionary did not translate feature label: " .. translationCase[1])
+end
+ClonedFeatureLabel.Text = "Auto Farm Boss" -- Change text after cloning/parenting to exercise the loader's watcher.
+task.wait()
+assert(ClonedFeatureLabel.Text == "Tự động săn Boss",
+    "A cloned feature label did not update through the loader's language watcher")
 assert(SidebarSectionLabel.Text == "TRANG", "Vietnamese selection did not translate the PAGES heading")
 assert(SidebarSearchInput.PlaceholderText == "Tìm trong giao diện...", "Vietnamese selection did not translate the search hint")
 assert(SidebarSearchInput.Text == "Settings", "Changing languages must not rewrite user-entered search text")
@@ -124,6 +186,15 @@ task.wait()
 assert(Library:GetLanguage() == "en" and HeaderPageTitle.Text == "Settings" and SettingsSectionTitle.Text == "Interface & Layout",
     "Switching back to English did not restore the source UI text")
 assert(SidebarSearchInput.PlaceholderText == "Search UI...", "English selection did not restore the search hint")
+assert(ClonedFeatureLabel.Text == "Auto Farm Boss",
+    "Switching back to English did not restore the cloned feature label")
+CloneTemplate:Destroy()
+ClonedFeatureLabel:Destroy()
+for index, translationCase in ipairs(BuiltinTranslationCases) do
+    assert(BuiltinTranslationLabels[index].Text == translationCase[1],
+        "English selection did not restore the feature source text: " .. translationCase[1])
+    BuiltinTranslationLabels[index]:Destroy()
+end
 
 local function FindSettingsAction(title)
     for _, control in ipairs(getgenv().AllControls or {}) do
@@ -162,6 +233,33 @@ assert(type(FirstTab) == "table" and type(FirstTab.AddLeftGroupbox) == "function
 local LayoutSmokeGroup = FirstTab:AddLeftGroupbox("Layout Smoke Test")
 assert(type(LayoutSmokeGroup.AddLabel) == "function", "Legacy groupbox label API changed")
 LayoutSmokeGroup:AddLabel("T HUB layout and API smoke test")
+local SelectSmoke = LayoutSmokeGroup:AddDropdown("THUB_Select_Smoke", {
+    Title = "Single-select smoke test",
+    Values = { "Option A", "Option B" },
+    Default = "Option A",
+})
+assert(type(SelectSmoke.SetOpen) == "function" and type(SelectSmoke.GetOpen) == "function",
+    "Single-select dropdown is missing its open-state controls")
+SelectSmoke:SetOpen(true)
+task.wait(0.6)
+assert(SelectSmoke:GetOpen() == true, "Single-select dropdown did not enter its open state")
+local SelectDropdownFrame = MainGui:FindFirstChild("Single-select smoke testDropdownFrame", true)
+local SelectDropdownBackground = SelectDropdownFrame and SelectDropdownFrame:FindFirstChild("Background1")
+local SelectDropdownList = SelectDropdownBackground and SelectDropdownBackground:FindFirstChild("Dropdownlisttt")
+local SelectDropdownScroll = SelectDropdownList and SelectDropdownList:FindFirstChild("DropdownScroll")
+local SelectScrollContainer = SelectDropdownScroll and SelectDropdownScroll:FindFirstChild("ScrollContainer")
+assert(SelectDropdownFrame and SelectDropdownBackground and SelectDropdownList and SelectDropdownScroll and SelectScrollContainer,
+    "Single-select dropdown popup was not created")
+assert(SelectDropdownBackground.ClipsDescendants == true and SelectDropdownList.Size.Y.Offset >= 150
+    and SelectDropdownFrame.Size.Y.Offset >= 180,
+    "Single-select popup was not visibly expanded after opening")
+local selectOptionCount = 0
+for _, item in ipairs(SelectScrollContainer:GetChildren()) do
+    if item:IsA("Frame") and item.Name ~= "UIListLayout" then selectOptionCount = selectOptionCount + 1 end
+end
+assert(selectOptionCount == 2, "Single-select dropdown options did not populate")
+SelectSmoke:SetOpen(false)
+assert(SelectSmoke:GetOpen() == false, "Single-select dropdown did not close cleanly")
 task.wait()
 local SettingsGearIcon = SettingsTabControl:FindFirstChild("TabIconImage", true)
 local LayoutTabControl = MainGui:FindFirstChild("T HUB Layout Test_Control", true)
@@ -322,4 +420,18 @@ local LegacyGroup = LegacyTab:AddLeftGroupbox("Legacy API Smoke Test")
 LegacyGroup:AddLabel("Legacy feature page retained")
 assert(ControlList:FindFirstChild("T HUB Layout Test_Control"), "The earlier tab disappeared")
 
-print("[T HUB test] First-load return/visibility, enlarged EN/VI and header buttons, blue Sora accents, compact nav glyphs, theme-aware Save/Load, stable single-column groupboxes, and legacy API checks passed.")
+-- Unknown script-generated text has no automatic translation fallback; it should stay unchanged.
+local UnknownFeatureLabel = Instance.new("TextLabel")
+UnknownFeatureLabel.Name = "THUB_UnknownFeature_Smoke"
+UnknownFeatureLabel.Text = "Unknown script-generated label"
+UnknownFeatureLabel.Visible = false
+UnknownFeatureLabel.Parent = MainGui
+Library:SetLanguage("vi")
+task.wait()
+assert(UnknownFeatureLabel.Text == "Unknown script-generated label",
+    "An unknown label should remain in its original language without an automatic translator")
+Library:SetLanguage("en")
+task.wait()
+UnknownFeatureLabel:Destroy()
+
+print("[T HUB test] First-load return/visibility, single-select popup/options, local-dictionary feature labels, clone-safe watcher, unknown-text passthrough, EN restore, enlarged EN/VI/header buttons, theme-aware actions, single-column layout, and legacy API checks passed.")
