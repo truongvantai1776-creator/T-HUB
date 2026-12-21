@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r25"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r27"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -547,8 +547,42 @@ local function addTMark(imageLabel)
     mark.Parent = imageLabel
 end
 
-local THUBButtonLogoUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
-local THUBButtonLogoPath = "T_HUB_Logo_F910B5A2.jpeg"
+local THUBFallbackLogoUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
+-- T-HUB/Logo contains the current public HTTPS image URL; update that file to change logos without editing this loader.
+local THUBLogoManifestUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/T-HUB/refs/heads/main/Logo"
+
+local function ResolveTHUBLogoUrl()
+    local ok, manifest = pcall(function() return game:HttpGet(THUBLogoManifestUrl) end)
+    if ok and type(manifest) == "string" then
+        manifest = manifest:gsub("^\239\187\191", "")
+        for line in manifest:gmatch("[^\r\n]+") do
+            local candidate = line:gsub("^%s+", ""):gsub("%s+$", "")
+            if candidate ~= "" and not candidate:match("^#") then
+                if candidate:sub(1, 8) == "https://" and not candidate:find("%s") then
+                    return candidate
+                end
+                break
+            end
+        end
+    end
+    return THUBFallbackLogoUrl
+end
+
+local THUBButtonLogoUrl = ResolveTHUBLogoUrl()
+local function MakeTHUBLogoCachePath(url)
+    -- URL-based names invalidate Roblox's custom-asset cache when the manifest points to a new image.
+    local hash = 5381
+    for index = 1, #url do
+        hash = (hash * 33 + string.byte(url, index)) % 2147483647
+    end
+    local path = url:match("^https://[^/]+([^?#]*)") or ""
+    local extension = string.lower(path:match("%.([%w]+)$") or "png")
+    if extension ~= "png" and extension ~= "jpg" and extension ~= "jpeg" and extension ~= "gif" and extension ~= "webp" then
+        extension = "img"
+    end
+    return "T_HUB_Logo_" .. tostring(math.floor(hash)) .. "." .. extension
+end
+local THUBButtonLogoPath = MakeTHUBLogoCachePath(THUBButtonLogoUrl)
 
 local function LoadTHUBButtonLogo()
     local assetLoader
