@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r33"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r34"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -91,14 +91,10 @@ getgenv().THUBMinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl"
 getgenv().THUBMinimizeOnStart = getgenv().THUBMinimizeOnStart == true
 getgenv().THUBAntiAFK = getgenv().THUBAntiAFK == true
 local identityPrivacyVersion = tonumber(getgenv().THUBIdentityPrivacyVersion) or 0
-if identityPrivacyVersion < 1 then
-    -- Hide names on a fresh install, but preserve values left by an older build for compatibility.
-    if getgenv().THUBMaskIdentity == nil then
-        getgenv().THUBMaskIdentity = true
-    else
-        getgenv().THUBMaskIdentity = getgenv().THUBMaskIdentity == true
-    end
-    getgenv().THUBIdentityPrivacyVersion = 1
+if identityPrivacyVersion < 2 then
+    -- The privacy-default update also migrates earlier builds that stored the old visible default.
+    getgenv().THUBMaskIdentity = true
+    getgenv().THUBIdentityPrivacyVersion = 2
     THUBIdentityMaskMigrationNeeded = true
 elseif getgenv().THUBMaskIdentity == nil then
     getgenv().THUBMaskIdentity = true
@@ -393,12 +389,13 @@ local function LoadTHUBPersistentSettings()
     end
     if type(saved) ~= "table" then return end
     local savedIdentityPrivacyVersion = tonumber(saved.IdentityPrivacyVersion) or 0
-    if savedIdentityPrivacyVersion >= 1 then
-        getgenv().THUBIdentityPrivacyVersion = 1
+    if savedIdentityPrivacyVersion >= 2 then
+        getgenv().THUBIdentityPrivacyVersion = 2
         THUBIdentityMaskMigrationNeeded = false
     else
-        -- Stamp the new setting version without overwriting a previously saved visibility choice.
-        getgenv().THUBIdentityPrivacyVersion = 1
+        -- Migrate r31-r33 settings to the requested hidden-by-default profile state once.
+        getgenv().THUBMaskIdentity = true
+        getgenv().THUBIdentityPrivacyVersion = 2
         THUBIdentityMaskMigrationNeeded = true
     end
     getgenv().THUBPersistentSettings = saved
@@ -425,7 +422,9 @@ local function LoadTHUBPersistentSettings()
         AfterimageTrail = "THUBAfterimageTrail", AdaptiveLayout = "THUBAdaptiveLayout", MinimizeOnStart = "THUBMinimizeOnStart",
         AntiAFK = "THUBAntiAFK", MaskIdentity = "THUBMaskIdentity", MaskAvatar = "THUBMaskAvatar", BackgroundDim = "THUBBackgroundDim",
     }) do
-        if type(saved[key]) == "boolean" then getgenv()[globalName] = saved[key] end
+        if type(saved[key]) == "boolean" and not (key == "MaskIdentity" and THUBIdentityMaskMigrationNeeded) then
+            getgenv()[globalName] = saved[key]
+        end
     end
     for key, globalName in pairs({
         AnimationSpeed = "THUBAnimationSpeed", VFXLevel = "THUBVFXLevel", DragStyle = "THUBDragStyle",
@@ -472,7 +471,7 @@ PersistTHUBSettings = function()
         MinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl"),
         MinimizeOnStart = getgenv().THUBMinimizeOnStart == true,
         AntiAFK = getgenv().THUBAntiAFK == true,
-        IdentityPrivacyVersion = tonumber(getgenv().THUBIdentityPrivacyVersion) or 1,
+        IdentityPrivacyVersion = tonumber(getgenv().THUBIdentityPrivacyVersion) or 2,
         MaskIdentity = getgenv().THUBMaskIdentity == true,
         MaskAvatar = getgenv().THUBMaskAvatar == true,
         BackgroundDim = getgenv().THUBBackgroundDim == true,
@@ -2004,7 +2003,7 @@ end
 Library_Function.NotiGui = Instance.new('ScreenGui')
 Library_Function.NotiGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.NotiGui.Name = 'T HUB Notification'
-Library_Function.NotiGui.IgnoreGuiInset = false
+Library_Function.NotiGui.IgnoreGuiInset = true
 Library_Function.NotiGui.ResetOnSpawn = false
 Library_Function.NotiGui.DisplayOrder = Library_Function.Gui.DisplayOrder + 10
 AttachTHUBLocalization(Library_Function.NotiGui)
@@ -2012,7 +2011,7 @@ AttachTHUBLocalization(Library_Function.NotiGui)
 Library_Function.HideGui = Instance.new('ScreenGui')
 Library_Function.HideGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.HideGui.Name = 'T HUB Button'
-Library_Function.HideGui.IgnoreGuiInset = false
+Library_Function.HideGui.IgnoreGuiInset = true
 Library_Function.HideGui.ResetOnSpawn = false
 Library_Function.HideGui.DisplayOrder = Library_Function.NotiGui.DisplayOrder + 10
 AttachTHUBLocalization(Library_Function.HideGui)
@@ -2050,7 +2049,15 @@ btnHideStroke.Color = getgenv().UIColor["Border Color"]
 btnHideStroke.Thickness = 1
 btnHideStroke.Transparency = 0.12
 btnHideStroke:SetAttribute("THUBPaletteRole", "dynamic-island-stroke")
+btnHideStroke:SetAttribute("THUBIdlePulse", true)
 btnHideStroke.Parent = btnHideFrame
+local btnHidePulseTween = TweenService:Create(
+    btnHideStroke,
+    TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+    { Transparency = 0.3 }
+)
+btnHidePulseTween:Play()
+Library:AddCleanup(function() pcall(function() btnHidePulseTween:Cancel() end) end)
 
 local imgHide = Instance.new('ImageLabel', btnHide)
 imgHide.Name = "T_HUB_DynamicIslandLogo"
