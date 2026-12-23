@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r29"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r30"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -773,6 +773,8 @@ ApplyPaletteToObject = function(obj, palette)
             obj.Color = ColorSequence.new(palette["Background 1 Color"], palette["Background 2 Color"])
         elseif name == "T_HUB_ButtonGradient" then
             obj.Color = ColorSequence.new(palette["Background 3 Color"], palette["Background 1 Color"])
+        elseif name == "T_HUB_NotificationProgressGradient" then
+            obj.Color = ColorSequence.new(palette["Page Selected Color"] or palette["Title Text Color"], palette["GUI Text Color"])
         end
     end
     if obj:IsA("ImageLabel") then
@@ -802,6 +804,11 @@ ApplyPaletteToObject = function(obj, palette)
             obj.BackgroundColor3 = palette["Background 1 Color"] or palette["Background Main Color"]
             obj.BackgroundTransparency = 0.16
         elseif paletteRole == "notification-accent" then
+            obj.BackgroundColor3 = palette["Page Selected Color"] or palette["Title Text Color"]
+        elseif paletteRole == "notification-progress-track" then
+            obj.BackgroundColor3 = palette["Background 2 Color"] or palette["Background 3 Color"]
+            obj.BackgroundTransparency = 0.18
+        elseif paletteRole == "notification-progress-fill" then
             obj.BackgroundColor3 = palette["Page Selected Color"] or palette["Title Text Color"]
         elseif obj:GetAttribute("THUBSidebarTabFrame") then
             local selected = obj:GetAttribute("THUBSelected") == true
@@ -1957,25 +1964,37 @@ Library_Function.HideGui.Name = 'T HUB Button'
 Library_Function.HideGui.DisplayOrder = Library_Function.NotiGui.DisplayOrder + 10
 
 
-local btnHide = Instance.new('TextButton', Library_Function.HideGui) 
+local btnHide = Instance.new('TextButton', Library_Function.HideGui)
+btnHide.BackgroundColor3 = Color3.new(0, 0, 0)
 btnHide.BackgroundTransparency = 1
+btnHide.BorderSizePixel = 0
+btnHide.AutoButtonColor = false
+btnHide.Selectable = false
+btnHide.Active = true
 btnHide.Text = ""
 btnHide.AnchorPoint = Vector2.new(0, 1)
 btnHide.Size = UDim2.new(0, 50, 0, 50)
-btnHide.Position = UDim2.new(0, 15, 1, -15)
+btnHide.Position = UDim2.new(0, 15, 1, -27)
+btnHide.ZIndex = 20
 
 local btnHideFrame = Instance.new('Frame', btnHide)
 btnHideFrame.AnchorPoint = Vector2.new(0, 1)
 btnHideFrame.Size = UDim2.new(0, 50, 0, 50)
 btnHideFrame.Position = UDim2.new(0, 0, 1, 0)
 btnHideFrame.Name = "dut dit"
+btnHideFrame.BorderSizePixel = 0
+btnHideFrame.ClipsDescendants = true
+btnHideFrame.ZIndex = 20
 btnHideFrame.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 btnHideFrame.BackgroundTransparency = getgenv().UIToggled and 0 or .25
 
 local imgHide = Instance.new('ImageLabel', btnHide)
 imgHide.AnchorPoint = Vector2.new(0, 0)
 imgHide.BackgroundTransparency = 1
+imgHide.BorderSizePixel = 0
+imgHide.Active = false
 imgHide.ClipsDescendants = true
+imgHide.ZIndex = 21
 if THUBButtonLogoAsset then
     imgHide.Image = THUBButtonLogoAsset
     imgHide.ImageColor3 = Color3.new(1, 1, 1)
@@ -2136,25 +2155,48 @@ Library.Unload = Library.Destroy
 local NotiContainer = Instance.new("Frame")
 local NotiList = Instance.new("UIListLayout")
 local NotificationSequence = 0
-local THUBMaxVisibleNotifications = 5
+local THUBNotificationQueue = {}
+local THUBNotificationProcessing = false
+local THUBNotificationGeneration = 0
 
 NotiContainer.Name = "NotiContainer"
 NotiContainer.Parent = Library_Function.NotiGui
-NotiContainer.AnchorPoint = Vector2.new(1, 1)
+NotiContainer.AnchorPoint = Vector2.new(0.5, 0)
 NotiContainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 NotiContainer.BackgroundTransparency = 1
-NotiContainer.Position = UDim2.new(1, -12, 1, -12)
-NotiContainer.Size = UDim2.fromOffset(300, 260)
+NotiContainer.Position = UDim2.new(0.5, 0, 0, 48)
+NotiContainer.Size = UDim2.fromOffset(360, 320)
 NotiContainer.ClipsDescendants = false
 NotiContainer.ZIndex = 1
+NotiContainer:SetAttribute("THUBPlacement", "top-center")
+NotiContainer:SetAttribute("THUBActiveNotification", false)
+NotiContainer:SetAttribute("THUBActiveNotificationTitle", "")
+NotiContainer:SetAttribute("THUBQueuedNotifications", 0)
 
 NotiList.Name = "NotiList"
 NotiList.Parent = NotiContainer
 NotiList.SortOrder = Enum.SortOrder.LayoutOrder
 NotiList.FillDirection = Enum.FillDirection.Vertical
-NotiList.HorizontalAlignment = Enum.HorizontalAlignment.Right
-NotiList.VerticalAlignment = Enum.VerticalAlignment.Center
+NotiList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+NotiList.VerticalAlignment = Enum.VerticalAlignment.Top
 NotiList.Padding = UDim.new(0, 8)
+
+local function SyncTHUBNotificationQueueState()
+    if not NotiContainer.Parent then return end
+    NotiContainer:SetAttribute("THUBActiveNotification", THUBNotificationProcessing)
+    NotiContainer:SetAttribute("THUBQueuedNotifications", #THUBNotificationQueue)
+end
+local function ResetTHUBNotificationQueue()
+    THUBNotificationGeneration = THUBNotificationGeneration + 1
+    THUBNotificationQueue = {}
+    THUBNotificationProcessing = false
+    if NotiContainer.Parent then
+        NotiContainer:SetAttribute("THUBActiveNotification", false)
+        NotiContainer:SetAttribute("THUBActiveNotificationTitle", "")
+        NotiContainer:SetAttribute("THUBQueuedNotifications", 0)
+    end
+end
+Library_Function.NotiGui.Destroying:Connect(ResetTHUBNotificationQueue)
 
 Library_Function.Gui.Parent = game:GetService('CoreGui')
 Library_Function.NotiGui.Parent = game:GetService('CoreGui')
@@ -2173,14 +2215,10 @@ local function THUBNotificationTweenDuration()
     return math.clamp(tonumber(getgenv().UIColor["Tween Animation 1 Speed"]) or 0.18, 0, 0.24)
 end
 
-local libCreateNoti = function(Setting)
-    if type(Setting) ~= "table" then Setting = { Description = tostring(Setting or "") } end
+local function ShowTHUBNotification(Setting, onFinished)
     local title = tostring(Setting.Title or "")
-    local descriptionValue = Setting.Description or Setting.Desc or Setting.Content or ""
-    local Description = tostring(descriptionValue or "")
-    local Duration = math.clamp(tonumber(Setting.Duration or Setting.Timeshow or Setting.Delay) or 10, 1, 60)
-    getgenv().TitleNameNoti = title
-    NotificationSequence = NotificationSequence + 1
+    local Description = tostring(Setting.Description or "")
+    local Duration = math.clamp(tonumber(Setting.Duration) or 10, 1, 60)
 
     local NotiFrame = Instance.new("Frame")
     local Noticontainer = Instance.new("Frame")
@@ -2194,30 +2232,37 @@ local libCreateNoti = function(Setting)
     local CloseContainer = Instance.new("Frame")
     local CloseImage = Instance.new("ImageLabel")
     local TextButton = Instance.new("TextButton")
+    local ProgressTrack = Instance.new("Frame")
+    local ProgressFill = Instance.new("Frame")
+    local ProgressGradient = Instance.new("UIGradient")
+    local ProgressTrackCorner = Instance.new("UICorner")
+    local ProgressFillCorner = Instance.new("UICorner")
     local TextLabelNoti2
 
     NotiFrame.Name = "NotiFrame"
     NotiFrame.Parent = NotiContainer
     NotiFrame.BackgroundTransparency = 1
     NotiFrame.BorderSizePixel = 0
-    NotiFrame.ClipsDescendants = true
-    NotiFrame.Size = UDim2.new(1, 0, 0, 0)
-    NotiFrame.AutomaticSize = Enum.AutomaticSize.Y
-    NotiFrame.LayoutOrder = NotificationSequence
+    NotiFrame.ClipsDescendants = false
+    NotiFrame.Size = UDim2.new(1, 0, 0, 58)
+    NotiFrame.AutomaticSize = Enum.AutomaticSize.None
+    NotiFrame.LayoutOrder = tonumber(Setting.Sequence) or NotificationSequence
+    NotiFrame:SetAttribute("THUBNotificationDuration", Duration)
 
     Noticontainer.Name = "Noticontainer"
     Noticontainer.Parent = NotiFrame
-    Noticontainer.Position = UDim2.new(1, 12, 0, 0)
-    Noticontainer.Size = UDim2.new(1, 0, 1, 8)
-    Noticontainer.AutomaticSize = Enum.AutomaticSize.Y
+    Noticontainer.Position = UDim2.new(0, 0, 0, -9)
+    Noticontainer.Size = UDim2.new(1, 0, 0, 58)
+    Noticontainer.AutomaticSize = Enum.AutomaticSize.None
     Noticontainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
     Noticontainer.BackgroundTransparency = 1
     Noticontainer.BorderSizePixel = 0
     Noticontainer.ClipsDescendants = true
     Noticontainer:SetAttribute("THUBPaletteRole", "notification-surface")
+    Noticontainer:SetAttribute("THUBNotificationTitle", title)
     Noticontainer.ZIndex = 10
 
-    UICorner.CornerRadius = UDim.new(0, 9)
+    UICorner.CornerRadius = UDim.new(0, 10)
     UICorner.Parent = Noticontainer
 
     NotiStroke.Name = "NotiStroke"
@@ -2229,8 +2274,8 @@ local libCreateNoti = function(Setting)
     NotiAccent.Name = "NotiAccent"
     NotiAccent.Parent = Noticontainer
     NotiAccent:SetAttribute("THUBPaletteRole", "notification-accent")
-    NotiAccent.Position = UDim2.new(0, 0, 0, 9)
-    NotiAccent.Size = UDim2.fromOffset(3, 20)
+    NotiAccent.Position = UDim2.new(0, 0, 0, 10)
+    NotiAccent.Size = UDim2.fromOffset(3, 24)
     NotiAccent.BackgroundColor3 = getgenv().UIColor["Page Selected Color"]
     NotiAccent.BorderSizePixel = 0
     NotiAccent.ZIndex = 12
@@ -2245,7 +2290,8 @@ local libCreateNoti = function(Setting)
     Ruafimg.Name = "Ruafimg"
     Ruafimg.Parent = Topnoti
     Ruafimg.BackgroundTransparency = 1
-    Ruafimg.Position = UDim2.new(0, 11, 0, 3)
+    Ruafimg.BorderSizePixel = 0
+    Ruafimg.Position = UDim2.new(0, 12, 0, 3)
     Ruafimg.Size = UDim2.fromOffset(22, 22)
     Ruafimg.Image = getgenv().UIColor["Logo Image"]
     Ruafimg.ScaleType = Enum.ScaleType.Fit
@@ -2259,8 +2305,8 @@ local libCreateNoti = function(Setting)
     TextLabelNoti.Name = "TextLabelNoti"
     TextLabelNoti.Parent = Topnoti
     TextLabelNoti.BackgroundTransparency = 1
-    TextLabelNoti.Position = UDim2.new(0, 40, 0, 0)
-    TextLabelNoti.Size = UDim2.new(1, -72, 1, 0)
+    TextLabelNoti.Position = UDim2.new(0, 42, 0, 0)
+    TextLabelNoti.Size = UDim2.new(1, -78, 1, 0)
     TextLabelNoti.Font = Enum.Font.GothamMedium
     TextLabelNoti.Text = title ~= "" and title or "T HUB"
     TextLabelNoti.TextSize = 13
@@ -2278,7 +2324,7 @@ local libCreateNoti = function(Setting)
     CloseContainer.AnchorPoint = Vector2.new(1, 0.5)
     CloseContainer.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
     CloseContainer.BackgroundTransparency = 0.38
-    CloseContainer.Position = UDim2.new(1, -7, 0.5, 0)
+    CloseContainer.Position = UDim2.new(1, -8, 0.5, 0)
     CloseContainer.Size = UDim2.fromOffset(20, 20)
     CloseContainer.ZIndex = 12
     local closeCorner = Instance.new("UICorner")
@@ -2300,6 +2346,9 @@ local libCreateNoti = function(Setting)
     TextButton.Name = "CloseButton"
     TextButton.Parent = CloseContainer
     TextButton.BackgroundTransparency = 1
+    TextButton.BorderSizePixel = 0
+    TextButton.AutoButtonColor = false
+    TextButton.Selectable = false
     TextButton.Size = UDim2.fromScale(1, 1)
     TextButton.Font = Enum.Font.GothamMedium
     TextButton.Text = ""
@@ -2323,30 +2372,103 @@ local libCreateNoti = function(Setting)
         TextLabelNoti2.TextColor3 = getgenv().UIColor["Text Color"]
         TextLabelNoti2.AutomaticSize = Enum.AutomaticSize.Y
         TextLabelNoti2.TextWrapped = true
+        TextLabelNoti2.TextTruncate = Enum.TextTruncate.None
         TextLabelNoti2.ZIndex = 12
     end
 
+    ProgressTrack.Name = "THUBNotificationProgressTrack"
+    ProgressTrack.Parent = Noticontainer
+    ProgressTrack:SetAttribute("THUBPaletteRole", "notification-progress-track")
+    ProgressTrack.AnchorPoint = Vector2.new(0, 0)
+    ProgressTrack.Position = UDim2.new(0, 12, 1, -9)
+    ProgressTrack.Size = UDim2.new(1, -24, 0, 3)
+    ProgressTrack.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+    ProgressTrack.BackgroundTransparency = 0.18
+    ProgressTrack.BorderSizePixel = 0
+    ProgressTrack.ClipsDescendants = true
+    ProgressTrack.ZIndex = 12
+    ProgressTrackCorner.CornerRadius = UDim.new(1, 0)
+    ProgressTrackCorner.Parent = ProgressTrack
+
+    ProgressFill.Name = "THUBNotificationProgressFill"
+    ProgressFill.Parent = ProgressTrack
+    ProgressFill:SetAttribute("THUBPaletteRole", "notification-progress-fill")
+    ProgressFill.Size = UDim2.new(1, 0, 1, 0)
+    ProgressFill.BackgroundColor3 = getgenv().UIColor["Page Selected Color"]
+    ProgressFill.BorderSizePixel = 0
+    ProgressFill.ZIndex = 13
+    ProgressFillCorner.CornerRadius = UDim.new(1, 0)
+    ProgressFillCorner.Parent = ProgressFill
+
+    ProgressGradient.Name = "T_HUB_NotificationProgressGradient"
+    ProgressGradient.Color = ColorSequence.new(
+        getgenv().UIColor["Page Selected Color"],
+        getgenv().UIColor["GUI Text Color"]
+    )
+    ProgressGradient.Rotation = 0
+    ProgressGradient.Parent = ProgressFill
+
+    local function UpdateNotificationCardHeight()
+        if not NotiFrame.Parent then return end
+        local contentBottom = 33
+        if TextLabelNoti2 and TextLabelNoti2.Parent then
+            contentBottom = TextLabelNoti2.Position.Y.Offset + TextLabelNoti2.AbsoluteSize.Y
+        end
+        local cardHeight = math.max(58, math.ceil(contentBottom + 16))
+        NotiFrame.Size = UDim2.new(1, 0, 0, cardHeight)
+        Noticontainer.Size = UDim2.new(1, 0, 0, cardHeight)
+    end
+    if TextLabelNoti2 then
+        TextLabelNoti2:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateNotificationCardHeight)
+        TextLabelNoti2:GetPropertyChangedSignal("Text"):Connect(UpdateNotificationCardHeight)
+    end
+    UpdateNotificationCardHeight()
+
     local removed = false
+    local finished = false
+    local progressTween
+    local function finish()
+        if finished then return end
+        finished = true
+        if type(onFinished) == "function" then pcall(onFinished) end
+    end
+    NotiFrame.Destroying:Connect(finish)
+
     local function remove()
-        if removed or not NotiFrame.Parent then return end
+        if removed then return end
         removed = true
+        if progressTween then pcall(function() progressTween:Cancel() end) end
+        if not NotiFrame.Parent then
+            finish()
+            return
+        end
         local tweenDuration = THUBNotificationTweenDuration()
         if tweenDuration <= 0 then
             NotiFrame:Destroy()
+            finish()
             return
         end
         local exitTween = TweenService:Create(Noticontainer, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-            Position = UDim2.new(1, 12, 0, 0),
+            Position = UDim2.new(0, 0, 0, -9),
             BackgroundTransparency = 1,
         })
         local strokeTween = TweenService:Create(NotiStroke, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
             Transparency = 1,
         })
+        local trackTween = TweenService:Create(ProgressTrack, TweenInfo.new(tweenDuration), {
+            BackgroundTransparency = 1,
+        })
+        local fillFadeTween = TweenService:Create(ProgressFill, TweenInfo.new(tweenDuration), {
+            BackgroundTransparency = 1,
+        })
         exitTween.Completed:Connect(function()
             if NotiFrame.Parent then NotiFrame:Destroy() end
+            finish()
         end)
         exitTween:Play()
         strokeTween:Play()
+        trackTween:Play()
+        fillFadeTween:Play()
     end
 
     TextButton.MouseEnter:Connect(function()
@@ -2368,30 +2490,69 @@ local libCreateNoti = function(Setting)
     if tweenDuration > 0 then
         TweenService:Create(Noticontainer, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
             Position = UDim2.new(0, 0, 0, 0),
-            BackgroundTransparency = 0.16,
+            BackgroundTransparency = 0.12,
         }):Play()
         TweenService:Create(NotiStroke, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            Transparency = 0.48,
+            Transparency = 0.42,
         }):Play()
     else
         Noticontainer.Position = UDim2.new(0, 0, 0, 0)
-        Noticontainer.BackgroundTransparency = 0.16
-        NotiStroke.Transparency = 0.48
+        Noticontainer.BackgroundTransparency = 0.12
+        NotiStroke.Transparency = 0.42
     end
 
+    progressTween = TweenService:Create(ProgressFill, TweenInfo.new(Duration, Enum.EasingStyle.Linear, Enum.EasingDirection.In), {
+        Size = UDim2.new(0, 0, 1, 0),
+    })
+    progressTween:Play()
     task.delay(Duration, remove)
+end
 
-    local activeNotiFrames = {}
-    for _, child in ipairs(NotiContainer:GetChildren()) do
-        if child:IsA("Frame") and child.Name == "NotiFrame" then
-            table.insert(activeNotiFrames, child)
-        end
+local PumpTHUBNotificationQueue
+PumpTHUBNotificationQueue = function()
+    if THUBNotificationProcessing then return end
+    if Library._Destroyed or not Library_Function.NotiGui.Parent then
+        THUBNotificationQueue = {}
+        THUBNotificationProcessing = false
+        SyncTHUBNotificationQueueState()
+        if NotiContainer.Parent then NotiContainer:SetAttribute("THUBActiveNotificationTitle", "") end
+        return
     end
-    table.sort(activeNotiFrames, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
-    while #activeNotiFrames > THUBMaxVisibleNotifications do
-        local oldest = table.remove(activeNotiFrames, 1)
-        if oldest and oldest.Parent then oldest:Destroy() end
+
+    local setting = table.remove(THUBNotificationQueue, 1)
+    SyncTHUBNotificationQueueState()
+    if not setting then
+        NotiContainer:SetAttribute("THUBActiveNotificationTitle", "")
+        return
     end
+
+    THUBNotificationProcessing = true
+    NotiContainer:SetAttribute("THUBActiveNotificationTitle", setting.Title)
+    SyncTHUBNotificationQueueState()
+    local generation = THUBNotificationGeneration
+    ShowTHUBNotification(setting, function()
+        if generation ~= THUBNotificationGeneration then return end
+        THUBNotificationProcessing = false
+        if NotiContainer.Parent then NotiContainer:SetAttribute("THUBActiveNotificationTitle", "") end
+        SyncTHUBNotificationQueueState()
+        task.defer(PumpTHUBNotificationQueue)
+    end)
+end
+
+local libCreateNoti = function(Setting)
+    if Library._Destroyed or not Library_Function.NotiGui.Parent then return false end
+    if type(Setting) ~= "table" then Setting = { Description = tostring(Setting or "") } end
+    local descriptionValue = Setting.Description or Setting.Desc or Setting.Content or ""
+    NotificationSequence = NotificationSequence + 1
+    table.insert(THUBNotificationQueue, {
+        Title = tostring(Setting.Title or ""),
+        Description = tostring(descriptionValue or ""),
+        Duration = math.clamp(tonumber(Setting.Duration or Setting.Timeshow or Setting.Delay) or 10, 1, 60),
+        Sequence = NotificationSequence,
+    })
+    SyncTHUBNotificationQueueState()
+    task.defer(PumpTHUBNotificationQueue)
+    return true
 end
 
 function Library:Notify(Setting, bypass)
@@ -2486,56 +2647,22 @@ function Library:CreateWindow(Setting)
         local viewSize = camera and camera.ViewportSize or viewport
         local viewWidth = math.max(1, viewSize.X)
         local viewHeight = math.max(1, viewSize.Y)
-        local mainPosition = Main.AbsolutePosition
-        local mainSize = Main.AbsoluteSize
-        if mainSize.X <= 0 or mainSize.Y <= 0 then
-            local scale = tonumber(MainUIScale.Scale) or 1
-            mainSize = Vector2.new(THUBWindowWidth * scale, THUBWindowHeight * scale)
-            mainPosition = Vector2.new((viewWidth - mainSize.X) / 2, (viewHeight - mainSize.Y) / 2)
-        end
+        local topInset = 0
+        local okInset, inset = pcall(function()
+            return game:GetService("GuiService"):GetGuiInset()
+        end)
+        if okInset and typeof(inset) == "Vector2" then topInset = inset.Y end
 
-        local margin, gap = 10, 10
-        local desiredWidth = math.min(320, math.max(180, math.floor(viewWidth * 0.28)))
-        local width = math.min(desiredWidth, math.max(1, viewWidth - margin * 2))
-        local desiredHeight = math.min(360, math.max(120, math.floor(viewHeight * 0.60)))
-        local height = math.min(desiredHeight, math.max(96, viewHeight - margin * 2))
-        local leftSpace = mainPosition.X - margin - gap
-        local rightSpace = viewWidth - (mainPosition.X + mainSize.X) - margin - gap
-        local sideSpace = math.max(leftSpace, rightSpace)
-        local side = nil
-        local x
-
-        if sideSpace >= math.min(180, width) then
-            if rightSpace >= leftSpace then
-                side = "right"
-                width = math.min(width, rightSpace)
-                x = mainPosition.X + mainSize.X + gap
-            else
-                side = "left"
-                width = math.min(width, leftSpace)
-                x = mainPosition.X - gap - width
-            end
-        else
-            side = "overlay"
-            width = math.min(width, math.max(1, viewWidth - margin * 2))
-            local overlap = math.min(56, width * 0.24)
-            local mainCenterX = mainPosition.X + mainSize.X * 0.5
-            if mainCenterX <= viewWidth * 0.5 then
-                x = mainPosition.X + mainSize.X - overlap
-            else
-                x = mainPosition.X - width + overlap
-            end
-            x = math.clamp(x, margin, math.max(margin, viewWidth - width - margin))
-        end
-
-        local minCenterY = math.min(height * 0.5 + margin, viewHeight * 0.5)
-        local maxCenterY = math.max(minCenterY, viewHeight - height * 0.5 - margin)
-        local centerY = math.clamp(mainPosition.Y + mainSize.Y * 0.5, minCenterY, maxCenterY)
-        NotiContainer.AnchorPoint = Vector2.new(0, 0.5)
+        local topOffset = math.floor(math.max(48, topInset + 10))
+        local desiredWidth = math.min(420, math.max(240, math.floor(viewWidth * 0.36)))
+        local width = math.min(desiredWidth, math.max(1, viewWidth - 24))
+        local height = math.max(1, math.min(360, viewHeight - topOffset - 12))
+        NotiContainer.AnchorPoint = Vector2.new(0.5, 0)
         NotiContainer.Size = UDim2.fromOffset(width, height)
-        NotiContainer.Position = UDim2.fromOffset(math.floor(x or margin), math.floor(centerY))
-        NotiContainer:SetAttribute("THUBPlacement", side)
-        return side, width, height
+        NotiContainer.Position = UDim2.fromOffset(math.floor(viewWidth * 0.5), topOffset)
+        NotiContainer:SetAttribute("THUBPlacement", "top-center")
+        NotiContainer:SetAttribute("THUBTopOffset", topOffset)
+        return "top-center", width, height
     end
     Library._PositionNotifications = PositionTHUBNotifications
     PositionTHUBNotifications()
@@ -2546,16 +2673,9 @@ function Library:CreateWindow(Setting)
         notificationRepositionQueued = true
         task.defer(function()
             notificationRepositionQueued = false
-            if Main.Parent then PositionTHUBNotifications() end
+            if Library_Function.NotiGui and Library_Function.NotiGui.Parent then PositionTHUBNotifications() end
         end)
     end
-    for _, propertyName in ipairs({ "Position", "Size", "AbsolutePosition", "AbsoluteSize" }) do
-        local okSignal, connection = pcall(function()
-            return Main:GetPropertyChangedSignal(propertyName):Connect(ScheduleNotificationReposition)
-        end)
-        if okSignal and connection then Library:AddCleanup(connection) end
-    end
-    Library:AddCleanup(MainUIScale:GetPropertyChangedSignal("Scale"):Connect(ScheduleNotificationReposition))
 
     local cameraViewportConnection
     local function BindNotificationViewport(camera)
