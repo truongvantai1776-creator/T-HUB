@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r36"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r37"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -1929,7 +1929,7 @@ local function makeDraggable(topBarObject, object)
     end
 
     local function UpdatePosition(input)
-        if not dragging or not dragStart or not startPosition then return end
+        if Library._FloatingOpenerDragActive or not dragging or not dragStart or not startPosition then return end
         local delta = input.Position - dragStart
         local target = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
         local style = getgenv().THUBDragStyle or "Direct"
@@ -1949,8 +1949,18 @@ local function makeDraggable(topBarObject, object)
     end
 
     local began = topBarObject.InputBegan:Connect(function(input)
-        if getgenv().THUBDragLocked then return end
+        if getgenv().THUBDragLocked or Library._FloatingOpenerDragActive then return end
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            local floatingOpener = Library._FloatingOpener
+            if floatingOpener and floatingOpener.Parent and floatingOpener.Visible then
+                local point = input.Position
+                local openerPosition = floatingOpener.AbsolutePosition
+                local openerSize = floatingOpener.AbsoluteSize
+                if point.X >= openerPosition.X and point.X <= openerPosition.X + openerSize.X
+                    and point.Y >= openerPosition.Y and point.Y <= openerPosition.Y + openerSize.Y then
+                    return
+                end
+            end
             dragging = true
             dragStart = input.Position
             startPosition = object.Position
@@ -1985,6 +1995,7 @@ Library_Function.Gui = Instance.new('ScreenGui')
 Library_Function.Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.Gui.Name = 'T HUB GUI'
 Library_Function.Gui.IgnoreGuiInset = true
+pcall(function() Library_Function.Gui.ScreenInsets = Enum.ScreenInsets.None end)
 Library_Function.Gui.ResetOnSpawn = false
 Library_Function.Gui.DisplayOrder = 20
 Library_Function.Gui.Enabled = false
@@ -2019,6 +2030,7 @@ Library_Function.HideGui.DisplayOrder = Library_Function.NotiGui.DisplayOrder + 
 AttachTHUBLocalization(Library_Function.HideGui)
 
 local btnHide = Instance.new('TextButton', Library_Function.HideGui)
+Library._FloatingOpener = btnHide
 btnHide.Name = "T_HUB_DynamicIslandOpener"
 btnHide.BackgroundColor3 = Color3.new(0, 0, 0)
 btnHide.BackgroundTransparency = 1
@@ -2036,6 +2048,8 @@ btnHide:SetAttribute("THUBTopEdge", true)
 btnHide:SetAttribute("THUBInitialTopInset", 12)
 btnHide:SetAttribute("THUBDragBounds", "screen-interior")
 btnHide:SetAttribute("THUBDragEnabled", true)
+btnHide:SetAttribute("THUBDragInterpolation", "frame-direct")
+btnHide:SetAttribute("THUBMainDragIsolation", true)
 
 local btnHideFrame = Instance.new('Frame', btnHide)
 btnHideFrame.Name = "T_HUB_DynamicIslandSurface"
@@ -2199,6 +2213,10 @@ end
 
 Library.DestroyUI = function()
     Library._Destroyed = true
+    Library._FloatingOpenerDragActive = false
+    Library._FloatingOpenerWasDragged = false
+    Library._FloatingOpener = nil
+    Library._ConstrainFloatingOpenerPosition = nil
     getgenv().UIToggled = false
     getgenv().THUBCleanup = nil
     if getgenv().THUBLibrary == Library then getgenv().THUBLibrary = nil end
@@ -2221,10 +2239,14 @@ if true then
     local UserInputService = game:GetService("UserInputService")
     local dragging = false
     local dragInput, dragStart, dragStartAbsolutePosition
-    local holdTime = 0.06
+    local holdTime = 0.04
     local holdStarted = 0
     local edgeMargin = 12
 
+    Library:AddCleanup(function()
+        Library._FloatingOpenerDragActive = false
+        Library._FloatingOpenerWasDragged = false
+    end)
     button:SetAttribute("THUBDragBounds", "screen-interior")
     Library._ConstrainFloatingOpenerPosition = function(position)
         local camera = workspaceService.CurrentCamera
@@ -2269,13 +2291,8 @@ if true then
         if type(Library._ConstrainFloatingOpenerPosition) == "function" then
             targetPosition = Library._ConstrainFloatingOpenerPosition(targetPosition)
         end
-        if getgenv().THUBDragStyle == "Smooth" or getgenv().THUBDragStyle == "Ghost Outline" then
-            TweenService:Create(button, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Position = targetPosition
-            }):Play()
-        else
-            button.Position = targetPosition
-        end
+        -- Follow the pointer directly each rendered frame; creating a tween per frame caused jitter.
+        button.Position = targetPosition
     end
 
     local function onInputBegan(input)
@@ -2284,6 +2301,7 @@ if true then
             dragStart = input.Position
             dragStartAbsolutePosition = button.AbsolutePosition
             dragInput = input.UserInputType == Enum.UserInputType.Touch and input or nil
+            Library._FloatingOpenerDragActive = true
             Library._FloatingOpenerWasDragged = false
         end
     end
@@ -2295,6 +2313,7 @@ if true then
             dragInput = nil
             dragStart = nil
             dragStartAbsolutePosition = nil
+            Library._FloatingOpenerDragActive = false
             if Library._FloatingOpenerWasDragged then
                 task.delay(0.25, function()
                     Library._FloatingOpenerWasDragged = false
@@ -2314,7 +2333,11 @@ if true then
     Library:AddCleanup(UserInputService.InputEnded:Connect(onInputEnded))
     Library:AddCleanup(UserInputService.InputChanged:Connect(onInputChanged))
 
+    local lastNotificationPositionUpdate = 0
     Library:AddCleanup(btnHide:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+        local now = os.clock()
+        if now - lastNotificationPositionUpdate < 0.04 then return end
+        lastNotificationPositionUpdate = now
         if type(Library._PositionNotifications) == "function" then
             pcall(Library._PositionNotifications)
         end
