@@ -92,8 +92,12 @@ getgenv().THUBMinimizeOnStart = getgenv().THUBMinimizeOnStart == true
 getgenv().THUBAntiAFK = getgenv().THUBAntiAFK == true
 local identityPrivacyVersion = tonumber(getgenv().THUBIdentityPrivacyVersion) or 0
 if identityPrivacyVersion < 1 then
-    -- The privacy-first release makes hidden identity the default, including upgrades from the old visible default.
-    getgenv().THUBMaskIdentity = true
+    -- Hide names on a fresh install, but preserve values left by an older build for compatibility.
+    if getgenv().THUBMaskIdentity == nil then
+        getgenv().THUBMaskIdentity = true
+    else
+        getgenv().THUBMaskIdentity = getgenv().THUBMaskIdentity == true
+    end
     getgenv().THUBIdentityPrivacyVersion = 1
     THUBIdentityMaskMigrationNeeded = true
 elseif getgenv().THUBMaskIdentity == nil then
@@ -386,8 +390,7 @@ local function LoadTHUBPersistentSettings()
         getgenv().THUBIdentityPrivacyVersion = 1
         THUBIdentityMaskMigrationNeeded = false
     else
-        -- Upgrade settings written before identity privacy became opt-out by default.
-        getgenv().THUBMaskIdentity = true
+        -- Stamp the new setting version without overwriting a previously saved visibility choice.
         getgenv().THUBIdentityPrivacyVersion = 1
         THUBIdentityMaskMigrationNeeded = true
     end
@@ -415,9 +418,7 @@ local function LoadTHUBPersistentSettings()
         AfterimageTrail = "THUBAfterimageTrail", AdaptiveLayout = "THUBAdaptiveLayout", MinimizeOnStart = "THUBMinimizeOnStart",
         AntiAFK = "THUBAntiAFK", MaskIdentity = "THUBMaskIdentity", MaskAvatar = "THUBMaskAvatar", BackgroundDim = "THUBBackgroundDim",
     }) do
-        if type(saved[key]) == "boolean" and not (key == "MaskIdentity" and THUBIdentityMaskMigrationNeeded) then
-            getgenv()[globalName] = saved[key]
-        end
+        if type(saved[key]) == "boolean" then getgenv()[globalName] = saved[key] end
     end
     for key, globalName in pairs({
         AnimationSpeed = "THUBAnimationSpeed", VFXLevel = "THUBVFXLevel", DragStyle = "THUBDragStyle",
