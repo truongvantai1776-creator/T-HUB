@@ -1,4 +1,4 @@
--- T HUB Sora r28 community links, notifications, and local-dictionary smoke test
+-- T HUB Sora r29 responsive sizing, wrapped navigation, and community smoke test
 -- Runs the published raw GitHub file, so upload T_HUB_UI.lua as Ui before using this test.
 -- Requires executor support for loadstring, game:HttpGet, and getgenv.
 
@@ -7,8 +7,8 @@ local Library = loadstring(game:HttpGet(UiUrl))()
 assert(type(Library) == "table", "T HUB loader did not return the Library table on first load")
 assert(Library == getgenv().THUBLibrary, "The first loader return is not the initialized singleton")
 assert(
-    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r28",
-    "The published Ui file is not the Sora r28 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
+    Library._T_HUB_LAYOUT_BUILD_ID == "t_hub_sora_20261211_r29",
+    "The published Ui file is not the Sora r29 build, or an older executor singleton is still running. Upload T_HUB_UI.lua and restart the executor."
 )
 assert(type(Library.CreateWindow) == "function", "Legacy CreateWindow API is missing")
 assert(type(Library.Destroy) == "function" and type(Library.DestroyUI) == "function", "Legacy cleanup API is missing")
@@ -100,10 +100,10 @@ assert(Library:IsOpen() ~= initiallyOpen and MainGui.Enabled == Library:IsOpen()
 Library.ToggleUI()
 assert(Library:IsOpen() == initiallyOpen and MainGui.Enabled == initiallyOpen,
     "The main ScreenGui did not return to its original visibility state")
-assert(Main.Size.X.Offset >= 320 and Main.Size.X.Offset <= 620, "Window width is outside the compact responsive range")
-assert(Main.Size.Y.Offset >= 250 and Main.Size.Y.Offset <= 400, "Window height is outside the compact responsive range")
+assert(Main.Size.X.Offset >= 320 and Main.Size.X.Offset <= 680, "Window width is outside the enlarged responsive range")
+assert(Main.Size.Y.Offset >= 270 and Main.Size.Y.Offset <= 440, "Window height is outside the enlarged responsive range")
 assert(Header.Size.Y.Offset == 32 and Header.Position.Y.Offset == 6, "Compact top header geometry is incorrect")
-assert(Sidebar.Size.X.Offset >= 118 and Sidebar.Size.X.Offset <= 132, "Sidebar width should follow the compact Sora proportions")
+assert(Sidebar.Size.X.Offset >= 118 and Sidebar.Size.X.Offset <= 154, "Sidebar width should preserve the wider readable navigation proportion")
 assert(Content.Position.X.Offset >= Sidebar.Position.X.Offset + Sidebar.Size.X.Offset, "Content overlaps the floating sidebar")
 assert(Content.Position.Y.Offset == 38, "Content pages should start directly below the reduced top header")
 assert(Content.Position.Y.Offset + Content.Size.Y.Offset <= Main.Size.Y.Offset - 8, "Content extends past the compact window bottom")
@@ -318,6 +318,8 @@ local ControlList = MainGui:FindFirstChild("ControlList", true)
 local SidebarSearch = MainGui:FindFirstChild("PageSearch", true)
 local SidebarSectionLabel = MainGui:FindFirstChild("T_HUB_SidebarSectionLabel", true)
 assert(ControlList and SidebarSearch and SidebarSectionLabel, "Sidebar search, section heading, or tab list is missing")
+assert(ControlList.VerticalScrollBarInset == Enum.ScrollBarInset.None,
+    "The tab list should not reserve unused horizontal room for its slim scrollbar")
 assert(SidebarSectionLabel.Text == "PAGES", "The narrow-sidebar fallback heading is missing")
 assert(SidebarSearch.Position.Y.Offset + SidebarSearch.Size.Y.Offset <= ControlList.Position.Y.Offset, "Sidebar search overlaps the navigation list")
 if Sidebar.Size.X.Offset < 120 then
@@ -362,7 +364,8 @@ end
 
 local ProfileCard = MainGui:FindFirstChild("T_HUB_PlayerProfile", true)
 assert(ProfileCard, "The T HUB account/profile area is missing")
-assert(ProfileCard.Size.Y.Offset == 44, "The compact Sora profile row should remain 44px high")
+assert(ProfileCard.Size.Y.Offset == (Sidebar.Size.X.Offset < 145 and 44 or 50),
+    "The profile row should use the compact or expanded height that matches sidebar width")
 local ProfileCardCorner = ProfileCard:FindFirstChildOfClass("UICorner")
 assert(ProfileCardCorner and ProfileCardCorner.CornerRadius.Scale >= 0.5, "The Sora profile row should use its pill-shaped corner radius")
 assert(
@@ -375,8 +378,10 @@ local function CountTabs()
     for _, child in ipairs(ControlList:GetChildren()) do
         if child:IsA("Frame") and child.Name:match("_Control$") then
             count = count + 1
-            assert(child.Size.Y.Scale == 0 and child.Size.Y.Offset == 28, "Sidebar tabs must use the Sora 28px row height")
-            assert(child.Size.X.Scale == 1 and child.Size.X.Offset == -10, "Sidebar tabs must have a uniform width")
+            assert(child.Size.Y.Scale == 0 and child.Size.Y.Offset >= 28,
+                "Sidebar rows should grow only as much as wrapped tab text needs")
+            assert(child.Size.X.Scale == 1 and child.Size.X.Offset == -4,
+                "Sidebar tabs should reclaim the unused width beside each row")
             local tabFrame = child:FindFirstChild("Frame")
             local outline = tabFrame and tabFrame:FindFirstChild("TabOutline")
             local iconBadge = tabFrame and tabFrame:FindFirstChild("TabIconBadge")
@@ -384,8 +389,9 @@ local function CountTabs()
             local tabTitle = tabFrame and tabFrame:FindFirstChild("GUITextColor", true)
             assert(outline and outline:IsA("UIStroke"), "A sidebar tab is missing its visible outline")
             assert(iconBadge and iconImage and iconImage:IsA("ImageLabel"), "A sidebar tab is missing its Sora glyph")
-            assert(tabTitle and tabTitle.Font == Enum.Font.GothamMedium and tabTitle.TextSize <= 10,
-                "Sidebar page names such as Farm should use the compact T HUB navigation typography")
+            assert(tabTitle and tabTitle.Font == Enum.Font.GothamMedium and tabTitle.TextSize <= 10
+                and tabTitle.TextWrapped and tabTitle.TextTruncate == Enum.TextTruncate.None,
+                "Sidebar tab names should use compact typography, wrap to new lines, and never end in ellipses")
             assert(outline.Transparency < 1, "A sidebar tab outline is fully hidden")
         end
     end
@@ -416,8 +422,8 @@ local RightGroupColumn = GroupColumns:FindFirstChild("RightGroupColumn")
 assert(LeftGroupColumn and RightGroupColumn, "Adaptive groupbox columns are incomplete")
 local GroupLayout = GroupColumns:FindFirstChild("GroupColumnsLayout")
 assert(GroupLayout and GroupLayout.Padding.Offset == 6, "Groupbox column spacing is inconsistent")
-local densityFactors = { Compact = 0.86, Default = 0.93, Comfortable = 1.0 }
-local expectedSectionTitleSize = math.max(8, math.floor(14 * (densityFactors[getgenv().THUBDensity] or 0.86) + 0.5))
+local densityFactors = { Compact = 0.84, Default = 0.90, Comfortable = 0.97 }
+local expectedSectionTitleSize = math.max(8, math.floor(14 * (densityFactors[getgenv().THUBDensity] or 0.90) + 0.5))
 local function CheckColumnStyle(column)
     local layout = column:FindFirstChildOfClass("UIListLayout")
     assert(layout and layout.Padding.Offset == 6, "Cards in both columns should use the same vertical rhythm")
@@ -500,4 +506,20 @@ Library:SetLanguage("en")
 task.wait()
 UnknownFeatureLabel:Destroy()
 
-print("[T HUB test] r28 social-link constants/actions, notification layering/translucency, per-tab enabled names/counts, first-load return/visibility, local EN/VI dictionary, responsive layout, and legacy API checks passed.")
+local longTabName = "Custom tab name that should wrap onto more than one line"
+Window:AddTab(longTabName)
+task.wait()
+local longTabControl = ControlList:FindFirstChild(longTabName .. "_Control")
+local longTabTitle = longTabControl and longTabControl:FindFirstChild("GUITextColor", true)
+assert(longTabControl and longTabTitle and longTabTitle.TextWrapped
+    and longTabTitle.TextTruncate == Enum.TextTruncate.None,
+    "Long custom tab names should wrap instead of being shortened with ellipses")
+assert(longTabControl.Size.Y.Offset > 28,
+    "A multi-line tab name should expand its row to keep every line readable")
+local mainScale = Main:FindFirstChild("T_HUB_UIScale")
+local sidebarRight = Sidebar.AbsolutePosition.X + Sidebar.AbsoluteSize.X
+local tabRight = longTabControl.AbsolutePosition.X + longTabControl.AbsoluteSize.X
+assert(sidebarRight - tabRight <= 6 * (mainScale and mainScale.Scale or 1),
+    "Sidebar tab rows should use the otherwise-empty horizontal space")
+
+print("[T HUB test] r29 wrapped sidebar labels, widened navigation rows, larger responsive window, community links, notifications, per-tab activity, bilingual UI, and legacy API checks passed.")
