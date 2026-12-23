@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r35"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r36"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -2029,11 +2029,13 @@ btnHide.Active = true
 btnHide.Text = ""
 btnHide.AnchorPoint = Vector2.new(0.5, 0)
 btnHide.Size = UDim2.fromOffset(158, 38)
-btnHide.Position = UDim2.new(0.5, 0, 0, 0)
+btnHide.Position = UDim2.new(0.5, 0, 0, 12)
 btnHide.ZIndex = 20
 btnHide:SetAttribute("THUBOpenerStyle", "dynamic-island-inspired")
 btnHide:SetAttribute("THUBTopEdge", true)
-btnHide:SetAttribute("THUBDragBounds", "viewport")
+btnHide:SetAttribute("THUBInitialTopInset", 12)
+btnHide:SetAttribute("THUBDragBounds", "screen-interior")
+btnHide:SetAttribute("THUBDragEnabled", true)
 
 local btnHideFrame = Instance.new('Frame', btnHide)
 btnHideFrame.Name = "T_HUB_DynamicIslandSurface"
@@ -2044,45 +2046,46 @@ btnHideFrame.BorderSizePixel = 0
 btnHideFrame.ClipsDescendants = true
 btnHideFrame.ZIndex = 20
 btnHideFrame.BackgroundColor3 = getgenv().UIColor["Background Main Color"]
-btnHideFrame.BackgroundTransparency = 0.06
+btnHideFrame.BackgroundTransparency = 0
 btnHideFrame:SetAttribute("THUBPaletteRole", "dynamic-island-surface")
 
 local btnHideStroke = Instance.new("UIStroke")
 btnHideStroke.Name = "T_HUB_DynamicIslandStroke"
-btnHideStroke.Color = getgenv().UIColor["Border Color"]
-btnHideStroke.Thickness = 1
-btnHideStroke.Transparency = 0.12
+btnHideStroke.Color = THUBLogoSilver
+btnHideStroke.Thickness = 1.35
+btnHideStroke.Transparency = 0.06
 btnHideStroke:SetAttribute("THUBPaletteRole", "dynamic-island-stroke")
 btnHideStroke:SetAttribute("THUBIdlePulse", true)
 btnHideStroke.Parent = btnHideFrame
 
 local btnHideShine = Instance.new("UIGradient")
 btnHideShine.Name = "T_HUB_DynamicIslandShimmer"
-btnHideShine.Color = ColorSequence.new(Color3.new(1, 1, 1))
-btnHideShine.Transparency = NumberSequence.new({
-    NumberSequenceKeypoint.new(0, 1),
-    NumberSequenceKeypoint.new(0.43, 1),
-    NumberSequenceKeypoint.new(0.5, 0.78),
-    NumberSequenceKeypoint.new(0.57, 1),
-    NumberSequenceKeypoint.new(1, 1),
+btnHideShine.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(13, 15, 19)),
+    ColorSequenceKeypoint.new(0.28, Color3.fromRGB(25, 30, 37)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(62, 76, 91)),
+    ColorSequenceKeypoint.new(0.72, Color3.fromRGB(27, 33, 41)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 14, 18)),
 })
-btnHideShine.Offset = Vector2.new(-1, 0)
+btnHideShine.Transparency = NumberSequence.new(0)
+btnHideShine.Offset = Vector2.new(-0.45, 0)
 btnHideShine:SetAttribute("THUBShimmer", true)
+btnHideShine:SetAttribute("THUBOpaqueGradient", true)
 btnHideShine.Parent = btnHideFrame
 
 if not getgenv().THUBReducedMotion and getgenv().THUBAnimationsEnabled ~= false then
     local btnHidePulseTween = TweenService:Create(
         btnHideStroke,
-        TweenInfo.new(2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-        { Transparency = 0.46, Thickness = 1.45 }
+        TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        { Color = Color3.fromRGB(128, 209, 255), Thickness = 1.8 }
     )
     btnHidePulseTween:Play()
     Library:AddCleanup(function() pcall(function() btnHidePulseTween:Cancel() end) end)
 
     local btnHideShineTween = TweenService:Create(
         btnHideShine,
-        TweenInfo.new(4.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false),
-        { Offset = Vector2.new(1, 0) }
+        TweenInfo.new(3.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        { Offset = Vector2.new(0.45, 0) }
     )
     btnHideShineTween:Play()
     Library:AddCleanup(function() pcall(function() btnHideShineTween:Cancel() end) end)
@@ -2151,6 +2154,19 @@ btnHideDot:SetAttribute("THUBPaletteRole", "dynamic-island-status")
 local btnHideDotCorner = Instance.new("UICorner")
 btnHideDotCorner.CornerRadius = UDim.new(1, 0)
 btnHideDotCorner.Parent = btnHideDot
+local btnHideDotScale = Instance.new("UIScale")
+btnHideDotScale.Name = "T_HUB_DynamicIslandDotPulse"
+btnHideDotScale.Scale = 1
+btnHideDotScale.Parent = btnHideDot
+if not getgenv().THUBReducedMotion and getgenv().THUBAnimationsEnabled ~= false then
+    local btnHideDotPulseTween = TweenService:Create(
+        btnHideDotScale,
+        TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        { Scale = 1.3 }
+    )
+    btnHideDotPulseTween:Play()
+    Library:AddCleanup(function() pcall(function() btnHideDotPulseTween:Cancel() end) end)
+end
 
 local UICornerBtnHide = Instance.new("UICorner")
 UICornerBtnHide.Parent = btnHideFrame
@@ -2176,7 +2192,7 @@ Library.ToggleUI = function()
     end
     UpdateFloatingPillState()
     TweenService:Create(btnHideFrame, TweenInfo.new(DisableAnimation and 0 or 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundTransparency = getgenv().UIToggled and 0.04 or 0.12
+        BackgroundColor3 = getgenv().UIToggled and Color3.fromRGB(34, 41, 51) or getgenv().UIColor["Background Main Color"]
     }):Play()
     SyncMainGuiVisibility()
 end
@@ -2202,28 +2218,25 @@ end
 if true then
     local button = btnHide
     local workspaceService = game:GetService("Workspace")
+    local UserInputService = game:GetService("UserInputService")
     local dragging = false
     local dragInput, dragStart, dragStartAbsolutePosition
-    local releaseConnection
-    local holdTime = 0.1
+    local holdTime = 0.06
     local holdStarted = 0
+    local edgeMargin = 12
 
-    Library:AddCleanup(function()
-        if releaseConnection then
-            pcall(function() releaseConnection:Disconnect() end)
-            releaseConnection = nil
-        end
-    end)
-    button:SetAttribute("THUBDragBounds", "viewport")
+    button:SetAttribute("THUBDragBounds", "screen-interior")
     Library._ConstrainFloatingOpenerPosition = function(position)
         local camera = workspaceService.CurrentCamera
         if not camera then return position end
         local viewportSize = camera.ViewportSize
         if viewportSize.X <= 0 or viewportSize.Y <= 0 then return position end
 
-        local desiredWidth = math.max(1, math.min(158, math.floor(viewportSize.X - 16)))
-        if button.Size.X.Scale == 0 and button.Size.X.Offset ~= desiredWidth then
-            button.Size = UDim2.fromOffset(desiredWidth, button.Size.Y.Offset)
+        local desiredWidth = math.max(1, math.min(158, math.floor(viewportSize.X - edgeMargin * 2)))
+        local desiredHeight = math.max(1, math.min(38, math.floor(viewportSize.Y - edgeMargin * 2)))
+        if button.Size.X.Scale == 0 and button.Size.Y.Scale == 0
+            and (button.Size.X.Offset ~= desiredWidth or button.Size.Y.Offset ~= desiredHeight) then
+            button.Size = UDim2.fromOffset(desiredWidth, desiredHeight)
         end
         local buttonSize = button.AbsoluteSize
         local width = buttonSize.X > 0 and buttonSize.X or button.Size.X.Offset
@@ -2233,8 +2246,10 @@ if true then
         local pointY = viewportSize.Y * position.Y.Scale + position.Y.Offset
         local left = pointX - width * anchor.X
         local top = pointY - height * anchor.Y
-        local clampedLeft = math.clamp(left, 0, math.max(0, viewportSize.X - width))
-        local clampedTop = math.clamp(top, 0, math.max(0, viewportSize.Y - height))
+        local marginX = math.min(edgeMargin, math.max(0, (viewportSize.X - width) * 0.5))
+        local marginY = math.min(edgeMargin, math.max(0, (viewportSize.Y - height) * 0.5))
+        local clampedLeft = math.clamp(left, marginX, math.max(marginX, viewportSize.X - width - marginX))
+        local clampedTop = math.clamp(top, marginY, math.max(marginY, viewportSize.Y - height - marginY))
         if math.abs(clampedLeft - left) < 0.5 and math.abs(clampedTop - top) < 0.5 then
             return position
         end
@@ -2268,20 +2283,8 @@ if true then
             holdStarted = tick()
             dragStart = input.Position
             dragStartAbsolutePosition = button.AbsolutePosition
-            if releaseConnection then
-                pcall(function() releaseConnection:Disconnect() end)
-            end
-            releaseConnection = input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                    holdStarted = 0
-                    dragInput = nil
-                    dragStart = nil
-                    dragStartAbsolutePosition = nil
-                    pcall(function() releaseConnection:Disconnect() end)
-                    releaseConnection = nil
-                end
-            end)
+            dragInput = input.UserInputType == Enum.UserInputType.Touch and input or nil
+            Library._FloatingOpenerWasDragged = false
         end
     end
 
@@ -2292,18 +2295,24 @@ if true then
             dragInput = nil
             dragStart = nil
             dragStartAbsolutePosition = nil
+            if Library._FloatingOpenerWasDragged then
+                task.delay(0.25, function()
+                    Library._FloatingOpenerWasDragged = false
+                end)
+            end
         end
     end
 
     local function onInputChanged(input)
+        if holdStarted <= 0 then return end
         if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
             dragInput = input
         end
     end
 
     Library:AddCleanup(button.InputBegan:Connect(onInputBegan))
-    Library:AddCleanup(button.InputEnded:Connect(onInputEnded))
-    Library:AddCleanup(button.InputChanged:Connect(onInputChanged))
+    Library:AddCleanup(UserInputService.InputEnded:Connect(onInputEnded))
+    Library:AddCleanup(UserInputService.InputChanged:Connect(onInputChanged))
 
     Library:AddCleanup(btnHide:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
         if type(Library._PositionNotifications) == "function" then
@@ -2315,6 +2324,7 @@ if true then
             local pendingDelta = dragInput.Position - dragStart
             if math.abs(pendingDelta.X) > 4 or math.abs(pendingDelta.Y) > 4 then
                 dragging = true
+                Library._FloatingOpenerWasDragged = true
                 button:SetAttribute("THUBUserMoved", true)
             end
         end
@@ -2324,17 +2334,21 @@ end
 
 btnHide.MouseEnter:Connect(function()
     if getgenv().THUBPillPreview ~= "Show on Hover" then return end
-    TweenService:Create(btnHideFrame, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundTransparency = 0.015,
+    TweenService:Create(btnHideFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = Color3.fromRGB(39, 48, 59),
     }):Play()
 end)
 btnHide.MouseLeave:Connect(function()
     if getgenv().THUBPillPreview ~= "Show on Hover" then return end
-    TweenService:Create(btnHideFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundTransparency = getgenv().UIToggled and 0.04 or 0.12,
+    TweenService:Create(btnHideFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = getgenv().UIToggled and Color3.fromRGB(34, 41, 51) or getgenv().UIColor["Background Main Color"],
     }):Play()
 end)
 btnHide.Activated:Connect(function()
+    if Library._FloatingOpenerWasDragged then
+        Library._FloatingOpenerWasDragged = false
+        return
+    end
     Library.ToggleUI()
 end)
 
@@ -2849,9 +2863,10 @@ function Library:CreateWindow(Setting)
         local viewWidth = math.max(1, viewSize.X)
         local viewHeight = math.max(1, viewSize.Y)
         if not btnHide:GetAttribute("THUBUserMoved") then
+            local initialTopInset = tonumber(btnHide:GetAttribute("THUBInitialTopInset")) or 12
             if btnHide.Position.X.Scale ~= 0.5 or btnHide.Position.X.Offset ~= 0
-                or btnHide.Position.Y.Scale ~= 0 or btnHide.Position.Y.Offset ~= 0 then
-                btnHide.Position = UDim2.new(0.5, 0, 0, 0)
+                or btnHide.Position.Y.Scale ~= 0 or btnHide.Position.Y.Offset ~= initialTopInset then
+                btnHide.Position = UDim2.new(0.5, 0, 0, initialTopInset)
             end
         end
         if type(Library._ConstrainFloatingOpenerPosition) == "function" then
@@ -3000,13 +3015,9 @@ function Library:CreateWindow(Setting)
         getgenv().THUBPillPreview = mode
         btnHideFrame.Position = UDim2.fromOffset(0, 0)
         btnHideFrame.Size = UDim2.new(1, 0, 1, 0)
-        if mode == "Off" then
-            btnHideFrame.BackgroundTransparency = 0.16
-            imgHide.ImageTransparency = 0.18
-        else
-            btnHideFrame.BackgroundTransparency = getgenv().UIToggled and 0.04 or 0.12
-            imgHide.ImageTransparency = 0
-        end
+        -- Preview mode controls hover behavior only; keep the opener fully opaque in every mode.
+        btnHideFrame.BackgroundTransparency = 0
+        imgHide.ImageTransparency = 0
         return mode
     end
 
