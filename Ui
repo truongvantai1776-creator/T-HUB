@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r37"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r38"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -2074,32 +2074,37 @@ btnHideStroke.Parent = btnHideFrame
 
 local btnHideShine = Instance.new("UIGradient")
 btnHideShine.Name = "T_HUB_DynamicIslandShimmer"
+btnHideShine.Rotation = 14
 btnHideShine.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(13, 15, 19)),
-    ColorSequenceKeypoint.new(0.28, Color3.fromRGB(25, 30, 37)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(62, 76, 91)),
-    ColorSequenceKeypoint.new(0.72, Color3.fromRGB(27, 33, 41)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 14, 18)),
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(7, 8, 9)),
+    ColorSequenceKeypoint.new(0.16, Color3.fromRGB(25, 26, 28)),
+    ColorSequenceKeypoint.new(0.32, Color3.fromRGB(94, 98, 103)),
+    ColorSequenceKeypoint.new(0.43, Color3.fromRGB(215, 219, 222)),
+    ColorSequenceKeypoint.new(0.52, Color3.fromRGB(103, 108, 113)),
+    ColorSequenceKeypoint.new(0.68, Color3.fromRGB(26, 28, 30)),
+    ColorSequenceKeypoint.new(0.84, Color3.fromRGB(117, 121, 126)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 9, 10)),
 })
 btnHideShine.Transparency = NumberSequence.new(0)
-btnHideShine.Offset = Vector2.new(-0.45, 0)
+btnHideShine.Offset = Vector2.new(-0.55, 0)
 btnHideShine:SetAttribute("THUBShimmer", true)
 btnHideShine:SetAttribute("THUBOpaqueGradient", true)
+btnHideShine:SetAttribute("THUBEffectStyle", "logo-chrome")
 btnHideShine.Parent = btnHideFrame
 
 if not getgenv().THUBReducedMotion and getgenv().THUBAnimationsEnabled ~= false then
     local btnHidePulseTween = TweenService:Create(
         btnHideStroke,
         TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-        { Color = Color3.fromRGB(128, 209, 255), Thickness = 1.8 }
+        { Color = Color3.fromRGB(246, 247, 249), Thickness = 1.75 }
     )
     btnHidePulseTween:Play()
     Library:AddCleanup(function() pcall(function() btnHidePulseTween:Cancel() end) end)
 
     local btnHideShineTween = TweenService:Create(
         btnHideShine,
-        TweenInfo.new(3.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-        { Offset = Vector2.new(0.45, 0) }
+        TweenInfo.new(4.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        { Offset = Vector2.new(0.55, 0) }
     )
     btnHideShineTween:Play()
     Library:AddCleanup(function() pcall(function() btnHideShineTween:Cancel() end) end)
@@ -2206,7 +2211,7 @@ Library.ToggleUI = function()
     end
     UpdateFloatingPillState()
     TweenService:Create(btnHideFrame, TweenInfo.new(DisableAnimation and 0 or 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundColor3 = getgenv().UIToggled and Color3.fromRGB(34, 41, 51) or getgenv().UIColor["Background Main Color"]
+BackgroundColor3 = getgenv().UIToggled and Color3.fromRGB(34, 35, 37) or getgenv().UIColor["Background Main Color"]
     }):Play()
     SyncMainGuiVisibility()
 end
@@ -2358,13 +2363,13 @@ end
 btnHide.MouseEnter:Connect(function()
     if getgenv().THUBPillPreview ~= "Show on Hover" then return end
     TweenService:Create(btnHideFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundColor3 = Color3.fromRGB(39, 48, 59),
+        BackgroundColor3 = Color3.fromRGB(46, 47, 49),
     }):Play()
 end)
 btnHide.MouseLeave:Connect(function()
     if getgenv().THUBPillPreview ~= "Show on Hover" then return end
     TweenService:Create(btnHideFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundColor3 = getgenv().UIToggled and Color3.fromRGB(34, 41, 51) or getgenv().UIColor["Background Main Color"],
+        BackgroundColor3 = getgenv().UIToggled and Color3.fromRGB(34, 35, 37) or getgenv().UIColor["Background Main Color"],
     }):Play()
 end)
 btnHide.Activated:Connect(function()
