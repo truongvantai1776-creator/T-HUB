@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r27"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r28"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -99,6 +99,12 @@ getgenv().UIToggled = true
 
 local currcolor = {}
 local Library = {}
+Library.SocialLinks = {
+    Web = "https://thubchinh.vercel.app",
+    YouTube = "https://youtube.com/@tvt-thub?si=Phumj1CQb4wCZ94_",
+    TikTok = "https://www.tiktok.com/@t.hub69?_r=1&_t=ZS-9CRbFtVMspq",
+    Discord = "https://discord.gg/ZaXbvjhnrm",
+}
 local Library_Function = {}
 local THUBGroupReflowRegistry = {}
 local HttpService = game:GetService("HttpService")
@@ -141,6 +147,13 @@ local THUBVietnameseText = {
     ["Floating Button Preview"] = "Xem trước nút nổi", ["Show on Hover"] = "Hiện khi rê chuột", ["Click Only"] = "Chỉ khi bấm",
     ["Background Blur"] = "Làm mờ nền", ["Add a subtle Lighting blur while the T HUB window is open."] = "Thêm hiệu ứng làm mờ nhẹ khi cửa sổ T HUB đang mở.",
     ["Notifications"] = "Thông báo", ["Anti-AFK Protection"] = "Bảo vệ chống AFK",
+    ["T HUB Community"] = "Cộng đồng T HUB", ["Official Channels"] = "Kênh chính thức",
+    ["Tap a channel to open it; if the browser is blocked, the link is copied."] = "Chạm vào kênh để mở; nếu trình duyệt bị chặn, liên kết sẽ được sao chép.",
+    ["Web"] = "Trang web", ["Open"] = "Mở", ["Copy"] = "Sao chép",
+    ["Enabled"] = "Đang bật", ["Enabled functions"] = "Chức năng đang bật",
+    ["No enabled functions"] = "Không có chức năng đang bật",
+    ["Link copied to clipboard."] = "Đã sao chép liên kết vào bảng nhớ tạm.",
+    ["Opening channel in your browser."] = "Đang mở kênh trong trình duyệt.",
     ["On Roblox idle events, send a small activity input. This is opt-in."] = "Gửi tín hiệu hoạt động nhỏ khi Roblox báo không thao tác. Tùy chọn này mặc định tắt.",
     ["Mask Profile Name"] = "Ẩn tên hồ sơ", ["Hide the displayed Roblox name in T HUB's profile card."] = "Ẩn tên Roblox hiển thị trong thẻ hồ sơ T HUB.",
     ["Mask Profile Avatar"] = "Ẩn ảnh đại diện", ["Hide the avatar image in T HUB's profile card."] = "Ẩn ảnh đại diện trong thẻ hồ sơ T HUB.",
@@ -733,11 +746,12 @@ local function ApplyCustomAccent(color)
     for _, key in ipairs(THUBAccentKeys) do getgenv().UIColor[key] = color end
     getgenv().UIColor["Slider Highlight Color"] = Color3.new(math.min(1, color.R + 0.25), math.min(1, color.G + 0.25), math.min(1, color.B + 0.25))
     getgenv().THUBCustomAccent = color
-    local gui = Library_Function.Gui
-    if gui then
-        for _, obj in ipairs(gui:GetDescendants()) do
-            pcall(ApplyPaletteToObject, obj, getgenv().UIColor)
-            if obj:IsA("UIStroke") then obj.Color = color end
+    for _, gui in ipairs({ Library_Function.Gui, Library_Function.NotiGui }) do
+        if gui then
+            for _, obj in ipairs(gui:GetDescendants()) do
+                pcall(ApplyPaletteToObject, obj, getgenv().UIColor)
+                if obj:IsA("UIStroke") then obj.Color = color end
+            end
         end
     end
     return true
@@ -765,7 +779,7 @@ ApplyPaletteToObject = function(obj, palette)
         if name == "maingui" then obj.ImageColor3 = palette["Border Color"]
         elseif name == "checkbox" then obj.ImageColor3 = palette["Toggle Border Color"]
         elseif name == "ImgDrop" then obj.ImageColor3 = palette["Dropdown Icon Color"] or palette["Title Text Color"]
-        elseif name == "SearchIcon" then obj.ImageColor3 = palette["Search Icon Color"] or palette["GUI Text Color"]
+        elseif name == "SearchIcon" or name == "CloseImage" then obj.ImageColor3 = palette["Search Icon Color"] or palette["GUI Text Color"]
         elseif name == "TabIconImage" then
             obj.ImageColor3 = obj:GetAttribute("THUBSelected") and palette["GUI Text Color"] or palette["Placeholder Text Color"]
         elseif name == "T_HUB_SectionIcon" then
@@ -781,6 +795,14 @@ ApplyPaletteToObject = function(obj, palette)
             obj.BackgroundColor3 = palette["Background 2 Color"]
         elseif paletteRole == "compact-action" then
             obj.BackgroundColor3 = palette["Button Color"] or palette["Background 2 Color"]
+        elseif paletteRole == "tab-active-badge" then
+            obj.BackgroundColor3 = palette["Background 3 Color"] or palette["Background 2 Color"]
+            obj.BackgroundTransparency = 0.14
+        elseif paletteRole == "notification-surface" then
+            obj.BackgroundColor3 = palette["Background 1 Color"] or palette["Background Main Color"]
+            obj.BackgroundTransparency = 0.16
+        elseif paletteRole == "notification-accent" then
+            obj.BackgroundColor3 = palette["Page Selected Color"] or palette["Title Text Color"]
         elseif obj:GetAttribute("THUBSidebarTabFrame") then
             local selected = obj:GetAttribute("THUBSelected") == true
             obj.BackgroundColor3 = selected and palette["Background 3 Color"] or palette["Background 2 Color"]
@@ -828,8 +850,14 @@ ApplyPaletteToObject = function(obj, palette)
         elseif name == "GUITextColor" or name == "TextLabelMain" or name == "HeaderPageTitle" or name == "ApplyHex"
             or name == "CloseUIButton" or name == "ZoomUIButton" or name == "DeleteUIButton"
             or name == "ProfileDisplayName" or name == "ProfileDetailsName" or name == "ProfileDetailsTitle"
-            or name == "ProfileDetailsClose" or name == "ProfileChevron" or name == "ProfileMetricValue" then
+            or name == "ProfileDetailsClose" or name == "ProfileChevron" or name == "ProfileMetricValue"
+            or name == "TextLabelNoti" or name == "THUBTabActiveCount" then
             obj.TextColor3 = palette["GUI Text Color"]
+        elseif name == "TextLabelNoti2" then obj.TextColor3 = palette["Text Color"]
+        elseif name == "THUBActiveFunctionSummary" then
+            local activeCount = tonumber(obj:GetAttribute("THUBActiveFunctionCount")) or 0
+            obj.TextColor3 = activeCount > 0 and (palette["Page Selected Color"] or palette["GUI Text Color"])
+                or (palette["Placeholder Text Color"] or palette["GUI Text Color"])
         elseif name == "T_HUB_HeaderSubtitle" or name == "T_HUB_HeaderSeparator"
             or name == "T_HUB_SidebarSectionLabel" or name:match("^T_HUB_Category_")
             or name == "ProfileUsername" or name == "ProfileDetailsUsername" or name == "ProfileMetricLabel" then
@@ -862,10 +890,11 @@ local function SetThemePalette(themeName, force)
     end
     if typeof(getgenv().THUBCustomBackground) == "Color3" then getgenv().UIColor["Background Main Color"] = getgenv().THUBCustomBackground end
     if typeof(getgenv().THUBCustomElement) == "Color3" then getgenv().UIColor["Background 1 Color"] = getgenv().THUBCustomElement end
-    local gui = Library_Function.Gui
-    if gui then
-        for _, obj in ipairs(gui:GetDescendants()) do
-            pcall(ApplyPaletteToObject, obj, getgenv().UIColor)
+    for _, gui in ipairs({ Library_Function.Gui, Library_Function.NotiGui }) do
+        if gui then
+            for _, obj in ipairs(gui:GetDescendants()) do
+                pcall(ApplyPaletteToObject, obj, getgenv().UIColor)
+            end
         end
     end
     return true
@@ -965,8 +994,10 @@ function Library:SetCustomSurface(surface, color)
         if typeof(color) ~= "Color3" then return false, "Surface must be a Color3 or six-digit hex value." end
         getgenv()[globalName] = color
         getgenv().UIColor[paletteKey] = color
-        if Library_Function.Gui then
-            for _, obj in ipairs(Library_Function.Gui:GetDescendants()) do pcall(ApplyPaletteToObject, obj, getgenv().UIColor) end
+        for _, gui in ipairs({ Library_Function.Gui, Library_Function.NotiGui }) do
+            if gui then
+                for _, obj in ipairs(gui:GetDescendants()) do pcall(ApplyPaletteToObject, obj, getgenv().UIColor) end
+            end
         end
     end
     if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
@@ -1100,6 +1131,7 @@ function Library:SetLanguage(language)
     if Library_Function.Gui then ApplyTHUBLocalizationTree(Library_Function.Gui) end
     if Library_Function.NotiGui then ApplyTHUBLocalizationTree(Library_Function.NotiGui) end
     if type(self._SyncLanguageUI) == "function" then pcall(self._SyncLanguageUI) end
+    if type(self._RefreshTabActivityViews) == "function" then pcall(self._RefreshTabActivityViews) end
     if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
     return true, language
 end
@@ -1895,6 +1927,9 @@ end
 Library_Function.Gui = Instance.new('ScreenGui')
 Library_Function.Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.Gui.Name = 'T HUB GUI'
+Library_Function.Gui.IgnoreGuiInset = true
+Library_Function.Gui.ResetOnSpawn = false
+Library_Function.Gui.DisplayOrder = 20
 Library_Function.Gui.Enabled = false
 AttachTHUBLocalization(Library_Function.Gui)
 
@@ -1911,11 +1946,15 @@ end
 Library_Function.NotiGui = Instance.new('ScreenGui')
 Library_Function.NotiGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.NotiGui.Name = 'T HUB Notification'
+Library_Function.NotiGui.IgnoreGuiInset = true
+Library_Function.NotiGui.ResetOnSpawn = false
+Library_Function.NotiGui.DisplayOrder = Library_Function.Gui.DisplayOrder + 10
 AttachTHUBLocalization(Library_Function.NotiGui)
 
 Library_Function.HideGui = Instance.new('ScreenGui')
 Library_Function.HideGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.HideGui.Name = 'T HUB Button'
+Library_Function.HideGui.DisplayOrder = Library_Function.NotiGui.DisplayOrder + 10
 
 
 local btnHide = Instance.new('TextButton', Library_Function.HideGui) 
@@ -2096,198 +2135,271 @@ Library.Unload = Library.Destroy
 
 local NotiContainer = Instance.new("Frame")
 local NotiList = Instance.new("UIListLayout")
+local NotificationSequence = 0
+local THUBMaxVisibleNotifications = 5
 
 NotiContainer.Name = "NotiContainer"
 NotiContainer.Parent = Library_Function.NotiGui
 NotiContainer.AnchorPoint = Vector2.new(1, 1)
-NotiContainer.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-NotiContainer.BackgroundTransparency = 1.000
-NotiContainer.Position = UDim2.new(1, -5, 1, -5)
-NotiContainer.Size = UDim2.new(0, 350, 1, -10)
+NotiContainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+NotiContainer.BackgroundTransparency = 1
+NotiContainer.Position = UDim2.new(1, -12, 1, -12)
+NotiContainer.Size = UDim2.fromOffset(300, 260)
+NotiContainer.ClipsDescendants = false
+NotiContainer.ZIndex = 1
 
 NotiList.Name = "NotiList"
 NotiList.Parent = NotiContainer
 NotiList.SortOrder = Enum.SortOrder.LayoutOrder
-NotiList.VerticalAlignment = Enum.VerticalAlignment.Bottom
-NotiList.Padding = UDim.new(0, 5)
-
+NotiList.FillDirection = Enum.FillDirection.Vertical
+NotiList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+NotiList.VerticalAlignment = Enum.VerticalAlignment.Center
+NotiList.Padding = UDim.new(0, 8)
 
 Library_Function.Gui.Parent = game:GetService('CoreGui')
 Library_Function.NotiGui.Parent = game:GetService('CoreGui')
 Library_Function.HideGui.Parent = game:GetService('CoreGui')
 
 function Library_Function.Getcolor(color)
-	return {
-		math.floor(color.r * 255),
-		math.floor(color.g * 255),
-		math.floor(color.b * 255)
-	}
+    return {
+        math.floor(color.r * 255),
+        math.floor(color.g * 255),
+        math.floor(color.b * 255)
+    }
+end
+
+local function THUBNotificationTweenDuration()
+    if getgenv().THUBReducedMotion or getgenv().THUBAnimationsEnabled == false or DisableAnimation then return 0 end
+    return math.clamp(tonumber(getgenv().UIColor["Tween Animation 1 Speed"]) or 0.18, 0, 0.24)
 end
 
 local libCreateNoti = function(Setting)
-	getgenv().TitleNameNoti = Setting.Title or ""; 
-	local Description = Setting.Description or Setting.Desc or Setting.Content or ""; 
-	local Duration = Setting.Duration or Setting.Timeshow or Setting.Delay or 10;
+    if type(Setting) ~= "table" then Setting = { Description = tostring(Setting or "") } end
+    local title = tostring(Setting.Title or "")
+    local descriptionValue = Setting.Description or Setting.Desc or Setting.Content or ""
+    local Description = tostring(descriptionValue or "")
+    local Duration = math.clamp(tonumber(Setting.Duration or Setting.Timeshow or Setting.Delay) or 10, 1, 60)
+    getgenv().TitleNameNoti = title
+    NotificationSequence = NotificationSequence + 1
 
-	local NotiFrame = Instance.new("Frame")
-	local Noticontainer = Instance.new("Frame")
-	local UICorner = Instance.new("UICorner")
-	local Topnoti = Instance.new("Frame")
-	local Ruafimg = Instance.new("ImageLabel")
-	local RuafimgCorner = Instance.new("UICorner")
-	local TextLabelNoti = Instance.new("TextLabel")
-	local CloseContainer = Instance.new("Frame")
-	local CloseImage = Instance.new("ImageLabel")
-	local TextButton = Instance.new("TextButton")
-	local TextLabelNoti2 = Instance.new("TextLabel")
+    local NotiFrame = Instance.new("Frame")
+    local Noticontainer = Instance.new("Frame")
+    local UICorner = Instance.new("UICorner")
+    local NotiStroke = Instance.new("UIStroke")
+    local NotiAccent = Instance.new("Frame")
+    local Topnoti = Instance.new("Frame")
+    local Ruafimg = Instance.new("ImageLabel")
+    local RuafimgCorner = Instance.new("UICorner")
+    local TextLabelNoti = Instance.new("TextLabel")
+    local CloseContainer = Instance.new("Frame")
+    local CloseImage = Instance.new("ImageLabel")
+    local TextButton = Instance.new("TextButton")
+    local TextLabelNoti2
 
-	NotiFrame.Name = "NotiFrame"
-	NotiFrame.Parent = NotiContainer
-	NotiFrame.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-	NotiFrame.BackgroundTransparency = 1.000
-	NotiFrame.ClipsDescendants = true
-	NotiFrame.Position = UDim2.new(0, 0, 0, 0)
-	NotiFrame.Size = UDim2.new(1, 0, 0, 0)
-	NotiFrame.AutomaticSize = Enum.AutomaticSize.Y
+    NotiFrame.Name = "NotiFrame"
+    NotiFrame.Parent = NotiContainer
+    NotiFrame.BackgroundTransparency = 1
+    NotiFrame.BorderSizePixel = 0
+    NotiFrame.ClipsDescendants = true
+    NotiFrame.Size = UDim2.new(1, 0, 0, 0)
+    NotiFrame.AutomaticSize = Enum.AutomaticSize.Y
+    NotiFrame.LayoutOrder = NotificationSequence
 
-	Noticontainer.Name = "Noticontainer"
-	Noticontainer.Parent = NotiFrame
-	Noticontainer.Position = UDim2.new(1, 0, 0, 0)
-	Noticontainer.Size = UDim2.new(1, 0, 1, 6)
-	Noticontainer.AutomaticSize = Enum.AutomaticSize.Y
-	Noticontainer.BackgroundColor3 = getgenv().UIColor["Background 3 Color"]
-	UICorner.CornerRadius = UDim.new(0, 4)
-	UICorner.Parent = Noticontainer
+    Noticontainer.Name = "Noticontainer"
+    Noticontainer.Parent = NotiFrame
+    Noticontainer.Position = UDim2.new(1, 12, 0, 0)
+    Noticontainer.Size = UDim2.new(1, 0, 1, 8)
+    Noticontainer.AutomaticSize = Enum.AutomaticSize.Y
+    Noticontainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
+    Noticontainer.BackgroundTransparency = 1
+    Noticontainer.BorderSizePixel = 0
+    Noticontainer.ClipsDescendants = true
+    Noticontainer:SetAttribute("THUBPaletteRole", "notification-surface")
+    Noticontainer.ZIndex = 10
 
-	Topnoti.Name = "Topnoti"
-	Topnoti.Parent = Noticontainer
-	Topnoti.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-	Topnoti.BackgroundTransparency = 1.000
-	Topnoti.Position = UDim2.new(0, 0, 0, 5)
-	Topnoti.Size = UDim2.new(1, 0, 0, 25)
+    UICorner.CornerRadius = UDim.new(0, 9)
+    UICorner.Parent = Noticontainer
 
-	Ruafimg.Name = "Ruafimg"
-	Ruafimg.Parent = Topnoti
-	Ruafimg.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-	Ruafimg.BackgroundTransparency = 1.000
-	Ruafimg.Position = UDim2.new(0, 5, 0, getgenv().T1 and 5 or 0)
-	Ruafimg.Size = UDim2.new(0, getgenv().T1 and 30 or 25, 0, getgenv().T1 and 15 or 25)
-	Ruafimg.Image = getgenv().UIColor["Logo Image"]
-addTMark(Ruafimg)
+    NotiStroke.Name = "NotiStroke"
+    NotiStroke.Color = getgenv().UIColor["Border Color"]
+    NotiStroke.Thickness = 1
+    NotiStroke.Transparency = 1
+    NotiStroke.Parent = Noticontainer
 
-	RuafimgCorner.CornerRadius = UDim.new(1, 0)
-	RuafimgCorner.Name = "RuafimgCorner"
-	RuafimgCorner.Parent = Ruafimg
-	
-	local colorR = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[1])
-	local colorG = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[2])
-	local colorB = tostring(Library_Function.Getcolor(getgenv().UIColor['Title Text Color'])[3])
-	local color = colorR .. ',' .. colorG .. ',' .. colorB
-    TextLabelNoti.Text = "<font color=\"rgb(" .. tostring(color or "255,206,27") .. ")\">" .. tostring("T HUB") .. "</font> " .. tostring(getgenv().TitleNameNoti or "")
-    
-	TextLabelNoti.Name = "TextLabelNoti"
-	TextLabelNoti.Parent = Topnoti
-	TextLabelNoti.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-	TextLabelNoti.BackgroundTransparency = 1.000
-	TextLabelNoti.Position = UDim2.new(0, getgenv().T1 and 40 or 35, 0, 0)
-	TextLabelNoti.Size = UDim2.new(1, getgenv().T1 and -40 or -35, 1, 0)
-	TextLabelNoti.Font = Enum.Font.FredokaOne
-	TextLabelNoti.TextSize = 14.000
-	TextLabelNoti.TextWrapped = true
-	TextLabelNoti.TextXAlignment = Enum.TextXAlignment.Left
-	TextLabelNoti.RichText = true
-	TextLabelNoti.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    NotiAccent.Name = "NotiAccent"
+    NotiAccent.Parent = Noticontainer
+    NotiAccent:SetAttribute("THUBPaletteRole", "notification-accent")
+    NotiAccent.Position = UDim2.new(0, 0, 0, 9)
+    NotiAccent.Size = UDim2.fromOffset(3, 20)
+    NotiAccent.BackgroundColor3 = getgenv().UIColor["Page Selected Color"]
+    NotiAccent.BorderSizePixel = 0
+    NotiAccent.ZIndex = 12
 
-	CloseContainer.Name = "CloseContainer"
-	CloseContainer.Parent = Topnoti
-	CloseContainer.AnchorPoint = Vector2.new(1, 0.5)
-	CloseContainer.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-	CloseContainer.BackgroundTransparency = 1.000
-	CloseContainer.Position = UDim2.new(1, -4, 0.5, 0)
-	CloseContainer.Size = UDim2.new(0, 22, 0, 22)
+    Topnoti.Name = "Topnoti"
+    Topnoti.Parent = Noticontainer
+    Topnoti.BackgroundTransparency = 1
+    Topnoti.Position = UDim2.new(0, 0, 0, 5)
+    Topnoti.Size = UDim2.new(1, 0, 0, 28)
+    Topnoti.ZIndex = 11
 
-	CloseImage.Name = "CloseImage"
-	CloseImage.Parent = CloseContainer
-	CloseImage.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-	CloseImage.BackgroundTransparency = 1.000
-	CloseImage.Size = UDim2.new(1, 0, 1, 0)
-	CloseImage.Image = "rbxassetid://3926305904"
-	CloseImage.ImageRectOffset = Vector2.new(284, 4)
-	CloseImage.ImageRectSize = Vector2.new(24, 24)
-	CloseImage.ImageColor3 = getgenv().UIColor["Search Icon Color"]
+    Ruafimg.Name = "Ruafimg"
+    Ruafimg.Parent = Topnoti
+    Ruafimg.BackgroundTransparency = 1
+    Ruafimg.Position = UDim2.new(0, 11, 0, 3)
+    Ruafimg.Size = UDim2.fromOffset(22, 22)
+    Ruafimg.Image = getgenv().UIColor["Logo Image"]
+    Ruafimg.ScaleType = Enum.ScaleType.Fit
+    Ruafimg.ZIndex = 12
+    addTMark(Ruafimg)
 
-	TextButton.Parent = CloseContainer
-	TextButton.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-	TextButton.BackgroundTransparency = 1.000
-	TextButton.Size = UDim2.new(1, 0, 1, 0)
-	TextButton.Font = Enum.Font.FredokaOne
-	TextButton.Text = ""
-	TextButton.TextColor3 = Color3.fromRGB(0, 0, 0)
-	TextButton.TextSize = 14.000
+    RuafimgCorner.CornerRadius = UDim.new(1, 0)
+    RuafimgCorner.Name = "RuafimgCorner"
+    RuafimgCorner.Parent = Ruafimg
 
-	if Description then
-		TextLabelNoti2.Name = 'TextColor'
-		TextLabelNoti2.Parent = Noticontainer
-		TextLabelNoti2.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
-		TextLabelNoti2.BackgroundTransparency = 1.000
-		TextLabelNoti2.Position = UDim2.new(0, 10, 0, 35)
-		TextLabelNoti2.Size = UDim2.new(1, -15, 0, 0)
-		TextLabelNoti2.Font = Enum.Font.FredokaOne
-		TextLabelNoti2.Text = Description
-		TextLabelNoti2.TextSize = 14.000
-		TextLabelNoti2.TextXAlignment = Enum.TextXAlignment.Left
-		TextLabelNoti2.RichText = true
-		TextLabelNoti2.TextColor3 = getgenv().UIColor["Text Color"]
-		TextLabelNoti2.AutomaticSize = Enum.AutomaticSize.Y
-		TextLabelNoti2.TextWrapped = true
-	end
+    TextLabelNoti.Name = "TextLabelNoti"
+    TextLabelNoti.Parent = Topnoti
+    TextLabelNoti.BackgroundTransparency = 1
+    TextLabelNoti.Position = UDim2.new(0, 40, 0, 0)
+    TextLabelNoti.Size = UDim2.new(1, -72, 1, 0)
+    TextLabelNoti.Font = Enum.Font.GothamMedium
+    TextLabelNoti.Text = title ~= "" and title or "T HUB"
+    TextLabelNoti.TextSize = 13
+    TextLabelNoti.TextWrapped = false
+    TextLabelNoti.TextTruncate = Enum.TextTruncate.AtEnd
+    TextLabelNoti.TextXAlignment = Enum.TextXAlignment.Left
+    TextLabelNoti.TextYAlignment = Enum.TextYAlignment.Center
+    TextLabelNoti.RichText = false
+    TextLabelNoti.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    TextLabelNoti.ZIndex = 12
 
-	local function remove()
-		TweenService:Create(Noticontainer, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-			Position = UDim2.new(1, 0, 0, 0)
-		}):Play()
-		wait(.25)
-		NotiFrame:Destroy()
-	end
+    CloseContainer.Name = "CloseContainer"
+    CloseContainer.Parent = Topnoti
+    CloseContainer:SetAttribute("THUBPaletteRole", "header-action")
+    CloseContainer.AnchorPoint = Vector2.new(1, 0.5)
+    CloseContainer.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+    CloseContainer.BackgroundTransparency = 0.38
+    CloseContainer.Position = UDim2.new(1, -7, 0.5, 0)
+    CloseContainer.Size = UDim2.fromOffset(20, 20)
+    CloseContainer.ZIndex = 12
+    local closeCorner = Instance.new("UICorner")
+    closeCorner.CornerRadius = UDim.new(0, 6)
+    closeCorner.Parent = CloseContainer
 
-	TweenService:Create(Noticontainer, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-		Position = UDim2.new(0, 0, 0, 0)
-	}):Play()
+    CloseImage.Name = "CloseImage"
+    CloseImage.Parent = CloseContainer
+    CloseImage.AnchorPoint = Vector2.new(0.5, 0.5)
+    CloseImage.BackgroundTransparency = 1
+    CloseImage.Position = UDim2.fromScale(0.5, 0.5)
+    CloseImage.Size = UDim2.fromOffset(14, 14)
+    CloseImage.Image = "rbxassetid://3926305904"
+    CloseImage.ImageRectOffset = Vector2.new(284, 4)
+    CloseImage.ImageRectSize = Vector2.new(24, 24)
+    CloseImage.ImageColor3 = getgenv().UIColor["Search Icon Color"]
+    CloseImage.ZIndex = 13
 
-	TextButton.MouseEnter:Connect(function()
-		TweenService:Create(CloseImage, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-			ImageColor3 = getgenv().UIColor["Search Icon Highlight Color"]
-		}):Play()
-	end)
+    TextButton.Name = "CloseButton"
+    TextButton.Parent = CloseContainer
+    TextButton.BackgroundTransparency = 1
+    TextButton.Size = UDim2.fromScale(1, 1)
+    TextButton.Font = Enum.Font.GothamMedium
+    TextButton.Text = ""
+    TextButton.TextColor3 = getgenv().UIColor["GUI Text Color"]
+    TextButton.TextSize = 14
+    TextButton.ZIndex = 14
 
-	TextButton.MouseLeave:Connect(function()
-		TweenService:Create(CloseImage, TweenInfo.new(getgenv().UIColor["Tween Animation 1 Speed"]), {
-			ImageColor3 = getgenv().UIColor["Search Icon Color"]
-		}):Play()
-	end)
+    if Description ~= "" then
+        TextLabelNoti2 = Instance.new("TextLabel")
+        TextLabelNoti2.Name = "TextLabelNoti2"
+        TextLabelNoti2.Parent = Noticontainer
+        TextLabelNoti2.BackgroundTransparency = 1
+        TextLabelNoti2.Position = UDim2.new(0, 12, 0, 38)
+        TextLabelNoti2.Size = UDim2.new(1, -24, 0, 0)
+        TextLabelNoti2.Font = Enum.Font.GothamMedium
+        TextLabelNoti2.Text = Description
+        TextLabelNoti2.TextSize = 12
+        TextLabelNoti2.TextXAlignment = Enum.TextXAlignment.Left
+        TextLabelNoti2.TextYAlignment = Enum.TextYAlignment.Top
+        TextLabelNoti2.RichText = true
+        TextLabelNoti2.TextColor3 = getgenv().UIColor["Text Color"]
+        TextLabelNoti2.AutomaticSize = Enum.AutomaticSize.Y
+        TextLabelNoti2.TextWrapped = true
+        TextLabelNoti2.ZIndex = 12
+    end
 
-	TextButton.MouseButton1Click:Connect(function()
-		wait(.25)
-		remove()
-	end)
+    local removed = false
+    local function remove()
+        if removed or not NotiFrame.Parent then return end
+        removed = true
+        local tweenDuration = THUBNotificationTweenDuration()
+        if tweenDuration <= 0 then
+            NotiFrame:Destroy()
+            return
+        end
+        local exitTween = TweenService:Create(Noticontainer, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Position = UDim2.new(1, 12, 0, 0),
+            BackgroundTransparency = 1,
+        })
+        local strokeTween = TweenService:Create(NotiStroke, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            Transparency = 1,
+        })
+        exitTween.Completed:Connect(function()
+            if NotiFrame.Parent then NotiFrame:Destroy() end
+        end)
+        exitTween:Play()
+        strokeTween:Play()
+    end
 
-	spawn(function()
-		wait(Duration)
-		remove()
-	end)
+    TextButton.MouseEnter:Connect(function()
+        TweenService:Create(CloseImage, TweenInfo.new(THUBNotificationTweenDuration()), {
+            ImageColor3 = getgenv().UIColor["Search Icon Highlight Color"]
+        }):Play()
+    end)
+    TextButton.MouseLeave:Connect(function()
+        TweenService:Create(CloseImage, TweenInfo.new(THUBNotificationTweenDuration()), {
+            ImageColor3 = getgenv().UIColor["Search Icon Color"]
+        }):Play()
+    end)
+    TextButton.MouseButton1Click:Connect(remove)
 
+    if type(Library._PositionNotifications) == "function" then
+        pcall(Library._PositionNotifications)
+    end
+    local tweenDuration = THUBNotificationTweenDuration()
+    if tweenDuration > 0 then
+        TweenService:Create(Noticontainer, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Position = UDim2.new(0, 0, 0, 0),
+            BackgroundTransparency = 0.16,
+        }):Play()
+        TweenService:Create(NotiStroke, TweenInfo.new(tweenDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+            Transparency = 0.48,
+        }):Play()
+    else
+        Noticontainer.Position = UDim2.new(0, 0, 0, 0)
+        Noticontainer.BackgroundTransparency = 0.16
+        NotiStroke.Transparency = 0.48
+    end
+
+    task.delay(Duration, remove)
+
+    local activeNotiFrames = {}
+    for _, child in ipairs(NotiContainer:GetChildren()) do
+        if child:IsA("Frame") and child.Name == "NotiFrame" then
+            table.insert(activeNotiFrames, child)
+        end
+    end
+    table.sort(activeNotiFrames, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+    while #activeNotiFrames > THUBMaxVisibleNotifications do
+        local oldest = table.remove(activeNotiFrames, 1)
+        if oldest and oldest.Parent then oldest:Destroy() end
+    end
 end
 
 function Library:Notify(Setting, bypass)
     if getgenv().THUBNotificationsEnabled == false and not bypass then return end
-	if not getgenv().Config or bypass then
-		local s, e = pcall(function()
-			libCreateNoti(Setting)
-		end)
-		if e then
-			print(e)
-		end
-	end
+    if not getgenv().Config or bypass then
+        local okNotify, notifyError = pcall(libCreateNoti, Setting)
+        if not okNotify then warn("[T HUB] Notification failed:", notifyError) end
+    end
 end
 
 function Library:CreateWindow(Setting)
@@ -2366,6 +2478,101 @@ function Library:CreateWindow(Setting)
     getgenv().THUBUIScale = initialUIScale
 	MainUIScale.Scale = initialUIScale
 	MainUIScale.Parent = Main
+
+    Library.Main = Main
+    local workspaceService = game:GetService("Workspace")
+    local function PositionTHUBNotifications()
+        local camera = workspaceService.CurrentCamera
+        local viewSize = camera and camera.ViewportSize or viewport
+        local viewWidth = math.max(1, viewSize.X)
+        local viewHeight = math.max(1, viewSize.Y)
+        local mainPosition = Main.AbsolutePosition
+        local mainSize = Main.AbsoluteSize
+        if mainSize.X <= 0 or mainSize.Y <= 0 then
+            local scale = tonumber(MainUIScale.Scale) or 1
+            mainSize = Vector2.new(THUBWindowWidth * scale, THUBWindowHeight * scale)
+            mainPosition = Vector2.new((viewWidth - mainSize.X) / 2, (viewHeight - mainSize.Y) / 2)
+        end
+
+        local margin, gap = 10, 10
+        local desiredWidth = math.min(320, math.max(180, math.floor(viewWidth * 0.28)))
+        local width = math.min(desiredWidth, math.max(1, viewWidth - margin * 2))
+        local desiredHeight = math.min(360, math.max(120, math.floor(viewHeight * 0.60)))
+        local height = math.min(desiredHeight, math.max(96, viewHeight - margin * 2))
+        local leftSpace = mainPosition.X - margin - gap
+        local rightSpace = viewWidth - (mainPosition.X + mainSize.X) - margin - gap
+        local sideSpace = math.max(leftSpace, rightSpace)
+        local side = nil
+        local x
+
+        if sideSpace >= math.min(180, width) then
+            if rightSpace >= leftSpace then
+                side = "right"
+                width = math.min(width, rightSpace)
+                x = mainPosition.X + mainSize.X + gap
+            else
+                side = "left"
+                width = math.min(width, leftSpace)
+                x = mainPosition.X - gap - width
+            end
+        else
+            side = "overlay"
+            width = math.min(width, math.max(1, viewWidth - margin * 2))
+            local overlap = math.min(56, width * 0.24)
+            local mainCenterX = mainPosition.X + mainSize.X * 0.5
+            if mainCenterX <= viewWidth * 0.5 then
+                x = mainPosition.X + mainSize.X - overlap
+            else
+                x = mainPosition.X - width + overlap
+            end
+            x = math.clamp(x, margin, math.max(margin, viewWidth - width - margin))
+        end
+
+        local minCenterY = math.min(height * 0.5 + margin, viewHeight * 0.5)
+        local maxCenterY = math.max(minCenterY, viewHeight - height * 0.5 - margin)
+        local centerY = math.clamp(mainPosition.Y + mainSize.Y * 0.5, minCenterY, maxCenterY)
+        NotiContainer.AnchorPoint = Vector2.new(0, 0.5)
+        NotiContainer.Size = UDim2.fromOffset(width, height)
+        NotiContainer.Position = UDim2.fromOffset(math.floor(x or margin), math.floor(centerY))
+        NotiContainer:SetAttribute("THUBPlacement", side)
+        return side, width, height
+    end
+    Library._PositionNotifications = PositionTHUBNotifications
+    PositionTHUBNotifications()
+
+    local notificationRepositionQueued = false
+    local function ScheduleNotificationReposition()
+        if notificationRepositionQueued then return end
+        notificationRepositionQueued = true
+        task.defer(function()
+            notificationRepositionQueued = false
+            if Main.Parent then PositionTHUBNotifications() end
+        end)
+    end
+    for _, propertyName in ipairs({ "Position", "Size", "AbsolutePosition", "AbsoluteSize" }) do
+        local okSignal, connection = pcall(function()
+            return Main:GetPropertyChangedSignal(propertyName):Connect(ScheduleNotificationReposition)
+        end)
+        if okSignal and connection then Library:AddCleanup(connection) end
+    end
+    Library:AddCleanup(MainUIScale:GetPropertyChangedSignal("Scale"):Connect(ScheduleNotificationReposition))
+
+    local cameraViewportConnection
+    local function BindNotificationViewport(camera)
+        if cameraViewportConnection then
+            pcall(function() cameraViewportConnection:Disconnect() end)
+            cameraViewportConnection = nil
+        end
+        if camera then
+            cameraViewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(ScheduleNotificationReposition)
+            Library:AddCleanup(cameraViewportConnection)
+        end
+        ScheduleNotificationReposition()
+    end
+    BindNotificationViewport(workspaceService.CurrentCamera)
+    Library:AddCleanup(workspaceService:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+        BindNotificationViewport(workspaceService.CurrentCamera)
+    end))
 
 	makeDraggable(Main, Main)
 
@@ -2581,7 +2788,7 @@ function Library:CreateWindow(Setting)
             local firstBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.FredokaOne, Vector2.new(maxTextWidth, 180))
             local width = math.clamp(firstBounds.X + 16, 120, 248)
             local wrappedBounds = TooltipTextService:GetTextSize(text, 12, Enum.Font.FredokaOne, Vector2.new(width - 16, 180))
-            local height = math.clamp(wrappedBounds.Y + 12, 28, 96)
+            local height = math.clamp(wrappedBounds.Y + 12, 28, 180)
             local targetPosition = target.AbsolutePosition - MainContainer.AbsolutePosition
             local targetSize = target.AbsoluteSize
             local containerSize = MainContainer.AbsoluteSize
@@ -3685,6 +3892,68 @@ addTMark(Ruafimg)
 	local LayoutOrder = -1
 	local PageCounter = 1
     local SelectedPageButton
+    local THUBTabActivityViews = setmetatable({}, { __mode = "k" })
+    local function GetTabActiveFunctionNames(tabButton)
+        local names = {}
+        for _, control in ipairs(getgenv().AllControls or {}) do
+            if type(control) == "table" and control.TabButton == tabButton then
+                local stateGetter = control.GetActiveState or control.GetStage or control.GetState
+                if type(stateGetter) == "function" then
+                    local okState, enabled = pcall(stateGetter)
+                    if not okState then okState, enabled = pcall(stateGetter, control) end
+                    if okState and enabled == true then
+                        local name = tostring(control.Name or control.Title or "Enabled function")
+                        name = name:gsub("<[^>]*>", ""):gsub("[%c]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+                        if name ~= "" then table.insert(names, TranslateTHUBText(name)) end
+                    end
+                end
+            end
+        end
+        return names
+    end
+    local function RefreshTabActivity(tabButton)
+        local view = THUBTabActivityViews[tabButton]
+        if not view then return 0 end
+        local names = GetTabActiveFunctionNames(tabButton)
+        local count = #names
+        if view.Badge and view.Badge.Parent then
+            view.Badge.Text = count > 99 and "99+" or tostring(count)
+            view.Badge.Visible = count > 0
+            view.Badge:SetAttribute("THUBActiveFunctionCount", count)
+        end
+        if view.TitleContainer and view.TitleContainer.Parent then
+            view.TitleContainer.Size = UDim2.new(1, count > 0 and -54 or -28, 1, 0)
+        end
+        if view.Summary and view.Summary.Parent then
+            local summary = "Enabled: " .. tostring(count)
+            if count > 0 then
+                local preview = {}
+                for index = 1, math.min(2, count) do table.insert(preview, names[index]) end
+                if count > 2 then table.insert(preview, "+" .. tostring(count - 2)) end
+                summary = summary .. " · " .. table.concat(preview, " · ")
+            end
+            view.Summary.Text = summary
+            view.Summary.TextColor3 = count > 0 and getgenv().UIColor["Page Selected Color"] or getgenv().UIColor["Placeholder Text Color"]
+            view.Summary:SetAttribute("THUBActiveFunctionCount", count)
+        end
+        view.Names = names
+        return count
+    end
+    Library._RefreshTabActivityViews = function()
+        for tabButton in pairs(THUBTabActivityViews) do RefreshTabActivity(tabButton) end
+        return true
+    end
+    local function ShowTabActivityTooltip(target, tabButton)
+        local names = GetTabActiveFunctionNames(tabButton)
+        if #names == 0 then
+            ShowTooltip(target, "No enabled functions")
+            return
+        end
+        local lines = {}
+        for index = 1, math.min(10, #names) do table.insert(lines, "• " .. names[index]) end
+        if #names > 10 then table.insert(lines, "+" .. tostring(#names - 10) .. " more") end
+        ShowTooltip(target, "Enabled functions:\n" .. table.concat(lines, "\n"))
+    end
     local SidebarCategoryByName = {}
     local SidebarHomeTabs = {}
     local SidebarAllTabs = {}
@@ -3837,6 +4106,7 @@ addTMark(Ruafimg)
 		local LineCorner = Instance.new("UICorner")
 		local TabTitleContainer = Instance.new("Frame")
 		local TabTitle = Instance.new("TextLabel")
+        local TabActivityBadge = Instance.new("TextLabel")
         local TabIconBadge = Instance.new("Frame")
         local TabIconImage = Instance.new("ImageLabel")
         local TabIconScale = Instance.new("UIScale")
@@ -3983,6 +4253,29 @@ addTMark(Ruafimg)
         TabTitle.TextTruncate = Enum.TextTruncate.AtEnd
 		TabTitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
 
+        TabActivityBadge.Name = "THUBTabActiveCount"
+        TabActivityBadge.Parent = Frame
+        TabActivityBadge:SetAttribute("THUBPaletteRole", "tab-active-badge")
+        TabActivityBadge:SetAttribute("THUBTabName", Page_Name)
+        TabActivityBadge.AnchorPoint = Vector2.new(1, 0.5)
+        TabActivityBadge.Position = UDim2.new(1, -5, 0.5, 0)
+        TabActivityBadge.Size = UDim2.fromOffset(18, 16)
+        TabActivityBadge.BackgroundColor3 = getgenv().UIColor["Background 3 Color"]
+        TabActivityBadge.BackgroundTransparency = 0.14
+        TabActivityBadge.BorderSizePixel = 0
+        TabActivityBadge.Font = Enum.Font.GothamMedium
+        TabActivityBadge.Text = "0"
+        TabActivityBadge.TextColor3 = getgenv().UIColor["GUI Text Color"]
+        TabActivityBadge.TextSize = 9
+        TabActivityBadge.TextTruncate = Enum.TextTruncate.AtEnd
+        TabActivityBadge.TextXAlignment = Enum.TextXAlignment.Center
+        TabActivityBadge.TextYAlignment = Enum.TextYAlignment.Center
+        TabActivityBadge.Visible = false
+        TabActivityBadge.ZIndex = 4
+        local TabActivityBadgeCorner = Instance.new("UICorner")
+        TabActivityBadgeCorner.CornerRadius = UDim.new(0, 6)
+        TabActivityBadgeCorner.Parent = TabActivityBadge
+
 		PageButton.Name = "PageButton"
 		PageButton.Parent = PageName
 		PageButton.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
@@ -4030,6 +4323,7 @@ addTMark(Ruafimg)
 		local CurrentPage = PageCounter
 		PageCounter = PageCounter + 1
 		PageContainer.Name = "Page" .. CurrentPage
+        PageContainer:SetAttribute("THUBTabName", Page_Name)
 		PageContainer.Parent = MainPage
 		PageContainer.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]
 		PageContainer.Position = UDim2.new(0, 0, 0, 0)
@@ -4164,6 +4458,47 @@ addTMark(Ruafimg)
 		SearchBox.PlaceholderText = "Search..."
 		SearchBox.PlaceholderColor3 = getgenv().UIColor["Placeholder Text Color"]
 		SearchBox.TextColor3 = getgenv().UIColor["Text Color"]
+
+        local ActiveFunctionSummary = Instance.new("TextLabel")
+        ActiveFunctionSummary.Name = "THUBActiveFunctionSummary"
+        ActiveFunctionSummary.Parent = PageContainer
+        ActiveFunctionSummary:SetAttribute("THUBTabName", Page_Name)
+        ActiveFunctionSummary.Position = UDim2.new(0, 6, 0, 5)
+        ActiveFunctionSummary.Size = UDim2.new(1, -38, 0, 20)
+        ActiveFunctionSummary.BackgroundTransparency = 1
+        ActiveFunctionSummary.BorderSizePixel = 0
+        ActiveFunctionSummary.Active = true
+        ActiveFunctionSummary.Font = Enum.Font.GothamMedium
+        ActiveFunctionSummary.Text = "Enabled: 0"
+        ActiveFunctionSummary.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+        ActiveFunctionSummary.TextSize = 10
+        ActiveFunctionSummary.TextTruncate = Enum.TextTruncate.AtEnd
+        ActiveFunctionSummary.TextWrapped = false
+        ActiveFunctionSummary.TextXAlignment = Enum.TextXAlignment.Left
+        ActiveFunctionSummary.TextYAlignment = Enum.TextYAlignment.Center
+        ActiveFunctionSummary.Visible = true
+        ActiveFunctionSummary.ZIndex = 3
+        Library:AddCleanup(PageSearch:GetPropertyChangedSignal("Size"):Connect(function()
+            local searchExpanded = PageSearch.Size.X.Offset > 20
+            ActiveFunctionSummary.Visible = not searchExpanded
+            if searchExpanded then HideTooltip(ActiveFunctionSummary) end
+        end))
+
+        THUBTabActivityViews[PageName] = {
+            Badge = TabActivityBadge,
+            Summary = ActiveFunctionSummary,
+            TitleContainer = TabTitleContainer,
+            Names = {},
+        }
+        ActiveFunctionSummary.MouseEnter:Connect(function()
+            ShowTabActivityTooltip(ActiveFunctionSummary, PageName)
+        end)
+        ActiveFunctionSummary.MouseLeave:Connect(function() HideTooltip(ActiveFunctionSummary) end)
+        TabActivityBadge.MouseEnter:Connect(function()
+            ShowTabActivityTooltip(TabActivityBadge, PageName)
+        end)
+        TabActivityBadge.MouseLeave:Connect(function() HideTooltip(TabActivityBadge) end)
+        RefreshTabActivity(PageName)
 		
 		local Openned = false 
 
@@ -4932,6 +5267,7 @@ addTMark(Ruafimg)
 				    if Callback then
 				        pcall(Callback, Default)
 				    end
+                    RefreshTabActivity(PageName)
 				end
 				ToggleButton.MouseButton1Down:Connect(function()
 					ButtonClick()
@@ -4951,7 +5287,8 @@ addTMark(Ruafimg)
                     Element = ToggleFrame,
                     SectionName = Section_Name,
                     TabName = Page_Name,
-                    TabButton = PageName
+                    TabButton = PageName,
+                    GetActiveState = function() return Default == true end,
                 }
                 table.insert(getgenv().AllControls, controlData)
                 RegisterConfigControl(controlData, Setting.ConfigKey or Setting.Id or idk, "Toggle",
@@ -4962,6 +5299,7 @@ addTMark(Ruafimg)
                 if Callback and Default ~= nil then
                     pcall(Callback, Default)
                 end
+                RefreshTabActivity(PageName)
                 BindTooltip(ToggleFrame, Setting.Tooltip)
                 
 				return toggleFunction
@@ -8515,6 +8853,48 @@ end
         Desc = "Disconnect tracked UI/runtime tasks and remove the T HUB screens.",
         Callback = function() Library:Destroy("user_unload") end,
     })
+
+    local function OpenSocialLink(channelName, url)
+        url = tostring(url or "")
+        if url:sub(1, 8) ~= "https://" then return false end
+        local guiService
+        local okService, serviceResult = pcall(function() return game:GetService("GuiService") end)
+        if okService then guiService = serviceResult end
+        if guiService then
+            local okOpen, openResult = pcall(function() return guiService:OpenBrowserWindow(url) end)
+            if okOpen and openResult ~= false then
+                Library:Notify({ Title = channelName, Description = "Opening channel in your browser.", Duration = 3 })
+                return true
+            end
+        end
+        local copied = CopyTHUBText(url)
+        if copied then
+            Library:Notify({ Title = channelName, Description = "Link copied to clipboard.", Duration = 3 })
+            return true
+        end
+        Library:Notify({ Title = channelName, Description = url, Duration = 8 })
+        return false
+    end
+
+    local CommunityTab = Main_Function:AddTab("T HUB Community")
+    Main_Function.CommunityTab = CommunityTab
+    Library.CommunityTab = CommunityTab
+    local community = CommunityTab:AddLeftGroupbox("Official Channels")
+    community:AddLabel("Tap a channel to open it; if the browser is blocked, the link is copied.")
+    for _, channel in ipairs({
+        { "Web", Library.SocialLinks.Web },
+        { "YouTube", Library.SocialLinks.YouTube },
+        { "TikTok", Library.SocialLinks.TikTok },
+        { "Discord", Library.SocialLinks.Discord },
+    }) do
+        local channelName, channelUrl = channel[1], channel[2]
+        community:AddButton({
+            Title = channelName,
+            Tooltip = channelUrl,
+            ActionText = "Open",
+            Callback = function() OpenSocialLink(channelName, channelUrl) end,
+        })
+    end
 
     Library._SyncThemeUI = function()
         local themeHandle = SettingsHandles.Theme
