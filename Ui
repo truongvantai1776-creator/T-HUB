@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r32"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r33"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -2004,7 +2004,7 @@ end
 Library_Function.NotiGui = Instance.new('ScreenGui')
 Library_Function.NotiGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.NotiGui.Name = 'T HUB Notification'
-Library_Function.NotiGui.IgnoreGuiInset = true
+Library_Function.NotiGui.IgnoreGuiInset = false
 Library_Function.NotiGui.ResetOnSpawn = false
 Library_Function.NotiGui.DisplayOrder = Library_Function.Gui.DisplayOrder + 10
 AttachTHUBLocalization(Library_Function.NotiGui)
@@ -2012,16 +2012,10 @@ AttachTHUBLocalization(Library_Function.NotiGui)
 Library_Function.HideGui = Instance.new('ScreenGui')
 Library_Function.HideGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.HideGui.Name = 'T HUB Button'
-Library_Function.HideGui.IgnoreGuiInset = true
+Library_Function.HideGui.IgnoreGuiInset = false
 Library_Function.HideGui.ResetOnSpawn = false
 Library_Function.HideGui.DisplayOrder = Library_Function.NotiGui.DisplayOrder + 10
 AttachTHUBLocalization(Library_Function.HideGui)
-
-local function GetTHUBTopInset()
-    local okInset, inset = pcall(function() return game:GetService("GuiService"):GetGuiInset() end)
-    if okInset and typeof(inset) == "Vector2" then return math.max(0, inset.Y) end
-    return 0
-end
 
 local btnHide = Instance.new('TextButton', Library_Function.HideGui)
 btnHide.Name = "T_HUB_DynamicIslandOpener"
@@ -2033,8 +2027,8 @@ btnHide.Selectable = false
 btnHide.Active = true
 btnHide.Text = ""
 btnHide.AnchorPoint = Vector2.new(0.5, 0)
-btnHide.Size = UDim2.fromOffset(190, 46)
-btnHide.Position = UDim2.new(0.5, 0, 0, math.floor(math.max(6, GetTHUBTopInset() + 6)))
+btnHide.Size = UDim2.fromOffset(158, 38)
+btnHide.Position = UDim2.new(0.5, 0, 0, 0)
 btnHide.ZIndex = 20
 btnHide:SetAttribute("THUBOpenerStyle", "dynamic-island-inspired")
 
@@ -2061,8 +2055,8 @@ btnHideStroke.Parent = btnHideFrame
 local imgHide = Instance.new('ImageLabel', btnHide)
 imgHide.Name = "T_HUB_DynamicIslandLogo"
 imgHide.AnchorPoint = Vector2.new(0, 0.5)
-imgHide.Position = UDim2.new(0, 10, 0.5, 0)
-imgHide.Size = UDim2.fromOffset(27, 27)
+imgHide.Position = UDim2.new(0, 8, 0.5, 0)
+imgHide.Size = UDim2.fromOffset(22, 22)
 imgHide.BackgroundTransparency = 1
 imgHide.BorderSizePixel = 0
 imgHide.Active = false
@@ -2084,12 +2078,12 @@ local btnHideTitle = Instance.new("TextLabel")
 btnHideTitle.Name = "T_HUB_DynamicIslandTitle"
 btnHideTitle.Parent = btnHide
 btnHideTitle.BackgroundTransparency = 1
-btnHideTitle.Position = UDim2.fromOffset(47, 6)
-btnHideTitle.Size = UDim2.new(1, -78, 0, 17)
+btnHideTitle.Position = UDim2.fromOffset(38, 3)
+btnHideTitle.Size = UDim2.new(1, -64, 0, 14)
 btnHideTitle.Font = Enum.Font.FredokaOne
 btnHideTitle.Text = "T HUB"
 btnHideTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
-btnHideTitle.TextSize = 12
+btnHideTitle.TextSize = 11
 btnHideTitle.TextXAlignment = Enum.TextXAlignment.Left
 btnHideTitle.TextTruncate = Enum.TextTruncate.AtEnd
 btnHideTitle.ZIndex = 22
@@ -2098,12 +2092,12 @@ local btnHideStatus = Instance.new("TextLabel")
 btnHideStatus.Name = "T_HUB_DynamicIslandStatus"
 btnHideStatus.Parent = btnHide
 btnHideStatus.BackgroundTransparency = 1
-btnHideStatus.Position = UDim2.fromOffset(47, 24)
-btnHideStatus.Size = UDim2.new(1, -77, 0, 12)
+btnHideStatus.Position = UDim2.fromOffset(38, 19)
+btnHideStatus.Size = UDim2.new(1, -64, 0, 10)
 btnHideStatus.Font = Enum.Font.GothamMedium
 btnHideStatus.Text = getgenv().UIToggled and "Tap to hide UI" or "Tap to open UI"
 btnHideStatus.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
-btnHideStatus.TextSize = 9
+btnHideStatus.TextSize = 8
 btnHideStatus.TextXAlignment = Enum.TextXAlignment.Left
 btnHideStatus.TextTruncate = Enum.TextTruncate.AtEnd
 btnHideStatus.ZIndex = 22
@@ -2112,8 +2106,8 @@ local btnHideDot = Instance.new("Frame")
 btnHideDot.Name = "T_HUB_DynamicIslandStatusDot"
 btnHideDot.Parent = btnHide
 btnHideDot.AnchorPoint = Vector2.new(1, 0.5)
-btnHideDot.Position = UDim2.new(1, -11, 0.5, 0)
-btnHideDot.Size = UDim2.fromOffset(7, 7)
+btnHideDot.Position = UDim2.new(1, -9, 0.5, 0)
+btnHideDot.Size = UDim2.fromOffset(6, 6)
 btnHideDot.BackgroundColor3 = getgenv().UIColor["Title Text Color"]
 btnHideDot.BorderSizePixel = 0
 btnHideDot.ZIndex = 22
@@ -2776,39 +2770,30 @@ function Library:CreateWindow(Setting)
         local viewSize = camera and camera.ViewportSize or viewport
         local viewWidth = math.max(1, viewSize.X)
         local viewHeight = math.max(1, viewSize.Y)
-        local topInset = GetTHUBTopInset()
         if not btnHide:GetAttribute("THUBUserMoved") then
-            local safeTop = math.floor(math.max(6, topInset + 6))
             if btnHide.Position.X.Scale ~= 0.5 or btnHide.Position.X.Offset ~= 0
-                or btnHide.Position.Y.Scale ~= 0 or btnHide.Position.Y.Offset ~= safeTop then
-                btnHide.Position = UDim2.new(0.5, 0, 0, safeTop)
+                or btnHide.Position.Y.Scale ~= 0 or btnHide.Position.Y.Offset ~= 0 then
+                btnHide.Position = UDim2.new(0.5, 0, 0, 0)
             end
         end
 
-        local openerPosition = btnHide.AbsolutePosition
-        local openerSize = btnHide.AbsoluteSize
-        local openerWidth = openerSize.X > 0 and openerSize.X or 190
-        local openerHeight = openerSize.Y > 0 and openerSize.Y or 46
-        local openerX = openerPosition.X
-        local openerY = openerPosition.Y
-        if openerY <= 0 then openerY = math.floor(math.max(6, topInset + 6)) end
+        -- Both ScreenGuis use the same safe-area coordinate origin, so mirror the pill's
+        -- UDim2 anchor directly instead of mixing AbsolutePosition with viewport offsets.
+        local openerPosition = btnHide.Position
+        local openerHeight = btnHide.Size.Y.Offset
+        local topOffset = openerPosition.Y.Offset + openerHeight + 6
         local desiredWidth = math.min(420, math.max(240, math.floor(viewWidth * 0.36)))
         local width = math.min(desiredWidth, math.max(1, viewWidth - 24))
-        local openerCenterX = openerX + openerWidth * 0.5
-        if openerWidth <= 1 or (openerX == 0 and btnHide.AbsoluteSize.X <= 0) then openerCenterX = viewWidth * 0.5 end
-        if viewWidth > width + 24 then
-            openerCenterX = math.clamp(openerCenterX, width * 0.5 + 12, viewWidth - width * 0.5 - 12)
-        else
-            openerCenterX = viewWidth * 0.5
-        end
-        local topOffset = math.floor(math.max(topInset + 10, openerY + openerHeight + 12))
         local height = math.max(1, math.min(360, viewHeight - topOffset - 12))
         NotiContainer.AnchorPoint = Vector2.new(0.5, 0)
         NotiContainer.Size = UDim2.fromOffset(width, height)
-        NotiContainer.Position = UDim2.fromOffset(math.floor(openerCenterX), topOffset)
+        NotiContainer.Position = UDim2.new(
+            openerPosition.X.Scale, openerPosition.X.Offset,
+            openerPosition.Y.Scale, topOffset
+        )
         NotiContainer:SetAttribute("THUBPlacement", "top-center")
         NotiContainer:SetAttribute("THUBAnchoredToOpener", true)
-        NotiContainer:SetAttribute("THUBOpenerBottom", math.floor(openerY + openerHeight))
+        NotiContainer:SetAttribute("THUBOpenerBottom", openerPosition.Y.Offset + openerHeight)
         NotiContainer:SetAttribute("THUBTopOffset", topOffset)
         return "top-center", width, height
     end
