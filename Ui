@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r28"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r29"
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
     if existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
@@ -2445,8 +2445,8 @@ function Library:CreateWindow(Setting)
 	Main.AnchorPoint = Vector2.new(0.5, 0.5)
     local currentCamera = workspace.CurrentCamera
     local viewport = currentCamera and currentCamera.ViewportSize or Vector2.new(1280, 720)
-    local THUBWindowWidth = math.floor(math.min(620, math.max(320, viewport.X * 0.80)))
-    local THUBWindowHeight = math.floor(math.min(400, math.max(250, viewport.Y * 0.82)))
+    local THUBWindowWidth = math.floor(math.min(680, math.max(320, viewport.X * 0.84)))
+    local THUBWindowHeight = math.floor(math.min(440, math.max(270, viewport.Y * 0.84)))
     -- The shell follows Sora: full-height floating sidebar plus a two-line header over content.
     local THUBHeaderHeight = 0
     local THUBContentHeaderHeight = 32
@@ -2455,8 +2455,8 @@ function Library:CreateWindow(Setting)
     local THUBContentPageHeight = math.max(120, THUBWindowHeight - THUBContentPageTop - 8)
     local THUBBodyHeight = math.max(160, THUBWindowHeight - THUBHeaderHeight)
     local THUBSidebarInset = 8
-    -- Sora proportions: approximately one fifth of the compact window, with a safe small-screen floor.
-    local THUBSidebarWidth = math.floor(math.clamp(THUBWindowWidth * 0.205, 118, 132))
+    -- Give the navigation just over one fifth of the responsive window so wrapped tab names stay readable.
+    local THUBSidebarWidth = math.floor(math.clamp(THUBWindowWidth * 0.225, 118, 154))
     local THUBCompactSidebar = THUBSidebarWidth < 145
     local THUBNarrowSidebar = THUBSidebarWidth < 120
     local THUBProfileCardHeight = THUBCompactSidebar and 44 or 50
@@ -2675,7 +2675,7 @@ function Library:CreateWindow(Setting)
         return mode
     end
 
-    local densityFactors = { Compact = 0.86, Default = 0.93, Comfortable = 1.0 }
+    local densityFactors = { Compact = 0.84, Default = 0.90, Comfortable = 0.97 }
     local densityBaselines = setmetatable({}, { __mode = "k" })
     local function ApplyDensityToObject(obj)
         if not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
@@ -3152,7 +3152,7 @@ addTMark(Ruafimg)
 	ControlList.BorderColor3 = Color3.fromRGB(27, 42, 53)
 	ControlList.BorderSizePixel = 0
 	ControlList.Position = UDim2.new(0, 0, 0, 56)
-	ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 71))
+	ControlList.Size = UDim2.new(1, -1, 1, -(THUBProfileCardHeight + 71))
 	ControlList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
 	ControlList.CanvasSize = UDim2.new(0, 0, 0, 0)
 	ControlList.ScrollBarThickness = 2
@@ -3161,7 +3161,7 @@ addTMark(Ruafimg)
 	ControlList.TopImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
     ControlList.ScrollingEnabled = true
     ControlList.ScrollingDirection = Enum.ScrollingDirection.Y
-    ControlList.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+	ControlList.VerticalScrollBarInset = Enum.ScrollBarInset.None
 
 	UIListLayout.Parent = ControlList
 	UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -3243,7 +3243,7 @@ addTMark(Ruafimg)
     SidebarSectionLabel.Visible = THUBNarrowSidebar
     if THUBNarrowSidebar then
         ControlList.Position = UDim2.new(0, 0, 0, 70)
-        ControlList.Size = UDim2.new(1, -5, 1, -(THUBProfileCardHeight + 85))
+        ControlList.Size = UDim2.new(1, -1, 1, -(THUBProfileCardHeight + 85))
     end
 
     -- Sora-inspired account row: T HUB retains its own profile details in the matched charcoal style.
@@ -4129,7 +4129,7 @@ addTMark(Ruafimg)
                     categoryHeading.Name = "T_HUB_Category_" .. tostring(#SidebarCategoryRows + 1)
                     categoryHeading.Parent = ControlList
                     categoryHeading.BackgroundTransparency = 1
-                    categoryHeading.Size = UDim2.new(1, -10, 0, 14)
+                    categoryHeading.Size = UDim2.new(1, -4, 0, 14)
                     categoryHeading.Font = Enum.Font.GothamMedium
                     categoryHeading.Text = sidebarCategory
                     categoryHeading.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
@@ -4147,7 +4147,7 @@ addTMark(Ruafimg)
         end
 		PageName.BackgroundColor3 = Color3.fromRGB(230, 230, 230)
 		PageName.BackgroundTransparency = 1.000
-		PageName.Size = UDim2.new(1, -10, 0, 28)
+		PageName.Size = UDim2.new(1, -4, 0, 28)
         ReflowSoraSidebar()
 
 		Frame.Parent = PageName
@@ -4155,8 +4155,8 @@ addTMark(Ruafimg)
         Frame:SetAttribute("THUBSelected", false)
 		Frame.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
 		Frame.BackgroundTransparency = 0.96
-		Frame.Position = UDim2.new(0, 4, 0, 0)
-		Frame.Size = UDim2.new(1, -8, 1, 0)
+		Frame.Position = UDim2.new(0, 2, 0, 0)
+		Frame.Size = UDim2.new(1, -4, 1, 0)
 
         local TabOutline = Instance.new("UIStroke")
         TabOutline.Name = "TabOutline"
@@ -4250,8 +4250,39 @@ addTMark(Ruafimg)
 		TabTitle.TextColor3 = Color3.fromRGB(230, 230, 230)
 		TabTitle.TextSize = 10.000
 		TabTitle.TextXAlignment = Enum.TextXAlignment.Left
-        TabTitle.TextTruncate = Enum.TextTruncate.AtEnd
+        TabTitle.TextYAlignment = Enum.TextYAlignment.Center
+        TabTitle.TextWrapped = true
+        TabTitle.TextTruncate = Enum.TextTruncate.None
 		TabTitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
+
+        local function UpdateSidebarTabHeight()
+            task.defer(function()
+                if not (PageName.Parent and TabTitle.Parent) then return end
+                local uiScale = tonumber(MainUIScale.Scale) or 1
+                if uiScale <= 0 then uiScale = 1 end
+                local textWidth = TabTitle.AbsoluteSize.X / uiScale
+                if textWidth <= 1 then return end
+                local okBounds, wrappedBounds = pcall(function()
+                    return TooltipTextService:GetTextSize(
+                        TabTitle.Text,
+                        TabTitle.TextSize,
+                        TabTitle.Font,
+                        Vector2.new(textWidth, 2048)
+                    )
+                end)
+                local rowHeight = 28
+                if okBounds and wrappedBounds then
+                    rowHeight = math.max(28, math.ceil(wrappedBounds.Y + 8))
+                end
+                if PageName.Parent and PageName.Size.Y.Offset ~= rowHeight then
+                    PageName.Size = UDim2.new(1, -4, 0, rowHeight)
+                end
+            end)
+        end
+        for _, propertyName in ipairs({ "AbsoluteSize", "Text", "TextSize" }) do
+            Library:AddCleanup(TabTitle:GetPropertyChangedSignal(propertyName):Connect(UpdateSidebarTabHeight))
+        end
+        UpdateSidebarTabHeight()
 
         TabActivityBadge.Name = "THUBTabActiveCount"
         TabActivityBadge.Parent = Frame
