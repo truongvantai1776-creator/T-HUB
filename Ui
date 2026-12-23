@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r38"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r39"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -2049,6 +2049,7 @@ btnHide:SetAttribute("THUBInitialTopInset", 12)
 btnHide:SetAttribute("THUBDragBounds", "screen-interior")
 btnHide:SetAttribute("THUBDragEnabled", true)
 btnHide:SetAttribute("THUBDragInterpolation", "frame-direct")
+btnHide:SetAttribute("THUBDragStartMode", "relative-udim")
 btnHide:SetAttribute("THUBMainDragIsolation", true)
 
 local btnHideFrame = Instance.new('Frame', btnHide)
@@ -2243,7 +2244,7 @@ if true then
     local workspaceService = game:GetService("Workspace")
     local UserInputService = game:GetService("UserInputService")
     local dragging = false
-    local dragInput, dragStart, dragStartAbsolutePosition
+    local dragInput, dragStart, dragStartPosition
     local holdTime = 0.04
     local holdStarted = 0
     local edgeMargin = 12
@@ -2287,11 +2288,12 @@ if true then
     end
 
     local function update(input)
-        if not dragStart or not dragStartAbsolutePosition then return end
+        if not dragStart or not dragStartPosition then return end
         local delta = input.Position - dragStart
-        local targetPosition = UDim2.fromOffset(
-            dragStartAbsolutePosition.X + delta.X + button.AbsoluteSize.X * button.AnchorPoint.X,
-            dragStartAbsolutePosition.Y + delta.Y + button.AbsoluteSize.Y * button.AnchorPoint.Y
+        -- Preserve the original UDim scale on first move; this avoids re-anchoring jumps on first drag.
+        local targetPosition = UDim2.new(
+            dragStartPosition.X.Scale, dragStartPosition.X.Offset + delta.X,
+            dragStartPosition.Y.Scale, dragStartPosition.Y.Offset + delta.Y
         )
         if type(Library._ConstrainFloatingOpenerPosition) == "function" then
             targetPosition = Library._ConstrainFloatingOpenerPosition(targetPosition)
@@ -2304,7 +2306,7 @@ if true then
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             holdStarted = tick()
             dragStart = input.Position
-            dragStartAbsolutePosition = button.AbsolutePosition
+            dragStartPosition = button.Position
             dragInput = input.UserInputType == Enum.UserInputType.Touch and input or nil
             Library._FloatingOpenerDragActive = true
             Library._FloatingOpenerWasDragged = false
@@ -2317,7 +2319,7 @@ if true then
             holdStarted = 0
             dragInput = nil
             dragStart = nil
-            dragStartAbsolutePosition = nil
+            dragStartPosition = nil
             Library._FloatingOpenerDragActive = false
             if Library._FloatingOpenerWasDragged then
                 task.delay(0.25, function()
