@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r31"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r32"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -367,6 +367,13 @@ local function SafeTHUBHexColor(value)
     local hex = value:gsub("^#", "")
     if #hex ~= 6 or not tonumber(hex, 16) then return nil end
     return Color3.fromRGB(tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16))
+end
+
+local function AddTHUBCorner(parent, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = radius
+    corner.Parent = parent
+    return corner
 end
 
 local function LoadTHUBPersistentSettings()
@@ -3522,22 +3529,22 @@ addTMark(Ruafimg)
     ProfileCard.Text = ""
     ProfileCard.ZIndex = 20
     ProfileCard.ClipsDescendants = true
-    local ProfileCardCorner = Instance.new("UICorner")
-    ProfileCardCorner.CornerRadius = UDim.new(0.5, 0)
-    ProfileCardCorner.Parent = ProfileCard
+    AddTHUBCorner(ProfileCard, UDim.new(0.5, 0))
     local ProfileCardStroke = Instance.new("UIStroke")
     ProfileCardStroke.Color = getgenv().UIColor["Border Color"]
     ProfileCardStroke.Transparency = 0.45
     ProfileCardStroke.Thickness = 1
     ProfileCardStroke.Parent = ProfileCard
-    local ProfileCardGradient = Instance.new("UIGradient")
-    ProfileCardGradient.Name = "T_HUB_ProfileGradient"
-    ProfileCardGradient.Color = ColorSequence.new{
-        ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 2 Color"]),
-        ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 1 Color"])
-    }
-    ProfileCardGradient.Rotation = 15
-    ProfileCardGradient.Parent = ProfileCard
+    do
+        local profileGradient = Instance.new("UIGradient")
+        profileGradient.Name = "T_HUB_ProfileGradient"
+        profileGradient.Color = ColorSequence.new{
+            ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 2 Color"]),
+            ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 1 Color"])
+        }
+        profileGradient.Rotation = 15
+        profileGradient.Parent = ProfileCard
+    end
 
     local ProfileAvatar = Instance.new("ImageLabel")
     ProfileAvatar.Name = "ProfileAvatar"
@@ -3550,14 +3557,14 @@ addTMark(Ruafimg)
     ProfileAvatar.Image = LocalPlayer and ("rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=150&h=150") or ""
     ProfileAvatar.ScaleType = Enum.ScaleType.Crop
     ProfileAvatar.ZIndex = 22
-    local ProfileAvatarCorner = Instance.new("UICorner")
-    ProfileAvatarCorner.CornerRadius = UDim.new(1, 0)
-    ProfileAvatarCorner.Parent = ProfileAvatar
-    local ProfileAvatarStroke = Instance.new("UIStroke")
-    ProfileAvatarStroke.Color = getgenv().UIColor["Title Text Color"]
-    ProfileAvatarStroke.Thickness = 1
-    ProfileAvatarStroke.Transparency = 0.2
-    ProfileAvatarStroke.Parent = ProfileAvatar
+    AddTHUBCorner(ProfileAvatar, UDim.new(1, 0))
+    do
+        local avatarStroke = Instance.new("UIStroke")
+        avatarStroke.Color = getgenv().UIColor["Title Text Color"]
+        avatarStroke.Thickness = 1
+        avatarStroke.Transparency = 0.2
+        avatarStroke.Parent = ProfileAvatar
+    end
     local ProfilePresence = Instance.new("Frame")
     ProfilePresence.Name = "ProfilePresence"
     ProfilePresence.Parent = ProfileCard
@@ -3567,13 +3574,13 @@ addTMark(Ruafimg)
     ProfilePresence.BackgroundColor3 = Color3.fromRGB(72, 210, 145)
     ProfilePresence.BorderSizePixel = 0
     ProfilePresence.ZIndex = 24
-    local ProfilePresenceCorner = Instance.new("UICorner")
-    ProfilePresenceCorner.CornerRadius = UDim.new(1, 0)
-    ProfilePresenceCorner.Parent = ProfilePresence
-    local ProfilePresenceStroke = Instance.new("UIStroke")
-    ProfilePresenceStroke.Color = getgenv().UIColor["Background 2 Color"]
-    ProfilePresenceStroke.Thickness = 1.5
-    ProfilePresenceStroke.Parent = ProfilePresence
+    AddTHUBCorner(ProfilePresence, UDim.new(1, 0))
+    do
+        local presenceStroke = Instance.new("UIStroke")
+        presenceStroke.Color = getgenv().UIColor["Background 2 Color"]
+        presenceStroke.Thickness = 1.5
+        presenceStroke.Parent = ProfilePresence
+    end
 
     local ProfileDisplayName = Instance.new("TextLabel")
     ProfileDisplayName.Name = "ProfileDisplayName"
@@ -3603,112 +3610,100 @@ addTMark(Ruafimg)
     ProfileUsername.TextTruncate = Enum.TextTruncate.AtEnd
     ProfileUsername.ZIndex = 23
 
-    local ProfileChevron = Instance.new("TextLabel")
-    ProfileChevron.Name = "ProfileChevron"
-    ProfileChevron.Parent = ProfileCard
-    ProfileChevron.BackgroundTransparency = 1
-    ProfileChevron.AnchorPoint = Vector2.new(1, 0.5)
-    ProfileChevron.Position = UDim2.new(1, -7, 0.5, 0)
-    ProfileChevron.Size = UDim2.fromOffset(16, 22)
-    ProfileChevron.Visible = false
-    ProfileChevron.Font = Enum.Font.FredokaOne
-    ProfileChevron.Text = "⌄"
-    ProfileChevron.TextColor3 = getgenv().UIColor["GUI Text Color"]
-    ProfileChevron.TextSize = 14
-    ProfileChevron.ZIndex = 23
+    local ProfilePrivacy = {}
+    do
+        local privacyToggle = Instance.new("TextButton")
+        privacyToggle.Name = "T_HUB_ProfilePrivacyToggle"
+        privacyToggle.Parent = PageControl
+        privacyToggle.AnchorPoint = Vector2.new(1, 0.5)
+        privacyToggle.Position = UDim2.new(1, -14, 1, -(THUBProfileCardHeight - 7))
+        privacyToggle.Size = UDim2.fromOffset(20, 18)
+        privacyToggle.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
+        privacyToggle.BackgroundTransparency = 0.78
+        privacyToggle.BorderSizePixel = 0
+        privacyToggle.AutoButtonColor = false
+        privacyToggle.Selectable = false
+        privacyToggle.Text = ""
+        privacyToggle.ZIndex = 28
+        privacyToggle:SetAttribute("THUBPaletteRole", "identity-eye-button")
 
-    local ProfilePrivacyToggle = Instance.new("TextButton")
-    ProfilePrivacyToggle.Name = "T_HUB_ProfilePrivacyToggle"
-    ProfilePrivacyToggle.Parent = PageControl
-    ProfilePrivacyToggle.AnchorPoint = Vector2.new(1, 0.5)
-    ProfilePrivacyToggle.Position = UDim2.new(1, -14, 1, -(THUBProfileCardHeight - 7))
-    ProfilePrivacyToggle.Size = UDim2.fromOffset(20, 18)
-    ProfilePrivacyToggle.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-    ProfilePrivacyToggle.BackgroundTransparency = 0.78
-    ProfilePrivacyToggle.BorderSizePixel = 0
-    ProfilePrivacyToggle.AutoButtonColor = false
-    ProfilePrivacyToggle.Selectable = false
-    ProfilePrivacyToggle.Text = ""
-    ProfilePrivacyToggle.ZIndex = 28
-    ProfilePrivacyToggle:SetAttribute("THUBPaletteRole", "identity-eye-button")
-    local ProfilePrivacyToggleCorner = Instance.new("UICorner")
-    ProfilePrivacyToggleCorner.CornerRadius = UDim.new(1, 0)
-    ProfilePrivacyToggleCorner.Parent = ProfilePrivacyToggle
+        local function round(parent)
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(1, 0)
+            corner.Parent = parent
+        end
+        round(privacyToggle)
 
-    local ProfileEyeOutline = Instance.new("Frame")
-    ProfileEyeOutline.Name = "T_HUB_ProfileEyeOutline"
-    ProfileEyeOutline.Parent = ProfilePrivacyToggle
-    ProfileEyeOutline.AnchorPoint = Vector2.new(0.5, 0.5)
-    ProfileEyeOutline.Position = UDim2.fromScale(0.5, 0.5)
-    ProfileEyeOutline.Size = UDim2.fromOffset(13, 8)
-    ProfileEyeOutline.BackgroundTransparency = 1
-    ProfileEyeOutline.BorderSizePixel = 0
-    ProfileEyeOutline.ZIndex = 29
-    local ProfileEyeOutlineCorner = Instance.new("UICorner")
-    ProfileEyeOutlineCorner.CornerRadius = UDim.new(1, 0)
-    ProfileEyeOutlineCorner.Parent = ProfileEyeOutline
-    local ProfileEyeOutlineStroke = Instance.new("UIStroke")
-    ProfileEyeOutlineStroke.Thickness = 1.2
-    ProfileEyeOutlineStroke.Color = getgenv().UIColor["GUI Text Color"]
-    ProfileEyeOutlineStroke:SetAttribute("THUBPaletteRole", "identity-eye-outline")
-    ProfileEyeOutlineStroke.Parent = ProfileEyeOutline
+        local eyeOutline = Instance.new("Frame")
+        eyeOutline.Name = "T_HUB_ProfileEyeOutline"
+        eyeOutline.Parent = privacyToggle
+        eyeOutline.AnchorPoint = Vector2.new(0.5, 0.5)
+        eyeOutline.Position = UDim2.fromScale(0.5, 0.5)
+        eyeOutline.Size = UDim2.fromOffset(13, 8)
+        eyeOutline.BackgroundTransparency = 1
+        eyeOutline.BorderSizePixel = 0
+        eyeOutline.ZIndex = 29
+        round(eyeOutline)
+        local eyeOutlineStroke = Instance.new("UIStroke")
+        eyeOutlineStroke.Thickness = 1.2
+        eyeOutlineStroke.Color = getgenv().UIColor["GUI Text Color"]
+        eyeOutlineStroke:SetAttribute("THUBPaletteRole", "identity-eye-outline")
+        eyeOutlineStroke.Parent = eyeOutline
 
-    local ProfileEyePupil = Instance.new("Frame")
-    ProfileEyePupil.Name = "T_HUB_ProfileEyePupil"
-    ProfileEyePupil.Parent = ProfilePrivacyToggle
-    ProfileEyePupil.AnchorPoint = Vector2.new(0.5, 0.5)
-    ProfileEyePupil.Position = UDim2.fromScale(0.5, 0.5)
-    ProfileEyePupil.Size = UDim2.fromOffset(3, 3)
-    ProfileEyePupil.BackgroundColor3 = getgenv().UIColor["GUI Text Color"]
-    ProfileEyePupil.BorderSizePixel = 0
-    ProfileEyePupil.ZIndex = 30
-    ProfileEyePupil:SetAttribute("THUBPaletteRole", "identity-eye-pupil")
-    local ProfileEyePupilCorner = Instance.new("UICorner")
-    ProfileEyePupilCorner.CornerRadius = UDim.new(1, 0)
-    ProfileEyePupilCorner.Parent = ProfileEyePupil
+        local eyePupil = Instance.new("Frame")
+        eyePupil.Name = "T_HUB_ProfileEyePupil"
+        eyePupil.Parent = privacyToggle
+        eyePupil.AnchorPoint = Vector2.new(0.5, 0.5)
+        eyePupil.Position = UDim2.fromScale(0.5, 0.5)
+        eyePupil.Size = UDim2.fromOffset(3, 3)
+        eyePupil.BackgroundColor3 = getgenv().UIColor["GUI Text Color"]
+        eyePupil.BorderSizePixel = 0
+        eyePupil.ZIndex = 30
+        eyePupil:SetAttribute("THUBPaletteRole", "identity-eye-pupil")
+        round(eyePupil)
 
-    local ProfileEyeSlash = Instance.new("Frame")
-    ProfileEyeSlash.Name = "T_HUB_ProfileEyeSlash"
-    ProfileEyeSlash.Parent = ProfilePrivacyToggle
-    ProfileEyeSlash.AnchorPoint = Vector2.new(0.5, 0.5)
-    ProfileEyeSlash.Position = UDim2.fromScale(0.5, 0.5)
-    ProfileEyeSlash.Size = UDim2.fromOffset(17, 2)
-    ProfileEyeSlash.Rotation = -36
-    ProfileEyeSlash.BackgroundColor3 = getgenv().UIColor["GUI Text Color"]
-    ProfileEyeSlash.BorderSizePixel = 0
-    ProfileEyeSlash.Visible = false
-    ProfileEyeSlash.ZIndex = 31
-    ProfileEyeSlash:SetAttribute("THUBPaletteRole", "identity-eye-slash")
-    local ProfileEyeSlashCorner = Instance.new("UICorner")
-    ProfileEyeSlashCorner.CornerRadius = UDim.new(1, 0)
-    ProfileEyeSlashCorner.Parent = ProfileEyeSlash
+        local eyeSlash = Instance.new("Frame")
+        eyeSlash.Name = "T_HUB_ProfileEyeSlash"
+        eyeSlash.Parent = privacyToggle
+        eyeSlash.AnchorPoint = Vector2.new(0.5, 0.5)
+        eyeSlash.Position = UDim2.fromScale(0.5, 0.5)
+        eyeSlash.Size = UDim2.fromOffset(17, 2)
+        eyeSlash.Rotation = -36
+        eyeSlash.BackgroundColor3 = getgenv().UIColor["GUI Text Color"]
+        eyeSlash.BorderSizePixel = 0
+        eyeSlash.Visible = false
+        eyeSlash.ZIndex = 31
+        eyeSlash:SetAttribute("THUBPaletteRole", "identity-eye-slash")
+        round(eyeSlash)
 
-    local function RefreshProfilePrivacyToggle()
-        local identityHidden = getgenv().THUBMaskIdentity == true
-        ProfilePrivacyToggle:SetAttribute("THUBIdentityHidden", identityHidden)
-        ProfilePrivacyToggle:SetAttribute("THUBEyeState", identityHidden and "closed" or "open")
-        ProfilePrivacyToggle:SetAttribute("THUBPrivacyAction", identityHidden and "Show player name" or "Hide player name")
-        ProfileEyePupil.Visible = not identityHidden
-        ProfileEyeSlash.Visible = identityHidden
+        ProfilePrivacy.Toggle = privacyToggle
+        ProfilePrivacy.Refresh = function()
+            local identityHidden = getgenv().THUBMaskIdentity == true
+            privacyToggle:SetAttribute("THUBIdentityHidden", identityHidden)
+            privacyToggle:SetAttribute("THUBEyeState", identityHidden and "closed" or "open")
+            privacyToggle:SetAttribute("THUBPrivacyAction", identityHidden and "Show player name" or "Hide player name")
+            eyePupil.Visible = not identityHidden
+            eyeSlash.Visible = identityHidden
+        end
+        ProfilePrivacy.Refresh()
+        privacyToggle.Activated:Connect(function()
+            if type(Library._HideTooltip) == "function" then pcall(Library._HideTooltip) end
+            Library:SetMaskIdentity(not (getgenv().THUBMaskIdentity == true))
+            if type(Library._SyncSettingsUI) == "function" then pcall(Library._SyncSettingsUI) end
+        end)
+        privacyToggle.MouseEnter:Connect(function()
+            TweenService:Create(privacyToggle, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                BackgroundTransparency = 0.58
+            }):Play()
+            ShowTooltip(privacyToggle, getgenv().THUBMaskIdentity and "Show player name" or "Hide player name")
+        end)
+        privacyToggle.MouseLeave:Connect(function()
+            TweenService:Create(privacyToggle, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                BackgroundTransparency = 0.78
+            }):Play()
+            HideTooltip(privacyToggle)
+        end)
     end
-    RefreshProfilePrivacyToggle()
-    ProfilePrivacyToggle.Activated:Connect(function()
-        if type(Library._HideTooltip) == "function" then pcall(Library._HideTooltip) end
-        Library:SetMaskIdentity(not (getgenv().THUBMaskIdentity == true))
-        if type(Library._SyncSettingsUI) == "function" then pcall(Library._SyncSettingsUI) end
-    end)
-    ProfilePrivacyToggle.MouseEnter:Connect(function()
-        TweenService:Create(ProfilePrivacyToggle, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            BackgroundTransparency = 0.58
-        }):Play()
-        ShowTooltip(ProfilePrivacyToggle, getgenv().THUBMaskIdentity and "Show player name" or "Hide player name")
-    end)
-    ProfilePrivacyToggle.MouseLeave:Connect(function()
-        TweenService:Create(ProfilePrivacyToggle, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            BackgroundTransparency = 0.78
-        }):Play()
-        HideTooltip(ProfilePrivacyToggle)
-    end)
 
     local ProfileDetailsPanel = Instance.new("Frame")
     ProfileDetailsPanel.Name = "T_HUB_ProfileDetails"
@@ -3723,35 +3718,39 @@ addTMark(Ruafimg)
     ProfileDetailsPanel.ClipsDescendants = true
     ProfileDetailsPanel.Active = true
     ProfileDetailsPanel.ZIndex = 70
-    local ProfileDetailsCorner = Instance.new("UICorner")
-    ProfileDetailsCorner.CornerRadius = UDim.new(0, 11)
-    ProfileDetailsCorner.Parent = ProfileDetailsPanel
-    local ProfileDetailsStroke = Instance.new("UIStroke")
-    ProfileDetailsStroke.Color = getgenv().UIColor["Border Color"]
-    ProfileDetailsStroke.Thickness = 1
-    ProfileDetailsStroke.Transparency = 0.1
-    ProfileDetailsStroke.Parent = ProfileDetailsPanel
-    local ProfileDetailsGradient = Instance.new("UIGradient")
-    ProfileDetailsGradient.Name = "T_HUB_ProfileDetailsGradient"
-    ProfileDetailsGradient.Color = ColorSequence.new{
-        ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 1 Color"]),
-        ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 2 Color"])
-    }
-    ProfileDetailsGradient.Rotation = 90
-    ProfileDetailsGradient.Parent = ProfileDetailsPanel
+    AddTHUBCorner(ProfileDetailsPanel, UDim.new(0, 11))
+    do
+        local detailsStroke = Instance.new("UIStroke")
+        detailsStroke.Color = getgenv().UIColor["Border Color"]
+        detailsStroke.Thickness = 1
+        detailsStroke.Transparency = 0.1
+        detailsStroke.Parent = ProfileDetailsPanel
+    end
+    do
+        local detailsGradient = Instance.new("UIGradient")
+        detailsGradient.Name = "T_HUB_ProfileDetailsGradient"
+        detailsGradient.Color = ColorSequence.new{
+            ColorSequenceKeypoint.new(0, getgenv().UIColor["Background 1 Color"]),
+            ColorSequenceKeypoint.new(1, getgenv().UIColor["Background 2 Color"])
+        }
+        detailsGradient.Rotation = 90
+        detailsGradient.Parent = ProfileDetailsPanel
+    end
 
-    local ProfileDetailsTitle = Instance.new("TextLabel")
-    ProfileDetailsTitle.Name = "ProfileDetailsTitle"
-    ProfileDetailsTitle.Parent = ProfileDetailsPanel
-    ProfileDetailsTitle.BackgroundTransparency = 1
-    ProfileDetailsTitle.Position = UDim2.fromOffset(12, 8)
-    ProfileDetailsTitle.Size = UDim2.new(1, -50, 0, 22)
-    ProfileDetailsTitle.Font = Enum.Font.FredokaOne
-    ProfileDetailsTitle.Text = "Account & Current Session"
-    ProfileDetailsTitle.TextColor3 = getgenv().UIColor["Title Text Color"]
-    ProfileDetailsTitle.TextSize = 13
-    ProfileDetailsTitle.TextXAlignment = Enum.TextXAlignment.Left
-    ProfileDetailsTitle.ZIndex = 72
+    do
+        local detailsTitle = Instance.new("TextLabel")
+        detailsTitle.Name = "ProfileDetailsTitle"
+        detailsTitle.Parent = ProfileDetailsPanel
+        detailsTitle.BackgroundTransparency = 1
+        detailsTitle.Position = UDim2.fromOffset(12, 8)
+        detailsTitle.Size = UDim2.new(1, -50, 0, 22)
+        detailsTitle.Font = Enum.Font.FredokaOne
+        detailsTitle.Text = "Account & Current Session"
+        detailsTitle.TextColor3 = getgenv().UIColor["Title Text Color"]
+        detailsTitle.TextSize = 13
+        detailsTitle.TextXAlignment = Enum.TextXAlignment.Left
+        detailsTitle.ZIndex = 72
+    end
 
     local ProfileDetailsClose = Instance.new("TextButton")
     ProfileDetailsClose.Name = "ProfileDetailsClose"
@@ -3768,9 +3767,7 @@ addTMark(Ruafimg)
     ProfileDetailsClose.TextColor3 = getgenv().UIColor["GUI Text Color"]
     ProfileDetailsClose.TextSize = 18
     ProfileDetailsClose.ZIndex = 73
-    local ProfileDetailsCloseCorner = Instance.new("UICorner")
-    ProfileDetailsCloseCorner.CornerRadius = UDim.new(0, 6)
-    ProfileDetailsCloseCorner.Parent = ProfileDetailsClose
+    AddTHUBCorner(ProfileDetailsClose, UDim.new(0, 6))
 
     local ProfileDetailsAvatar = Instance.new("ImageLabel")
     ProfileDetailsAvatar.Name = "ProfileDetailsAvatar"
@@ -3781,13 +3778,13 @@ addTMark(Ruafimg)
     ProfileDetailsAvatar.Image = ProfileAvatar.Image
     ProfileDetailsAvatar.ScaleType = Enum.ScaleType.Crop
     ProfileDetailsAvatar.ZIndex = 72
-    local ProfileDetailsAvatarCorner = Instance.new("UICorner")
-    ProfileDetailsAvatarCorner.CornerRadius = UDim.new(1, 0)
-    ProfileDetailsAvatarCorner.Parent = ProfileDetailsAvatar
-    local ProfileDetailsAvatarStroke = Instance.new("UIStroke")
-    ProfileDetailsAvatarStroke.Color = getgenv().UIColor["Border Color"]
-    ProfileDetailsAvatarStroke.Thickness = 1
-    ProfileDetailsAvatarStroke.Parent = ProfileDetailsAvatar
+    AddTHUBCorner(ProfileDetailsAvatar, UDim.new(1, 0))
+    do
+        local detailsAvatarStroke = Instance.new("UIStroke")
+        detailsAvatarStroke.Color = getgenv().UIColor["Border Color"]
+        detailsAvatarStroke.Thickness = 1
+        detailsAvatarStroke.Parent = ProfileDetailsAvatar
+    end
 
     local ProfileDetailsName = Instance.new("TextLabel")
     ProfileDetailsName.Name = "ProfileDetailsName"
@@ -3829,19 +3826,21 @@ addTMark(Ruafimg)
         ProfileDetailsUsername.Text = maskIdentity and "@private" or OriginalProfileUsername
         ProfileAvatar.Image = maskAvatar and "" or OriginalProfileAvatar
         ProfileDetailsAvatar.Image = maskAvatar and "" or OriginalProfileAvatar
-        RefreshProfilePrivacyToggle()
+        ProfilePrivacy.Refresh()
     end
     Library._RefreshProfilePrivacy()
 
-    local ProfileDetailsDivider = Instance.new("Frame")
-    ProfileDetailsDivider.Name = "ProfileDetailsDivider"
-    ProfileDetailsDivider.Parent = ProfileDetailsPanel
-    ProfileDetailsDivider.Position = UDim2.fromOffset(12, 84)
-    ProfileDetailsDivider.Size = UDim2.new(1, -24, 0, 1)
-    ProfileDetailsDivider.BackgroundColor3 = getgenv().UIColor["Border Color"]
-    ProfileDetailsDivider.BackgroundTransparency = 0.55
-    ProfileDetailsDivider.BorderSizePixel = 0
-    ProfileDetailsDivider.ZIndex = 72
+    do
+        local detailsDivider = Instance.new("Frame")
+        detailsDivider.Name = "ProfileDetailsDivider"
+        detailsDivider.Parent = ProfileDetailsPanel
+        detailsDivider.Position = UDim2.fromOffset(12, 84)
+        detailsDivider.Size = UDim2.new(1, -24, 0, 1)
+        detailsDivider.BackgroundColor3 = getgenv().UIColor["Border Color"]
+        detailsDivider.BackgroundTransparency = 0.55
+        detailsDivider.BorderSizePixel = 0
+        detailsDivider.ZIndex = 72
+    end
 
     local function CreateProfileMetric(name, value, x, y, width)
         local card = Instance.new("Frame")
@@ -3899,7 +3898,6 @@ addTMark(Ruafimg)
         ProfilePanelOpen = value
         ProfilePanelTransition = ProfilePanelTransition + 1
         local transition = ProfilePanelTransition
-        ProfileChevron.Text = value and "⌃" or "⌄"
         if value then
             ProfileDetailsPanel.Visible = true
             ProfileDetailsPanel.Position = UDim2.new(0, 8, 1, -56)
