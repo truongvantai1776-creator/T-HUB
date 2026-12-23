@@ -1,5 +1,5 @@
 -- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r34"
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r35"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -2004,6 +2004,7 @@ Library_Function.NotiGui = Instance.new('ScreenGui')
 Library_Function.NotiGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.NotiGui.Name = 'T HUB Notification'
 Library_Function.NotiGui.IgnoreGuiInset = true
+pcall(function() Library_Function.NotiGui.ScreenInsets = Enum.ScreenInsets.None end)
 Library_Function.NotiGui.ResetOnSpawn = false
 Library_Function.NotiGui.DisplayOrder = Library_Function.Gui.DisplayOrder + 10
 AttachTHUBLocalization(Library_Function.NotiGui)
@@ -2012,6 +2013,7 @@ Library_Function.HideGui = Instance.new('ScreenGui')
 Library_Function.HideGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Library_Function.HideGui.Name = 'T HUB Button'
 Library_Function.HideGui.IgnoreGuiInset = true
+pcall(function() Library_Function.HideGui.ScreenInsets = Enum.ScreenInsets.None end)
 Library_Function.HideGui.ResetOnSpawn = false
 Library_Function.HideGui.DisplayOrder = Library_Function.NotiGui.DisplayOrder + 10
 AttachTHUBLocalization(Library_Function.HideGui)
@@ -2030,6 +2032,8 @@ btnHide.Size = UDim2.fromOffset(158, 38)
 btnHide.Position = UDim2.new(0.5, 0, 0, 0)
 btnHide.ZIndex = 20
 btnHide:SetAttribute("THUBOpenerStyle", "dynamic-island-inspired")
+btnHide:SetAttribute("THUBTopEdge", true)
+btnHide:SetAttribute("THUBDragBounds", "viewport")
 
 local btnHideFrame = Instance.new('Frame', btnHide)
 btnHideFrame.Name = "T_HUB_DynamicIslandSurface"
@@ -2051,13 +2055,38 @@ btnHideStroke.Transparency = 0.12
 btnHideStroke:SetAttribute("THUBPaletteRole", "dynamic-island-stroke")
 btnHideStroke:SetAttribute("THUBIdlePulse", true)
 btnHideStroke.Parent = btnHideFrame
-local btnHidePulseTween = TweenService:Create(
-    btnHideStroke,
-    TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-    { Transparency = 0.3 }
-)
-btnHidePulseTween:Play()
-Library:AddCleanup(function() pcall(function() btnHidePulseTween:Cancel() end) end)
+
+local btnHideShine = Instance.new("UIGradient")
+btnHideShine.Name = "T_HUB_DynamicIslandShimmer"
+btnHideShine.Color = ColorSequence.new(Color3.new(1, 1, 1))
+btnHideShine.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(0.43, 1),
+    NumberSequenceKeypoint.new(0.5, 0.78),
+    NumberSequenceKeypoint.new(0.57, 1),
+    NumberSequenceKeypoint.new(1, 1),
+})
+btnHideShine.Offset = Vector2.new(-1, 0)
+btnHideShine:SetAttribute("THUBShimmer", true)
+btnHideShine.Parent = btnHideFrame
+
+if not getgenv().THUBReducedMotion and getgenv().THUBAnimationsEnabled ~= false then
+    local btnHidePulseTween = TweenService:Create(
+        btnHideStroke,
+        TweenInfo.new(2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        { Transparency = 0.46, Thickness = 1.45 }
+    )
+    btnHidePulseTween:Play()
+    Library:AddCleanup(function() pcall(function() btnHidePulseTween:Cancel() end) end)
+
+    local btnHideShineTween = TweenService:Create(
+        btnHideShine,
+        TweenInfo.new(4.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false),
+        { Offset = Vector2.new(1, 0) }
+    )
+    btnHideShineTween:Play()
+    Library:AddCleanup(function() pcall(function() btnHideShineTween:Cancel() end) end)
+end
 
 local imgHide = Instance.new('ImageLabel', btnHide)
 imgHide.Name = "T_HUB_DynamicIslandLogo"
@@ -2171,96 +2200,138 @@ Library.DestroyUI = function()
 end
 
 if true then
-	local button = btnHide -- Assuming this is a TextButton or ImageButton
-	local UIS = game:GetService("UserInputService")
-	
-	local dragging = false
-	local dragInput, dragStart, startPos
-	local holdTime = 0.1 -- Time to hold before dragging is enabled
-	local holdStarted = 0
-	
-	-- Function to update the button's position
-	local function update(input)
-		local delta = input.Position - dragStart
-            local targetPosition = UDim2.new(
-                startPos.X.Scale, startPos.X.Offset + delta.X,
-                startPos.Y.Scale, startPos.Y.Offset + delta.Y
-            )
-            if getgenv().THUBDragStyle == "Smooth" or getgenv().THUBDragStyle == "Ghost Outline" then
-                TweenService:Create(button, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = targetPosition }):Play()
-            else
-                button.Position = targetPosition
+    local button = btnHide
+    local workspaceService = game:GetService("Workspace")
+    local dragging = false
+    local dragInput, dragStart, dragStartAbsolutePosition
+    local releaseConnection
+    local holdTime = 0.1
+    local holdStarted = 0
+
+    Library:AddCleanup(function()
+        if releaseConnection then
+            pcall(function() releaseConnection:Disconnect() end)
+            releaseConnection = nil
+        end
+    end)
+    button:SetAttribute("THUBDragBounds", "viewport")
+    Library._ConstrainFloatingOpenerPosition = function(position)
+        local camera = workspaceService.CurrentCamera
+        if not camera then return position end
+        local viewportSize = camera.ViewportSize
+        if viewportSize.X <= 0 or viewportSize.Y <= 0 then return position end
+
+        local desiredWidth = math.max(1, math.min(158, math.floor(viewportSize.X - 16)))
+        if button.Size.X.Scale == 0 and button.Size.X.Offset ~= desiredWidth then
+            button.Size = UDim2.fromOffset(desiredWidth, button.Size.Y.Offset)
+        end
+        local buttonSize = button.AbsoluteSize
+        local width = buttonSize.X > 0 and buttonSize.X or button.Size.X.Offset
+        local height = buttonSize.Y > 0 and buttonSize.Y or button.Size.Y.Offset
+        local anchor = button.AnchorPoint
+        local pointX = viewportSize.X * position.X.Scale + position.X.Offset
+        local pointY = viewportSize.Y * position.Y.Scale + position.Y.Offset
+        local left = pointX - width * anchor.X
+        local top = pointY - height * anchor.Y
+        local clampedLeft = math.clamp(left, 0, math.max(0, viewportSize.X - width))
+        local clampedTop = math.clamp(top, 0, math.max(0, viewportSize.Y - height))
+        if math.abs(clampedLeft - left) < 0.5 and math.abs(clampedTop - top) < 0.5 then
+            return position
+        end
+        return UDim2.fromOffset(
+            clampedLeft + width * anchor.X,
+            clampedTop + height * anchor.Y
+        )
+    end
+
+    local function update(input)
+        if not dragStart or not dragStartAbsolutePosition then return end
+        local delta = input.Position - dragStart
+        local targetPosition = UDim2.fromOffset(
+            dragStartAbsolutePosition.X + delta.X + button.AbsoluteSize.X * button.AnchorPoint.X,
+            dragStartAbsolutePosition.Y + delta.Y + button.AbsoluteSize.Y * button.AnchorPoint.Y
+        )
+        if type(Library._ConstrainFloatingOpenerPosition) == "function" then
+            targetPosition = Library._ConstrainFloatingOpenerPosition(targetPosition)
+        end
+        if getgenv().THUBDragStyle == "Smooth" or getgenv().THUBDragStyle == "Ghost Outline" then
+            TweenService:Create(button, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Position = targetPosition
+            }):Play()
+        else
+            button.Position = targetPosition
+        end
+    end
+
+    local function onInputBegan(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            holdStarted = tick()
+            dragStart = input.Position
+            dragStartAbsolutePosition = button.AbsolutePosition
+            if releaseConnection then
+                pcall(function() releaseConnection:Disconnect() end)
             end
-	end
-	
-	-- Function to detect the start of dragging (for both mouse and touch)
-	local function onInputBegan(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			holdStarted = tick() -- Record the time when holding starts
-			dragStart = input.Position
-			startPos = button.Position
-	
-			-- Listen for release to stop dragging
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-					holdStarted = 0 -- Reset the hold timer
-				end
-			end)
-		end
-	end
-	
-	-- Function to detect when dragging stops
-	local function onInputEnded(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = false
-			holdStarted = 0 -- Reset the hold timer
-		end
-	end
-	
-	-- Detect input movement (for both mouse and touch)
-	local function onInputChanged(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
-		end
-	end
-	
-	-- Connect the events
-	button.InputBegan:Connect(onInputBegan)
-	button.InputEnded:Connect(onInputEnded)
-	button.InputChanged:Connect(onInputChanged)
-	
-	-- RenderStepped updates the position while dragging
-    local floatingPositionConnection = btnHide:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+            releaseConnection = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    holdStarted = 0
+                    dragInput = nil
+                    dragStart = nil
+                    dragStartAbsolutePosition = nil
+                    pcall(function() releaseConnection:Disconnect() end)
+                    releaseConnection = nil
+                end
+            end)
+        end
+    end
+
+    local function onInputEnded(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+            holdStarted = 0
+            dragInput = nil
+            dragStart = nil
+            dragStartAbsolutePosition = nil
+        end
+    end
+
+    local function onInputChanged(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end
+
+    Library:AddCleanup(button.InputBegan:Connect(onInputBegan))
+    Library:AddCleanup(button.InputEnded:Connect(onInputEnded))
+    Library:AddCleanup(button.InputChanged:Connect(onInputChanged))
+
+    Library:AddCleanup(btnHide:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
         if type(Library._PositionNotifications) == "function" then
             pcall(Library._PositionNotifications)
         end
-    end)
-    Library:AddCleanup(floatingPositionConnection)
-    local floatingDragConnection = RunService.RenderStepped:Connect(function()
-        if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging then
-            dragging = true
-            button:SetAttribute("THUBUserMoved", true)
+    end))
+    Library:AddCleanup(RunService.RenderStepped:Connect(function()
+        if holdStarted > 0 and (tick() - holdStarted >= holdTime) and not dragging and dragInput and dragStart then
+            local pendingDelta = dragInput.Position - dragStart
+            if math.abs(pendingDelta.X) > 4 or math.abs(pendingDelta.Y) > 4 then
+                dragging = true
+                button:SetAttribute("THUBUserMoved", true)
+            end
         end
         if dragging and dragInput then update(dragInput) end
-    end)
-    Library:AddCleanup(floatingDragConnection)
+    end))
 end
 
 btnHide.MouseEnter:Connect(function()
     if getgenv().THUBPillPreview ~= "Show on Hover" then return end
-    TweenService:Create(btnHideFrame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        BackgroundTransparency = 0.02,
-        Position = UDim2.fromOffset(-2, -2),
-        Size = UDim2.new(1, 4, 1, 4),
+    TweenService:Create(btnHideFrame, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 0.015,
     }):Play()
 end)
 btnHide.MouseLeave:Connect(function()
     if getgenv().THUBPillPreview ~= "Show on Hover" then return end
-    TweenService:Create(btnHideFrame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+    TweenService:Create(btnHideFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
         BackgroundTransparency = getgenv().UIToggled and 0.04 or 0.12,
-        Position = UDim2.fromOffset(0, 0),
-        Size = UDim2.new(1, 0, 1, 0),
     }):Play()
 end)
 btnHide.Activated:Connect(function()
@@ -2783,9 +2854,12 @@ function Library:CreateWindow(Setting)
                 btnHide.Position = UDim2.new(0.5, 0, 0, 0)
             end
         end
+        if type(Library._ConstrainFloatingOpenerPosition) == "function" then
+            btnHide.Position = Library._ConstrainFloatingOpenerPosition(btnHide.Position)
+        end
 
-        -- Both ScreenGuis use the same safe-area coordinate origin, so mirror the pill's
-        -- UDim2 anchor directly instead of mixing AbsolutePosition with viewport offsets.
+        -- Both ScreenGuis use a full-viewport origin, so mirror the pill's UDim2 anchor
+        -- directly instead of mixing AbsolutePosition with viewport offsets.
         local openerPosition = btnHide.Position
         local openerHeight = btnHide.Size.Y.Offset
         local topOffset = openerPosition.Y.Offset + openerHeight + 6
