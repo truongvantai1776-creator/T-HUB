@@ -1,9 +1,13 @@
--- T HUB UI | r44 legacy API/toggle repair, wider function canvas, and slightly reduced typography.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r44"
+-- T HUB UI | r45 legacy opener rebinding, wider function canvas, and slightly reduced typography.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r45"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" then
     if existingT_HUBLibrary._Destroyed ~= true and existingT_HUBLibrary._T_HUB_LAYOUT_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
+        return existingT_HUBLibrary
+    end
+    if existingT_HUBLibrary._Destroyed ~= true
+        and existingT_HUBLibrary._T_HUB_LEGACY_TOGGLE_PATCH_BUILD_ID == T_HUB_LAYOUT_BUILD_ID then
         return existingT_HUBLibrary
     end
     -- Keep old feature tabs and repair their opener against the actual live ScreenGui.
@@ -19,6 +23,10 @@ if type(existingT_HUBLibrary) == "table" then
         legacyNotiGui = legacyCoreGui:FindFirstChild("T HUB Notification")
         legacyButtonGui = legacyCoreGui:FindFirstChild("T HUB Button")
         legacyOpener = legacyButtonGui and legacyButtonGui:FindFirstChild("T_HUB_DynamicIslandOpener", true)
+        if not (legacyOpener and legacyOpener:IsA("GuiButton")) and legacyButtonGui then
+            -- Older builds left the opener with Roblox's default "TextButton" name.
+            legacyOpener = legacyButtonGui:FindFirstChildWhichIsA("GuiButton", true)
+        end
         legacyMainFrame = legacyScreenGui and legacyScreenGui:FindFirstChild("Main", true)
     end)
     if legacyScreenGui and type(existingWindow) == "table" and type(existingWindow.AddTab) == "function" then
@@ -58,16 +66,119 @@ if type(existingT_HUBLibrary) == "table" then
             return open
         end
         SetLegacyWindowOpen(legacyScreenGui.Enabled)
-        existingT_HUBLibrary.ToggleUI = function()
+        local lastLegacyToggleAt = -math.huge
+        local function ToggleLegacyWindow()
             if not legacyScreenGui or not legacyScreenGui.Parent then return false end
+            -- Older buttons can fire both their original click callback and this Activated fallback.
+            -- Coalesce only near-simultaneous duplicates so one press cannot immediately re-hide the UI.
+            local now = os.clock()
+            if now - lastLegacyToggleAt < 0.12 then
+                return legacyScreenGui.Enabled == true
+            end
+            lastLegacyToggleAt = now
             return SetLegacyWindowOpen(not legacyScreenGui.Enabled)
         end
+        existingT_HUBLibrary.ToggleUI = ToggleLegacyWindow
         existingT_HUBLibrary.IsOpen = function()
             return legacyScreenGui ~= nil and legacyScreenGui.Parent ~= nil and legacyScreenGui.Enabled == true
         end
         existingT_HUBLibrary.Show = function(self) SetLegacyWindowOpen(true); return self end
         existingT_HUBLibrary.Hide = function(self) SetLegacyWindowOpen(false); return self end
-        existingT_HUBLibrary.Toggle = function(self) SetLegacyWindowOpen(not legacyScreenGui.Enabled); return self end
+        existingT_HUBLibrary.Toggle = function(self) ToggleLegacyWindow(); return self end
+
+        local legacyOpenerFallbackBound = false
+        if legacyOpener and legacyOpener:IsA("GuiButton") then
+            local alreadyBound = false
+            pcall(function()
+                alreadyBound = legacyOpener:GetAttribute("THUBLegacyToggleFallbackBuild") == T_HUB_LAYOUT_BUILD_ID
+            end)
+            if alreadyBound then
+                legacyOpenerFallbackBound = true
+            else
+                local legacyPressStartPosition
+                local legacyPressWasDragged = false
+                local legacyPressGeneration = 0
+                local function TrackLegacyFallbackConnection(connection)
+                    if not connection then return end
+                    if type(existingT_HUBLibrary.AddCleanup) == "function" then
+                        pcall(existingT_HUBLibrary.AddCleanup, existingT_HUBLibrary, connection)
+                    end
+                end
+                local function IsLegacyPrimaryPress(input)
+                    return input.UserInputType == Enum.UserInputType.MouseButton1
+                        or input.UserInputType == Enum.UserInputType.Touch
+                end
+                local okInputService, legacyInputService = pcall(function()
+                    return game:GetService("UserInputService")
+                end)
+                if okInputService and legacyInputService then
+                    local okBegin, beginConnection = pcall(function()
+                        return legacyOpener.InputBegan:Connect(function(input)
+                            if not IsLegacyPrimaryPress(input) then return end
+                            legacyPressGeneration = legacyPressGeneration + 1
+                            legacyPressStartPosition = input.Position
+                            legacyPressWasDragged = false
+                        end)
+                    end)
+                    if okBegin and beginConnection then TrackLegacyFallbackConnection(beginConnection) end
+
+                    local okChange, changeConnection = pcall(function()
+                        return legacyInputService.InputChanged:Connect(function(input)
+                            if not legacyPressStartPosition then return end
+                            if input.UserInputType == Enum.UserInputType.MouseMovement
+                                or input.UserInputType == Enum.UserInputType.Touch then
+                                local delta = input.Position - legacyPressStartPosition
+                                if math.abs(delta.X) > 4 or math.abs(delta.Y) > 4 then
+                                    legacyPressWasDragged = true
+                                end
+                            end
+                        end)
+                    end)
+                    if okChange and changeConnection then TrackLegacyFallbackConnection(changeConnection) end
+
+                    local okEnd, endConnection = pcall(function()
+                        return legacyInputService.InputEnded:Connect(function(input)
+                            if not IsLegacyPrimaryPress(input) or not legacyPressStartPosition then return end
+                            local generation = legacyPressGeneration
+                            task.delay(0.2, function()
+                                if generation == legacyPressGeneration then
+                                    legacyPressStartPosition = nil
+                                    legacyPressWasDragged = false
+                                end
+                            end)
+                        end)
+                    end)
+                    if okEnd and endConnection then TrackLegacyFallbackConnection(endConnection) end
+                end
+
+                local okBind, connection = pcall(function()
+                    return legacyOpener.Activated:Connect(function()
+                        if legacyPressWasDragged or existingT_HUBLibrary._FloatingOpenerWasDragged == true then
+                            legacyPressStartPosition = nil
+                            legacyPressWasDragged = false
+                            existingT_HUBLibrary._FloatingOpenerWasDragged = false
+                            return
+                        end
+                        ToggleLegacyWindow()
+                    end)
+                end)
+                if okBind and connection then
+                    pcall(function()
+                        legacyOpener:SetAttribute("THUBLegacyToggleFallbackBuild", T_HUB_LAYOUT_BUILD_ID)
+                        legacyOpener:SetAttribute("THUBLegacyToggleFallbackBound", true)
+                    end)
+                    existingT_HUBLibrary._T_HUB_LEGACY_OPENER_FALLBACK_CONNECTION = connection
+                    TrackLegacyFallbackConnection(connection)
+                    legacyOpenerFallbackBound = true
+                else
+                    pcall(function() legacyOpener:SetAttribute("THUBLegacyToggleFallbackBound", false) end)
+                end
+            end
+        end
+
+        if legacyOpenerFallbackBound then
+            existingT_HUBLibrary._T_HUB_LEGACY_TOGGLE_PATCH_BUILD_ID = T_HUB_LAYOUT_BUILD_ID
+        end
         existingT_HUBLibrary._T_HUB_LAYOUT_UPDATE_AVAILABLE = T_HUB_LAYOUT_BUILD_ID
         return existingT_HUBLibrary
     end
