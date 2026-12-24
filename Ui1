@@ -1,5 +1,5 @@
--- T HUB UI | r46 standalone startup window, legacy opener rebinding, wider canvas, and compact typography.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r46"
+-- T HUB UI | r47 in-place legacy-window fitting, tab preservation, startup recovery, and compact layout.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r47"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" then
@@ -36,6 +36,100 @@ if type(existingT_HUBLibrary) == "table" then
         end
         getgenv().THUBAutoTranslate = false
         existingT_HUBLibrary._Destroyed = false
+        pcall(function()
+            legacyScreenGui.IgnoreGuiInset = true
+            legacyScreenGui.ScreenInsets = Enum.ScreenInsets.None
+        end)
+
+        local legacyWorkspace = game:GetService("Workspace")
+        local legacyMainScale
+        if legacyMainFrame and legacyMainFrame:IsA("GuiObject") then
+            legacyMainScale = legacyMainFrame:FindFirstChildWhichIsA("UIScale")
+            if not legacyMainScale then
+                legacyMainScale = Instance.new("UIScale")
+                legacyMainScale.Name = "T_HUB_LegacyViewportFit"
+                legacyMainScale.Scale = 1
+                legacyMainScale.Parent = legacyMainFrame
+            end
+        end
+        local legacyPreferredScale = math.clamp(
+            tonumber(getgenv().THUBUIScale) or (legacyMainScale and legacyMainScale.Scale) or 1,
+            0.35,
+            1.25
+        )
+        local function TrackLegacyLayoutConnection(connection)
+            if not connection then return end
+            if type(existingT_HUBLibrary.AddCleanup) == "function" then
+                pcall(existingT_HUBLibrary.AddCleanup, existingT_HUBLibrary, connection)
+            end
+        end
+        local function CurrentLegacyViewport()
+            local camera = legacyWorkspace.CurrentCamera
+            return camera and camera.ViewportSize or Vector2.new(1280, 720)
+        end
+        local function FitLegacyMainToViewport()
+            if not legacyMainFrame or not legacyMainFrame.Parent or not legacyMainScale then return false end
+            local viewport = CurrentLegacyViewport()
+            if viewport.X <= 0 or viewport.Y <= 0 then return false end
+            local mainSize = legacyMainFrame.Size
+            local baseWidth = math.max(1, math.abs(viewport.X * mainSize.X.Scale + mainSize.X.Offset))
+            local baseHeight = math.max(1, math.abs(viewport.Y * mainSize.Y.Scale + mainSize.Y.Offset))
+            local fitScale = math.min(
+                1.25,
+                math.max(1, viewport.X - 24) / baseWidth,
+                math.max(1, viewport.Y - 24) / baseHeight
+            )
+            local preferredScale = math.clamp(tonumber(getgenv().THUBUIScale) or legacyPreferredScale, 0.35, 1.25)
+            legacyMainScale.Scale = math.clamp(math.min(preferredScale, fitScale), 0.35, 1.25)
+            pcall(function()
+                legacyMainFrame:SetAttribute("THUBLegacyViewportFitted", true)
+                legacyMainFrame:SetAttribute("THUBLegacyViewportScale", legacyMainScale.Scale)
+            end)
+            task.defer(function()
+                if not legacyMainFrame or not legacyMainFrame.Parent then return end
+                local currentViewport = CurrentLegacyViewport()
+                local absolutePosition = legacyMainFrame.AbsolutePosition
+                local absoluteSize = legacyMainFrame.AbsoluteSize
+                local margin = 12
+                local maxLeft = math.max(margin, currentViewport.X - absoluteSize.X - margin)
+                local maxTop = math.max(margin, currentViewport.Y - absoluteSize.Y - margin)
+                local targetLeft = math.clamp(absolutePosition.X, margin, maxLeft)
+                local targetTop = math.clamp(absolutePosition.Y, margin, maxTop)
+                local deltaX = targetLeft - absolutePosition.X
+                local deltaY = targetTop - absolutePosition.Y
+                if math.abs(deltaX) > 0.5 or math.abs(deltaY) > 0.5 then
+                    local position = legacyMainFrame.Position
+                    legacyMainFrame.Position = UDim2.new(
+                        position.X.Scale, position.X.Offset + deltaX,
+                        position.Y.Scale, position.Y.Offset + deltaY
+                    )
+                end
+            end)
+            return true
+        end
+        local legacyViewportConnection
+        local function BindLegacyViewport(camera)
+            if legacyViewportConnection then
+                pcall(function() legacyViewportConnection:Disconnect() end)
+                legacyViewportConnection = nil
+            end
+            if camera then
+                local okConnect, connection = pcall(function()
+                    return camera:GetPropertyChangedSignal("ViewportSize"):Connect(FitLegacyMainToViewport)
+                end)
+                if okConnect and connection then
+                    legacyViewportConnection = connection
+                    TrackLegacyLayoutConnection(connection)
+                end
+            end
+            FitLegacyMainToViewport()
+        end
+        BindLegacyViewport(legacyWorkspace.CurrentCamera)
+        local legacyCameraConnection = legacyWorkspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+            BindLegacyViewport(legacyWorkspace.CurrentCamera)
+        end)
+        TrackLegacyLayoutConnection(legacyCameraConnection)
+
         local function SetLegacyWindowOpen(open)
             if not legacyScreenGui or not legacyScreenGui.Parent then return false end
             open = open == true
