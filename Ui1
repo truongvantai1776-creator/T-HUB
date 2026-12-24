@@ -1,5 +1,5 @@
--- T HUB UI | r41 backward-compatible compact reference layout with slightly reduced typography.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r41"
+-- T HUB UI | r42 wider function canvas, preserved legacy APIs, and slightly reduced typography.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r42"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -2861,7 +2861,7 @@ function Library:CreateWindow(Setting)
 	Main.AnchorPoint = Vector2.new(0.5, 0.5)
     local currentCamera = workspace.CurrentCamera
     local viewport = currentCamera and currentCamera.ViewportSize or Vector2.new(1280, 720)
-    local THUBWindowWidth = math.floor(math.min(680, math.max(320, viewport.X * 0.90)))
+    local THUBWindowWidth = math.floor(math.min(760, math.max(320, viewport.X * 0.90)))
     local THUBWindowHeight = math.floor(math.min(420, math.max(260, THUBWindowWidth * 0.62)))
     -- Reference layout: compact landscape graphite panel, fixed sidebar, command bar, and paired cards.
     local THUBHeaderHeight = 0
@@ -4880,7 +4880,7 @@ addTMark(Ruafimg)
 		PageList.Position = UDim2.new(0, 6, 0, 26)
 		PageList.Size = UDim2.new(1, -12, 1, -32)
 		PageList.BottomImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
-		PageList.ScrollBarThickness = 3
+		PageList.ScrollBarThickness = 4
         PageList.ScrollBarImageColor3 = getgenv().UIColor["Border Color"]
         PageList.ScrollBarImageTransparency = 0
 		PageList.TopImage = "rbxasset://textures/ui/Scroll/scroll-middle.png"
