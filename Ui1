@@ -1,5 +1,5 @@
--- T HUB UI | r47 in-place legacy-window fitting, tab preservation, startup recovery, and compact layout.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r47"
+-- T HUB UI | r48 live viewport fit, concurrent-window guard, tab preservation, and compact layout.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r48"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" then
@@ -64,8 +64,25 @@ if type(existingT_HUBLibrary) == "table" then
             end
         end
         local function CurrentLegacyViewport()
+            if legacyScreenGui then
+                local ok, size = pcall(function()
+                    return legacyScreenGui.AbsoluteSize
+                end)
+                if ok and size and size.X > 0 and size.Y > 0 then
+                    return size
+                end
+            end
             local camera = legacyWorkspace.CurrentCamera
             return camera and camera.ViewportSize or Vector2.new(1280, 720)
+        end
+        local function CurrentLegacyRootOrigin()
+            if legacyScreenGui then
+                local ok, position = pcall(function()
+                    return legacyScreenGui.AbsolutePosition
+                end)
+                if ok and position then return position end
+            end
+            return Vector2.new(0, 0)
         end
         local function FitLegacyMainToViewport()
             if not legacyMainFrame or not legacyMainFrame.Parent or not legacyMainScale then return false end
@@ -80,21 +97,25 @@ if type(existingT_HUBLibrary) == "table" then
                 math.max(1, viewport.Y - 24) / baseHeight
             )
             local preferredScale = math.clamp(tonumber(getgenv().THUBUIScale) or legacyPreferredScale, 0.35, 1.25)
-            legacyMainScale.Scale = math.clamp(math.min(preferredScale, fitScale), 0.35, 1.25)
+            legacyMainScale.Scale = math.clamp(math.min(preferredScale, fitScale), 0.05, 1.25)
             pcall(function()
                 legacyMainFrame:SetAttribute("THUBLegacyViewportFitted", true)
                 legacyMainFrame:SetAttribute("THUBLegacyViewportScale", legacyMainScale.Scale)
             end)
             task.defer(function()
+                task.wait()
                 if not legacyMainFrame or not legacyMainFrame.Parent then return end
                 local currentViewport = CurrentLegacyViewport()
+                local rootOrigin = CurrentLegacyRootOrigin()
                 local absolutePosition = legacyMainFrame.AbsolutePosition
                 local absoluteSize = legacyMainFrame.AbsoluteSize
                 local margin = 12
-                local maxLeft = math.max(margin, currentViewport.X - absoluteSize.X - margin)
-                local maxTop = math.max(margin, currentViewport.Y - absoluteSize.Y - margin)
-                local targetLeft = math.clamp(absolutePosition.X, margin, maxLeft)
-                local targetTop = math.clamp(absolutePosition.Y, margin, maxTop)
+                local minLeft = rootOrigin.X + margin
+                local minTop = rootOrigin.Y + margin
+                local maxLeft = math.max(minLeft, rootOrigin.X + currentViewport.X - absoluteSize.X - margin)
+                local maxTop = math.max(minTop, rootOrigin.Y + currentViewport.Y - absoluteSize.Y - margin)
+                local targetLeft = math.clamp(absolutePosition.X, minLeft, maxLeft)
+                local targetTop = math.clamp(absolutePosition.Y, minTop, maxTop)
                 local deltaX = targetLeft - absolutePosition.X
                 local deltaY = targetTop - absolutePosition.Y
                 if math.abs(deltaX) > 0.5 or math.abs(deltaY) > 0.5 then
@@ -129,6 +150,8 @@ if type(existingT_HUBLibrary) == "table" then
             BindLegacyViewport(legacyWorkspace.CurrentCamera)
         end)
         TrackLegacyLayoutConnection(legacyCameraConnection)
+        local legacyScreenSizeConnection = legacyScreenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(FitLegacyMainToViewport)
+        TrackLegacyLayoutConnection(legacyScreenSizeConnection)
 
         local function SetLegacyWindowOpen(open)
             if not legacyScreenGui or not legacyScreenGui.Parent then return false end
@@ -3098,6 +3121,18 @@ end
 
 function Library:CreateWindow(Setting)
     Setting = type(Setting) == "table" and Setting or {}
+    -- Serialize first-window construction so concurrent feature loaders cannot create
+    -- competing ScreenGuis and strand tabs on a window that is no longer current.
+    if Library._T_HUB_WINDOW_BUILDING then
+        local waitUntil = os.clock() + 10
+        while Library._T_HUB_WINDOW_BUILDING and os.clock() < waitUntil do
+            task.wait()
+        end
+        if Library._T_HUB_WINDOW_BUILDING then
+            warn("[T HUB] Another window build is still in progress; skipped a duplicate window.")
+            return nil
+        end
+    end
     -- Reuse the live legacy window when feature scripts call CreateWindow again.
     if Library.Window and not Library._Destroyed then
         if Library._T_HUB_DEFAULT_WINDOW_AUTOCREATED == true then
@@ -3130,6 +3165,14 @@ function Library:CreateWindow(Setting)
         end
         return Library.Window
     end
+    Library._T_HUB_WINDOW_BUILD_TOKEN = (tonumber(Library._T_HUB_WINDOW_BUILD_TOKEN) or 0) + 1
+    local windowBuildToken = Library._T_HUB_WINDOW_BUILD_TOKEN
+    Library._T_HUB_WINDOW_BUILDING = true
+    task.delay(15, function()
+        if Library._T_HUB_WINDOW_BUILD_TOKEN == windowBuildToken and Library._T_HUB_WINDOW_BUILDING then
+            Library._T_HUB_WINDOW_BUILDING = false
+        end
+    end)
     Library._Destroyed = false
     local PlayersService = game:GetService("Players")
     local LocalPlayer = PlayersService.LocalPlayer
@@ -3166,8 +3209,24 @@ function Library:CreateWindow(Setting)
 	Main.BackgroundTransparency = 1.000
 	Main.Position = UDim2.new(0.5, 0, 0.5, 0)
 	Main.AnchorPoint = Vector2.new(0.5, 0.5)
-    local currentCamera = workspace.CurrentCamera
-    local viewport = currentCamera and currentCamera.ViewportSize or Vector2.new(1280, 720)
+    local function GetTHUBViewportBounds()
+        local rootGui = Library_Function.Gui
+        if rootGui then
+            local okSize, size = pcall(function()
+                return rootGui.AbsoluteSize
+            end)
+            if okSize and size and size.X > 0 and size.Y > 0 then
+                local okOrigin, origin = pcall(function()
+                    return rootGui.AbsolutePosition
+                end)
+                return size, (okOrigin and origin) or Vector2.new(0, 0)
+            end
+        end
+        local camera = workspace.CurrentCamera
+        if camera then return camera.ViewportSize, Vector2.new(0, 0) end
+        return Vector2.new(1280, 720), Vector2.new(0, 0)
+    end
+    local viewport = GetTHUBViewportBounds()
     local THUBWindowWidth = math.floor(math.min(760, math.max(320, viewport.X * 0.90)))
     local THUBWindowHeight = math.floor(math.min(420, math.max(260, THUBWindowWidth * 0.62)))
     -- Reference layout: compact landscape graphite panel, fixed sidebar, command bar, and paired cards.
@@ -3193,13 +3252,15 @@ function Library:CreateWindow(Setting)
 	local MainUIScale = Instance.new("UIScale")
 	MainUIScale.Name = "T_HUB_UIScale"
     local savedUIScale = math.clamp(tonumber(getgenv().THUBUIScale) or 1, 0.75, 1.25)
+    local THUBPreferredUIScale = savedUIScale
     local fitScale = math.min(
-        (viewport.X - 24) / THUBWindowWidth,
-        (viewport.Y - 24) / THUBWindowHeight,
+        math.max(1, viewport.X - 24) / THUBWindowWidth,
+        math.max(1, viewport.Y - 24) / THUBWindowHeight,
         1.25
     )
-    local initialUIScale = math.clamp(math.min(savedUIScale, fitScale), 0.75, 1.25)
-    getgenv().THUBUIScale = initialUIScale
+    local initialUIScale = math.clamp(math.min(savedUIScale, fitScale), 0.35, 1.25)
+    -- Keep the saved preference separate from the temporary viewport-fit scale.
+    getgenv().THUBUIScale = savedUIScale
 	MainUIScale.Scale = initialUIScale
 	MainUIScale.Parent = Main
 
@@ -4604,25 +4665,86 @@ addTMark(Ruafimg)
     local WindowZoomed = false
     local WindowZoomRestoreScale
     local WindowZoomScaleChange = false
+    local viewportFitQueued = false
+
+    local function ApplyTHUBMainViewportFit()
+        if not (Main and Main.Parent and MainUIScale and MainUIScale.Parent) then return false end
+        local currentViewport, rootOrigin = GetTHUBViewportBounds()
+        if not currentViewport or currentViewport.X <= 0 or currentViewport.Y <= 0 then return false end
+
+        local mainSize = Main.Size
+        local baseWidth = math.max(1, math.abs(currentViewport.X * mainSize.X.Scale + mainSize.X.Offset))
+        local baseHeight = math.max(1, math.abs(currentViewport.Y * mainSize.Y.Scale + mainSize.Y.Offset))
+        local fitScale = math.min(
+            1.25,
+            math.max(1, currentViewport.X - 24) / baseWidth,
+            math.max(1, currentViewport.Y - 24) / baseHeight
+        )
+        local effectiveScale = math.clamp(math.min(THUBPreferredUIScale, fitScale), 0.05, 1.25)
+        MainUIScale.Scale = effectiveScale
+        Main:SetAttribute("THUBViewportFitted", true)
+        Main:SetAttribute("THUBViewportFitScale", effectiveScale)
+        Main:SetAttribute("THUBViewportPreferredScale", THUBPreferredUIScale)
+        Main:SetAttribute("THUBViewportWidth", math.floor(currentViewport.X + 0.5))
+        Main:SetAttribute("THUBViewportHeight", math.floor(currentViewport.Y + 0.5))
+
+        task.defer(function()
+            task.wait()
+            if not (Main and Main.Parent) then return end
+            local latestViewport, latestOrigin = GetTHUBViewportBounds()
+            local absolutePosition = Main.AbsolutePosition
+            local absoluteSize = Main.AbsoluteSize
+            local margin = 12
+            local minLeft = latestOrigin.X + margin
+            local minTop = latestOrigin.Y + margin
+            local maxLeft = math.max(minLeft, latestOrigin.X + latestViewport.X - absoluteSize.X - margin)
+            local maxTop = math.max(minTop, latestOrigin.Y + latestViewport.Y - absoluteSize.Y - margin)
+            local targetLeft = math.clamp(absolutePosition.X, minLeft, maxLeft)
+            local targetTop = math.clamp(absolutePosition.Y, minTop, maxTop)
+            local deltaX = targetLeft - absolutePosition.X
+            local deltaY = targetTop - absolutePosition.Y
+            if math.abs(deltaX) > 0.5 or math.abs(deltaY) > 0.5 then
+                local position = Main.Position
+                Main.Position = UDim2.new(
+                    position.X.Scale, position.X.Offset + deltaX,
+                    position.Y.Scale, position.Y.Offset + deltaY
+                )
+            end
+        end)
+        return effectiveScale
+    end
+
+    local function ScheduleTHUBMainViewportFit()
+        if viewportFitQueued then return end
+        viewportFitQueued = true
+        task.delay(0.06, function()
+            viewportFitQueued = false
+            if not Library._Destroyed then ApplyTHUBMainViewportFit() end
+        end)
+    end
 
     function Main_Function:SetUIScale(percent)
         local value = tonumber(percent) or 100
         if value > 0 and value <= 2 then value = value * 100 end
         value = math.clamp(value, 75, 125)
         local scale = value / 100
-        local changed = math.abs((tonumber(getgenv().THUBUIScale) or 1) - scale) > 0.0001
-        MainUIScale.Scale = scale
+        local changed = math.abs(THUBPreferredUIScale - scale) > 0.0001
+        THUBPreferredUIScale = scale
         getgenv().THUBUIScale = scale
+        local effectiveScale = ApplyTHUBMainViewportFit()
         if changed then ScheduleTHUBSettingsPersist() end
         if not WindowZoomScaleChange then
             WindowZoomed = false
             WindowZoomRestoreScale = nil
             ZoomUIButton.Text = "□"
         end
-        return scale
+        return effectiveScale or MainUIScale.Scale
     end
     function Main_Function:GetUIScale()
-        return tonumber(getgenv().THUBUIScale) or 1
+        return MainUIScale.Scale
+    end
+    function Main_Function:GetEffectiveUIScale()
+        return MainUIScale.Scale
     end
     getgenv().THUBSetUIScale = function(value)
         return Main_Function:SetUIScale(value)
@@ -4636,10 +4758,38 @@ addTMark(Ruafimg)
         return Main_Function:SetUIScale(value)
     end
     function Library:GetScale()
-        return tonumber(getgenv().THUBUIScale) or 1
+        return MainUIScale.Scale
     end
     Library.Window = Main_Function
-    Main_Function:SetUIScale((tonumber(getgenv().THUBUIScale) or 1) * 100)
+    Main_Function:SetUIScale(THUBPreferredUIScale * 100)
+
+    local mainCameraViewportConnection
+    local function BindMainViewportCamera(camera)
+        if mainCameraViewportConnection then
+            pcall(function() mainCameraViewportConnection:Disconnect() end)
+            mainCameraViewportConnection = nil
+        end
+        if camera then
+            local okConnect, connection = pcall(function()
+                return camera:GetPropertyChangedSignal("ViewportSize"):Connect(ScheduleTHUBMainViewportFit)
+            end)
+            if okConnect and connection then mainCameraViewportConnection = connection end
+        end
+        ScheduleTHUBMainViewportFit()
+    end
+    BindMainViewportCamera(workspaceService.CurrentCamera)
+    Library:AddCleanup(function()
+        if mainCameraViewportConnection then
+            pcall(function() mainCameraViewportConnection:Disconnect() end)
+            mainCameraViewportConnection = nil
+        end
+    end)
+    Library:AddCleanup(workspaceService:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+        BindMainViewportCamera(workspaceService.CurrentCamera)
+    end))
+    Library:AddCleanup(Library_Function.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleTHUBMainViewportFit))
+    Library:AddCleanup(Main:GetPropertyChangedSignal("Size"):Connect(ScheduleTHUBMainViewportFit))
+    ScheduleTHUBMainViewportFit()
 
     local function ApplyWindowZoom(scale)
         WindowZoomScaleChange = true
@@ -4647,12 +4797,13 @@ addTMark(Ruafimg)
         WindowZoomScaleChange = false
     end
     local function GetViewportZoomCap()
-        local camera = workspace.CurrentCamera
-        if not camera then return 1.25 end
-        local viewport = camera.ViewportSize
-        local widthCap = (viewport.X - 32) / THUBWindowWidth
-        local heightCap = (viewport.Y - 32) / THUBWindowHeight
-        return math.clamp(math.min(1.25, widthCap, heightCap), 0.75, 1.25)
+        local currentViewport = GetTHUBViewportBounds()
+        local mainSize = Main.Size
+        local baseWidth = math.max(1, math.abs(currentViewport.X * mainSize.X.Scale + mainSize.X.Offset))
+        local baseHeight = math.max(1, math.abs(currentViewport.Y * mainSize.Y.Scale + mainSize.Y.Offset))
+        local widthCap = math.max(1, currentViewport.X - 32) / baseWidth
+        local heightCap = math.max(1, currentViewport.Y - 32) / baseHeight
+        return math.clamp(math.min(1.25, widthCap, heightCap), 0.05, 1.25)
     end
     ZoomUIButton.MouseButton1Click:Connect(function()
         if WindowZoomed then
@@ -4662,7 +4813,7 @@ addTMark(Ruafimg)
             ApplyWindowZoom(restoreScale)
             ZoomUIButton.Text = "□"
         else
-            local currentScale = MainUIScale.Scale
+            local currentScale = THUBPreferredUIScale
             local viewportCap = GetViewportZoomCap()
             local targetScale = math.min(viewportCap, 1.25, math.max(currentScale + 0.2, currentScale * 1.2))
             if targetScale > currentScale + 0.01 then
@@ -9737,6 +9888,7 @@ end
         if Library:GetAutoLoadConfig() then Library:QueueAutoLoadConfig() end
     end)
 
+    Library._T_HUB_WINDOW_BUILDING = false
 	return Main_Function
 end
 
@@ -9752,7 +9904,7 @@ getgenv().THUBLibrary = Library
 -- if none does, create the default T HUB window and show it on first startup.
 if getgenv().THUBAutoCreateWindow ~= false then
     task.delay(0.35, function()
-        if Library._Destroyed or Library.Window then return end
+        if Library._Destroyed or Library.Window or Library._T_HUB_WINDOW_BUILDING then return end
         local okCreate, createdWindow = pcall(function()
             return Library:CreateWindow({ Title = "T HUB" })
         end)
