@@ -172,7 +172,7 @@ local ICONS = {
 	default = "default",
 }
 
-local DEFAULT_WINDOW_SIZE = UDim2.fromOffset(720, 500)
+local DEFAULT_WINDOW_SIZE = UDim2.fromOffset(780, 540)
 
 --==================================================
 -- GLOBAL RUNTIME SETTINGS
@@ -618,9 +618,9 @@ local Themes = {
 		Element      = Color3.fromRGB(32, 33, 36),
 		ElementHover = Color3.fromRGB(44, 46, 50),
 		Text         = Color3.fromRGB(233, 236, 239),
-		SubText      = Color3.fromRGB(154, 160, 166),
-		Accent       = Color3.fromRGB(201, 206, 211),
-		Border       = Color3.fromRGB(51, 54, 59),
+		SubText      = Color3.fromRGB(168, 174, 181),
+		Accent       = Color3.fromRGB(206, 212, 218),
+		Border       = Color3.fromRGB(56, 59, 65),
 	},
 
 	Voynich = {
@@ -2968,7 +2968,9 @@ local THUB_LOGO_DURATIONS = {4.2}
 			ImageRectSize = Vector2.new(0, 0), ImageRectOffset = Vector2.new(0, 0),
 			Visible = true, ZIndex = zIndex,
 		})
-		Corner(image, (parent.Name == "THUBFloatingButton" or parent.Name == "THUBFloatingPill") and 12 or 7, false)
+		local imageCorner = (parent.Name == "LogoBox" or parent.Name == "THUBFloatingButton"
+			or parent.Name == "THUBFloatingPill") and 999 or 8
+		Corner(image, imageCorner, false)
 		image:SetAttribute("Frame", 1)
 		local entry = { Image = image, Fallback = fallback, Ready = false, Aura = CreateAura(parent, zIndex) }
 		table.insert(targets, entry)
@@ -4868,11 +4870,12 @@ local DensityRegistry = {}
 local function GetDensityMetrics()
 	local d = Settings.Density or "Default"
 	if d == "Compact" then
-		return { PadV = 8, PadH = 11, MinH = 42, Gap = 6 }
+		return { PadV = 6, PadH = 10, MinH = 35, Gap = 5 }
 	elseif d == "Comfortable" then
-		return { PadV = 14, PadH = 16, MinH = 58, Gap = 10 }
+		return { PadV = 12, PadH = 15, MinH = 54, Gap = 9 }
 	end
-	return { PadV = 10, PadH = 13, MinH = 48, Gap = 8 }
+	-- Default: nhịp dọc gọn như ảnh tham chiếu (dòng ~41px, lề 12/8)
+	return { PadV = 8, PadH = 12, MinH = 41, Gap = 7 }
 end
 
 local function ApplyDensitySetting()
@@ -4993,11 +4996,11 @@ local function CreateBase(parent, config)
 		Parent = parent,
 	})
 
-	Corner(element, 8)
+	Corner(element, 9)
 
 	local elemStroke = nil
 	if not config.Transparent then
-		elemStroke = Stroke(element, "Border", 1, 0.15, "card")
+		elemStroke = Stroke(element, "Border", 1, 0.32, "card")
 		RegisterTheme(element, { BackgroundColor3 = "Element" })
 	end
 
@@ -5007,7 +5010,7 @@ local function CreateBase(parent, config)
 	})
 
 	local elemPadding = Padding(element, dm.PadV, dm.PadV, dm.PadH, dm.PadH)
-	ListLayout(element, 7)
+	ListLayout(element, 5)
 
 	table.insert(DensityRegistry, {
 		Element = element,
@@ -5044,7 +5047,7 @@ local function CreateBase(parent, config)
 		Parent = row,
 		FillDirection = Enum.FillDirection.Horizontal,
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 10),
+		Padding = UDim.new(0, 8),
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		HorizontalAlignment = Enum.HorizontalAlignment.Left,
 	})
@@ -5061,7 +5064,7 @@ local function CreateBase(parent, config)
 		LayoutOrder = 1,
 	})
 
-	ListLayout(textHolder, 3)
+	ListLayout(textHolder, 2)
 
 	local accessory = New("Frame", {
 		Name = "Accessory",
@@ -5099,9 +5102,9 @@ local function CreateBase(parent, config)
 		Font = FONT_MEDIUM,
 		Text = titleText,
 		TextColor3 = T("Text"),
-		TextSize = config.TitleSize or 14,
+		TextSize = config.TitleSize or 13,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		LineHeight = 1.08,
+		LineHeight = 1.06,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
 		RichText = true,
@@ -5121,9 +5124,9 @@ local function CreateBase(parent, config)
 		Font = FONT,
 		Text = descriptionText,
 		TextColor3 = T("SubText"),
-		TextSize = config.DescriptionSize or 12,
+		TextSize = config.DescriptionSize or 11,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		LineHeight = 1.12,
+		LineHeight = 1.1,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
 		RichText = true,
@@ -6202,24 +6205,24 @@ function Elements.Toggle(parent, id, config, owner)
 		Parent = base.Accessory,
 		BackgroundColor3 = value and T("Accent") or T("Background"),
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(42, 22),
+		Size = UDim2.fromOffset(38, 21),
 		LayoutOrder = 2,
 	})
 
-	Corner(track, 6)
-	local trackStroke = Stroke(track, "Border", 1, value and 0.8 or 0.1)
+	Corner(track, 11)
+	local trackStroke = Stroke(track, "Border", 1, value and 0.75 or 0.15)
 
 	local knob = New("Frame", {
 		Name = "Knob",
 		Parent = track,
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, value and 23 or 3, 0.5, 0),
-		Size = UDim2.fromOffset(16, 16),
-		BackgroundColor3 = value and T("OnAccent") or T("SubText"),
+		Position = UDim2.new(0, value and 20 or 3, 0.5, 0),
+		Size = UDim2.fromOffset(15, 15),
+		BackgroundColor3 = value and T("OnAccent") or T("Text"),
 		BorderSizePixel = 0,
 	})
 
-	Corner(knob, 4)
+	Corner(knob, 9)
 
 	local object = {
 		Type = "Toggle",
@@ -6233,13 +6236,13 @@ function Elements.Toggle(parent, id, config, owner)
 
 	RegisterTheme(track, {
 		BackgroundColor3 = function(theme)
-			return object.Value and theme.Accent or theme.Background
+			return object.Value and theme.Accent or theme.ElementHover
 		end,
 	})
 
 	RegisterTheme(knob, {
 		BackgroundColor3 = function(theme)
-			return object.Value and GetOnAccentColor(theme) or theme.SubText
+			return object.Value and GetOnAccentColor(theme) or theme.Text
 		end,
 	})
 
@@ -6466,12 +6469,12 @@ function Elements.Toggle(parent, id, config, owner)
 	end)
 
 	local function Render()
-		local targetPos = object.Value and 23 or 3
-		Tween(track, { BackgroundColor3 = object.Value and T("Accent") or T("Background") }, SPEED.Fast)
-		Tween(trackStroke, { Transparency = object.Value and 0.8 or 0.1 }, SPEED.Fast)
+		local targetPos = object.Value and 20 or 3
+		Tween(track, { BackgroundColor3 = object.Value and T("Accent") or T("ElementHover") }, SPEED.Fast)
+		Tween(trackStroke, { Transparency = object.Value and 0.75 or 0.15 }, SPEED.Fast)
 		Tween(knob, {
-			Size = UDim2.fromOffset(16, 16),
-			BackgroundColor3 = object.Value and T("OnAccent") or T("SubText"),
+			Size = UDim2.fromOffset(15, 15),
+			BackgroundColor3 = object.Value and T("OnAccent") or T("Text"),
 			Position = UDim2.new(0, targetPos, 0.5, 0),
 		}, SPEED.Fast, Enum.EasingStyle.Quart)
 		SyncQuickPinVisual()
@@ -6557,10 +6560,10 @@ function Elements.Slider(parent, id, config, owner)
 		Parent = base.Accessory,
 		BackgroundColor3 = T("Background"),
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(68, 22),
+		Size = UDim2.fromOffset(64, 22),
 		LayoutOrder = 2,
 	})
-	Corner(valueBadge, 5)
+	Corner(valueBadge, 7)
 	Stroke(valueBadge, "Border", 1, 0.25)
 	RegisterTheme(valueBadge, { BackgroundColor3 = "Background" })
 
@@ -6593,14 +6596,14 @@ function Elements.Slider(parent, id, config, owner)
 		Parent = barArea,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.new(1, 0, 0, 5),
-		BackgroundColor3 = T("Background"),
+		Size = UDim2.new(1, 0, 0, 6),
+		BackgroundColor3 = T("ElementHover"),
 		BorderSizePixel = 0,
 	})
 
 	Corner(track, 3, false)
 	Stroke(track, "Border", 1, 0.35)
-	RegisterTheme(track, { BackgroundColor3 = "Background" })
+	RegisterTheme(track, { BackgroundColor3 = "ElementHover" })
 
 	local fill = New("Frame", {
 		Name = "Fill",
@@ -6618,13 +6621,13 @@ function Elements.Slider(parent, id, config, owner)
 		Parent = track,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.fromOffset(13, 13),
+		Size = UDim2.fromOffset(14, 14),
 		BackgroundColor3 = T("Accent"),
 		BorderSizePixel = 0,
 		ZIndex = 2,
 	})
 
-	Corner(knob, 4, false)
+	Corner(knob, 8, false)
 	Stroke(knob, "Background", 2)
 	RegisterTheme(knob, { BackgroundColor3 = "Accent" })
 
@@ -8195,12 +8198,12 @@ local function CreateSection(tab, title, layoutOrder)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = layoutOrder or 1,
 	})
-	Corner(frame, 10)
-	Stroke(frame, "Border", 1, 0.25, "card")
+	Corner(frame, 11)
+	Stroke(frame, "Border", 1, 0.3, "card")
 	RegisterTheme(frame, { BackgroundColor3 = "Surface" })
-	Padding(frame, 10, 12, 10, 10)
+	Padding(frame, 9, 10, 9, 9)
 
-	ListLayout(frame, 8)
+	ListLayout(frame, 7)
 
 	local headerHolder = New("Frame", {
 		Name = "Header",
@@ -8212,25 +8215,53 @@ local function CreateSection(tab, title, layoutOrder)
 		Visible = title ~= nil and tostring(title) ~= "",
 	})
 
-	ListLayout(headerHolder, 6)
+	ListLayout(headerHolder, 5)
 
-	local headerLabel = New("TextLabel", {
-		Name = "Title",
+	local headerRow = New("Frame", {
+		Name = "HeaderRow",
 		Parent = headerHolder,
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 1,
+	})
+	local headerRowLayout = ListLayout(headerRow, 8, Enum.FillDirection.Horizontal, Enum.VerticalAlignment.Center)
+	headerRowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local headerLabel = New("TextLabel", {
+		Name = "Title",
+		Parent = headerRow,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -18, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		Font = FONT_BOLD,
-		Text = tostring(title or ""):upper(),
-		TextColor3 = T("Text"),
-		TextSize = 12,
+		Text = string.upper(tostring(title or "")),
+		TextColor3 = T("SubText"),
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
 		RichText = true,
 		LayoutOrder = 1,
 	})
 
-	RegisterTheme(headerLabel, { TextColor3 = "Text" })
+	RegisterTheme(headerLabel, { TextColor3 = "SubText" })
+
+	-- Chevron thu gọn / mở rộng (kiểu ảnh tham chiếu)
+	local collapseGlyph = New("TextLabel", {
+		Name = "Collapse",
+		Parent = headerRow,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(14, 14),
+		Font = FONT_BOLD,
+		Text = "\u{2212}",
+		TextColor3 = T("SubText"),
+		TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		LayoutOrder = 2,
+	})
+	RegisterTheme(collapseGlyph, { TextColor3 = "SubText" })
+	section.CollapseGlyph = collapseGlyph
 
 	local divider = New("Frame", {
 		Name = "Divider",
@@ -8252,12 +8283,38 @@ local function CreateSection(tab, title, layoutOrder)
 		LayoutOrder = 2,
 	})
 
-	ListLayout(container, 7)
+	ListLayout(container, 6)
 
 	section.Instance = frame
 	section.Frame = frame
 	section.Container = container
 	section.HeaderLabel = headerLabel
+
+	-- Bấm tiêu đề để thu gọn / mở rộng
+	section.Collapsed = false
+	function section:SetCollapsed(state, instant)
+		state = state == true
+		self.Collapsed = state
+		container.Visible = not state
+		if self.CollapseGlyph then
+			self.CollapseGlyph.Text = state and "+" or "\u{2212}"
+		end
+		return self
+	end
+	function section:ToggleCollapsed()
+		return self:SetCollapsed(not self.Collapsed)
+	end
+
+	headerLabel.Active = true
+	if section.CollapseGlyph then
+		section.CollapseGlyph.Active = true
+		section.Maid:Give(section.CollapseGlyph.MouseButton1Click:Connect(function()
+			section:ToggleCollapsed()
+		end))
+	end
+	section.Maid:Give(headerLabel.MouseButton1Click:Connect(function()
+		section:ToggleCollapsed()
+	end))
 
 	section.Maid:Give(frame)
 
@@ -9469,8 +9526,8 @@ local function EnsureFloatingButton()
 	FetchGameMetadataOnce()
 	SampleTelemetryNow()
 
-	local pillW = IsTouchDevice() and 290 or 278
-	local pillH = IsTouchDevice() and 40 or 36
+	local pillW = IsTouchDevice() and 296 or 284
+	local pillH = IsTouchDevice() and 44 or 40
 	local viewport = GetViewport()
 	local offset = GetRootOffset()
 
@@ -9617,7 +9674,7 @@ local function EnsureFloatingButton()
 	Library:_AttachAuroraShimmer(FloatingButton, "crown", 804, 0.3)
 
 	-- Left: T HUB Rosette Emblem Medallion
-	local badgeSize = pillH - 8
+	local badgeSize = pillH - 10
 	local logoBox = New("Frame", {
 		Name = "LogoBox",
 		Parent = FloatingButton,
@@ -9628,8 +9685,8 @@ local function EnsureFloatingButton()
 		BorderSizePixel = 0,
 		ZIndex = 801,
 	})
-	Corner(logoBox, 7)
-	Stroke(logoBox, "Accent", 1, 0.35)
+	Corner(logoBox, math.floor(badgeSize / 2))
+	Stroke(logoBox, "Accent", 1, 0.45)
 
 	local logoFallback = New("TextLabel", {
 		Name = "Fallback",
@@ -9650,7 +9707,7 @@ local function EnsureFloatingButton()
 		Name = "StatusDot",
 		Parent = FloatingButton,
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, badgeSize + 13, 0.5, 0),
+		Position = UDim2.new(0, badgeSize + 14, 0.5, 0),
 		Size = UDim2.fromOffset(5, 5),
 		Rotation = 45,
 		BackgroundColor3 = T("Accent"),
@@ -9664,8 +9721,8 @@ local function EnsureFloatingButton()
 		Name = "Label",
 		Parent = FloatingButton,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(badgeSize + 24, 0),
-		Size = UDim2.new(1, -(badgeSize + 124), 1, 0),
+		Position = UDim2.fromOffset(badgeSize + 26, 0),
+		Size = UDim2.new(1, -(badgeSize + 126), 1, 0),
 		Font = FONT_BOLD,
 		Text = "T HUB",
 		TextColor3 = T("Text"),
@@ -10943,13 +11000,13 @@ local function CreateTab(window, config)
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
-		Size = UDim2.new(1, 0, 0, 38),
+		Size = UDim2.new(1, 0, 0, 36),
 		Font = FONT,
 		Text = "",
 		LayoutOrder = config.LayoutOrder or index,
 	})
 
-	Corner(button, 8)
+	Corner(button, 9)
 	local buttonStroke = Stroke(button, "Border", 1, 1, "button")
 
 	local function IsSelected()
@@ -10959,10 +11016,10 @@ local function CreateTab(window, config)
 	Library:_AttachAuroraShimmer(button, "card", button.ZIndex + 1, index * 0.45, IsSelected)
 
 	local iconKind = ResolveTabIcon(config.Icon, config.Title)
-	local iconHolder, iconParts = CreateLineGlyph(button, iconKind, 18, button.ZIndex + 1)
+	local iconHolder, iconParts = CreateLineGlyph(button, iconKind, 17, button.ZIndex + 1)
 	iconHolder.Name = "Icon"
 	iconHolder.AnchorPoint = Vector2.new(0, 0.5)
-	iconHolder.Position = UDim2.new(0, 11, 0.5, 0)
+	iconHolder.Position = UDim2.new(0, 12, 0.5, 0)
 
 	local spine = New("Frame", {
 		Name = "FolderSpine",
@@ -10981,8 +11038,8 @@ local function CreateTab(window, config)
 		Name = "Title",
 		Parent = button,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(36, 0),
-		Size = UDim2.new(1, -44, 1, 0),
+		Position = UDim2.fromOffset(38, 0),
+		Size = UDim2.new(1, -46, 1, 0),
 		Font = FONT_MEDIUM,
 		Text = tostring(config.Title or ("Tab " .. index)),
 		TextColor3 = T("SubText"),
@@ -11563,7 +11620,7 @@ local function CreateWindowInternal(config)
 	width = math.max(width, 320)
 	height = math.max(height, 260)
 
-	local tabWidth = tonumber(config.TabWidth) or 162
+	local tabWidth = tonumber(config.TabWidth) or 196
 
 	if width < 480 then
 		tabWidth = 118
@@ -13241,7 +13298,7 @@ local function BuildSettingsTab(window)
 		Min = 60,
 		Max = 140,
 		Default = math.floor((Settings.Scale or 1) * 100 + 0.5),
-		Rounding = 0,
+		Rounding = 5,
 		Suffix = "%",
 		Save = false,
 		Callback = function(value)
@@ -13974,7 +14031,9 @@ function Library:AddTheme(name, palette)
 end
 
 function Library:SetScale(scale)
-	Settings.Scale = Clamp(tonumber(scale) or 1, 0.5, 2)
+	-- Làm tròn về bước 5% để chữ không bị nhoè do UIScale lẻ
+	local raw = Clamp(tonumber(scale) or 1, 0.5, 2)
+	Settings.Scale = math.floor(raw * 20 + 0.5) / 20
 	FireInterfaceChanged()
 	SyncSettingsUI()
 	SaveInterface()
