@@ -1,5 +1,5 @@
--- T HUB UI | r45 legacy opener rebinding, wider function canvas, and slightly reduced typography.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r45"
+-- T HUB UI | r46 standalone startup window, legacy opener rebinding, wider canvas, and compact typography.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r46"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" then
@@ -65,7 +65,8 @@ if type(existingT_HUBLibrary) == "table" then
             end
             return open
         end
-        SetLegacyWindowOpen(legacyScreenGui.Enabled)
+        -- Reopen the retained main window on update unless the user explicitly requested start-minimized.
+        SetLegacyWindowOpen(getgenv().THUBMinimizeOnStart ~= true)
         local lastLegacyToggleAt = -math.huge
         local function ToggleLegacyWindow()
             if not legacyScreenGui or not legacyScreenGui.Parent then return false end
@@ -95,6 +96,10 @@ if type(existingT_HUBLibrary) == "table" then
             if alreadyBound then
                 legacyOpenerFallbackBound = true
             else
+                local previousFallbackConnection = existingT_HUBLibrary._T_HUB_LEGACY_OPENER_FALLBACK_CONNECTION
+                if previousFallbackConnection then
+                    pcall(function() previousFallbackConnection:Disconnect() end)
+                end
                 local legacyPressStartPosition
                 local legacyPressWasDragged = false
                 local legacyPressGeneration = 0
@@ -2998,8 +3003,37 @@ function Library:Notify(Setting, bypass)
 end
 
 function Library:CreateWindow(Setting)
+    Setting = type(Setting) == "table" and Setting or {}
     -- Reuse the live legacy window when feature scripts call CreateWindow again.
     if Library.Window and not Library._Destroyed then
+        if Library._T_HUB_DEFAULT_WINDOW_AUTOCREATED == true then
+            if Setting.Title ~= nil then
+                local title = tostring(Setting.Title)
+                pcall(function()
+                    if Library._WindowTitleLabel then Library._WindowTitleLabel.Text = title end
+                    if Library._WindowSidebarTitleLabel then Library._WindowSidebarTitleLabel.Text = title end
+                end)
+            end
+            local description = Setting.Desc or Setting.Subtitle
+            if description ~= nil then
+                getgenv().MainDesc = tostring(description)
+                pcall(function()
+                    if Library._WindowSubtitleLabel then
+                        Library._WindowSubtitleLabel.Text = getgenv().MainDesc ~= "" and getgenv().MainDesc or "T HUB WORKSPACE"
+                    end
+                end)
+            end
+            if Setting.Image then
+                getgenv().UIColor["Logo Image"] = Setting.Image
+                pcall(function()
+                    if Library._WindowLogo then Library._WindowLogo.Image = Setting.Image end
+                    local openerLogo = Library._FloatingOpener
+                        and Library._FloatingOpener:FindFirstChild("T_HUB_DynamicIslandLogo", true)
+                    if openerLogo and openerLogo:IsA("ImageLabel") then openerLogo.Image = Setting.Image end
+                end)
+            end
+            Library._T_HUB_DEFAULT_WINDOW_AUTOCREATED = false
+        end
         return Library.Window
     end
     Library._Destroyed = false
@@ -3433,6 +3467,7 @@ function Library:CreateWindow(Setting)
 	Ruafimg.Position = UDim2.new(0, 8, 0, 3)
 	Ruafimg.Size = UDim2.new(0, 20, 0, 20)
 	Ruafimg.Image = getgenv().UIColor["Logo Image"]
+    Library._WindowLogo = Ruafimg
 addTMark(Ruafimg)
 
 	TextLabelMain.Name = "TextLabelMain"
@@ -3449,6 +3484,7 @@ addTMark(Ruafimg)
 	TextLabelMain.TextXAlignment = Enum.TextXAlignment.Left
 	TextLabelMain.TextColor3 = getgenv().UIColor["GUI Text Color"]
     TextLabelMain.Text = tostring(TitleNameMain or "T HUB")
+    Library._WindowTitleLabel = TextLabelMain
 
     local HeaderSeparator = Instance.new("TextLabel")
     HeaderSeparator.Name = "T_HUB_HeaderSeparator"
@@ -3498,6 +3534,7 @@ addTMark(Ruafimg)
     HeaderSubtitle.Font = Enum.Font.FredokaOne
     HeaderSubtitle.Text = tostring(getgenv().MainDesc or "")
     if HeaderSubtitle.Text == "" then HeaderSubtitle.Text = "T HUB WORKSPACE" end
+    Library._WindowSubtitleLabel = HeaderSubtitle
     HeaderSubtitle.TextColor3 = getgenv().UIColor["Placeholder Text Color"]
     HeaderSubtitle.TextSize = 9
     HeaderSubtitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -3741,6 +3778,7 @@ addTMark(Ruafimg)
 	ControlTitle.Size = UDim2.new(1, -42, 0, 18)
 	ControlTitle.Font = Enum.Font.GothamMedium
 	ControlTitle.Text = TitleNameMain
+    Library._WindowSidebarTitleLabel = ControlTitle
 	ControlTitle.TextSize = 12.000
 	ControlTitle.TextXAlignment = Enum.TextXAlignment.Left
 	ControlTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
@@ -9614,6 +9652,29 @@ end
 
 Library._T_HUB_LAYOUT_BUILD_ID = T_HUB_LAYOUT_BUILD_ID
 getgenv().THUBLibrary = Library
+
+-- Standalone Ui/Ui1 loaders previously built the floating opener but waited forever for a caller
+-- to invoke CreateWindow. Give feature scripts a short chance to supply their own settings first;
+-- if none does, create the default T HUB window and show it on first startup.
+if getgenv().THUBAutoCreateWindow ~= false then
+    task.delay(0.35, function()
+        if Library._Destroyed or Library.Window then return end
+        local okCreate, createdWindow = pcall(function()
+            return Library:CreateWindow({ Title = "T HUB" })
+        end)
+        if not okCreate then
+            warn("[T HUB] Default window startup failed:", createdWindow)
+            return
+        end
+        if createdWindow and Library.Window then
+            Library._T_HUB_DEFAULT_WINDOW_AUTOCREATED = true
+            if getgenv().THUBMinimizeOnStart ~= true then
+                getgenv().UIToggled = true
+                SyncMainGuiVisibility()
+            end
+        end
+    end)
+end
 
 -- Return the initialized table; returning an undefined name made the very first load return nil.
 return Library
