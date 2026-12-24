@@ -1,5 +1,5 @@
--- T HUB UI | Sora-style dark restyle on the restored T HUB API/components.
-local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r39"
+-- T HUB UI | r40 compact landscape reference layout on the restored T HUB API/components.
+local T_HUB_LAYOUT_BUILD_ID = "t_hub_sora_20261211_r40"
 local THUBIdentityMaskMigrationNeeded = false
 local existingT_HUBLibrary = getgenv().THUBLibrary
 if type(existingT_HUBLibrary) == "table" and existingT_HUBLibrary._Destroyed ~= true then
@@ -84,7 +84,7 @@ getgenv().THUBAnimationSpeed = tostring(getgenv().THUBAnimationSpeed or "Normal"
 getgenv().THUBVFXLevel = tostring(getgenv().THUBVFXLevel or "Low")
 getgenv().THUBDragStyle = tostring(getgenv().THUBDragStyle or "Direct")
 getgenv().THUBAfterimageTrail = getgenv().THUBAfterimageTrail == true
-getgenv().THUBAdaptiveLayout = false
+getgenv().THUBAdaptiveLayout = true
 getgenv().THUBDensity = tostring(getgenv().THUBDensity or "Default")
 getgenv().THUBCornerRadius = tonumber(getgenv().THUBCornerRadius) or 12
 getgenv().THUBMinimizeKey = tostring(getgenv().THUBMinimizeKey or "RightControl")
@@ -122,6 +122,7 @@ local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local PersistTHUBSettings
 local THUBSoraThemeMigrationNeeded = false
+local THUBAdaptiveLayoutMigrationNeeded = false
 local ApplyPaletteToObject
 local THUBSettingsPersistTimer
 local THUBCleanupTasks = {}
@@ -413,7 +414,13 @@ local function LoadTHUBPersistentSettings()
         saved.LayoutStyleVersion = 2
         THUBSoraThemeMigrationNeeded = true
     end
-    getgenv().THUBLayoutStyleVersion = 2
+    if styleVersion < 3 then
+        -- The reference-inspired landscape layout uses fixed left/right columns instead of old balancing.
+        saved.AdaptiveLayout = true
+        saved.LayoutStyleVersion = 3
+        THUBAdaptiveLayoutMigrationNeeded = true
+    end
+    getgenv().THUBLayoutStyleVersion = 3
     if type(saved.Theme) == "string" then getgenv().THUBTheme = saved.Theme end
     if type(saved.UIScale) == "number" then getgenv().THUBUIScale = math.clamp(saved.UIScale, 0.75, 1.25) end
     for key, globalName in pairs({
@@ -450,7 +457,7 @@ PersistTHUBSettings = function()
     end
     local accent = getgenv().THUBCustomAccent
     local data = {
-        LayoutStyleVersion = 2,
+        LayoutStyleVersion = 3,
         Theme = tostring(getgenv().THUBTheme or "T HUB Sora"),
         CustomAccent = typeof(accent) == "Color3" and string.format("#%02X%02X%02X", math.floor(accent.R * 255 + 0.5), math.floor(accent.G * 255 + 0.5), math.floor(accent.B * 255 + 0.5)) or nil,
         CustomBackground = typeof(getgenv().THUBCustomBackground) == "Color3" and string.format("#%02X%02X%02X", math.floor(getgenv().THUBCustomBackground.R * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.G * 255 + 0.5), math.floor(getgenv().THUBCustomBackground.B * 255 + 0.5)) or nil,
@@ -713,7 +720,7 @@ end
 local function MakeTHUBSoraTheme()
     local white = Color3.fromRGB(242, 242, 242)
     local muted = Color3.fromRGB(133, 133, 133)
-    local logoSilver = THUBLogoSilver
+    local referenceBlue = Color3.fromRGB(148, 211, 248)
     local theme = MakeTHUBTheme(
         white,
         Color3.fromRGB(19, 19, 19),
@@ -727,24 +734,24 @@ local function MakeTHUBSoraTheme()
     theme["Click Effect Color"] = white
     theme["Setting Icon Color"] = Color3.fromRGB(193, 193, 193)
     theme["Search Icon Color"] = muted
-    theme["Search Icon Highlight Color"] = logoSilver
+    theme["Search Icon Highlight Color"] = referenceBlue
     theme["Placeholder Text Color"] = muted
     theme["Title Text Color"] = white
     theme["Background 1 Transparency"] = 0.1
-    theme["Page Selected Color"] = logoSilver
+    theme["Page Selected Color"] = referenceBlue
     theme["Section Underline Color"] = Color3.fromRGB(56, 56, 56)
-    theme["Toggle Border Color"] = Color3.fromRGB(56, 56, 56)
-    theme["Toggle Checked Color"] = white
+    theme["Toggle Border Color"] = Color3.fromRGB(84, 153, 187)
+    theme["Toggle Checked Color"] = referenceBlue
     theme["Toggle Desc Color"] = Color3.fromRGB(193, 193, 193)
     theme["Button Color"] = Color3.fromRGB(38, 38, 38)
     theme["Label Color"] = Color3.fromRGB(27, 27, 27)
     theme["Dropdown Icon Color"] = Color3.fromRGB(193, 193, 193)
-    theme["Dropdown Selected Color"] = white
-    theme["Dropdown Selected Check Color"] = white
-    theme["Textbox Highlight Color"] = logoSilver
-    theme["Box Highlight Color"] = logoSilver
+    theme["Dropdown Selected Color"] = referenceBlue
+    theme["Dropdown Selected Check Color"] = referenceBlue
+    theme["Textbox Highlight Color"] = referenceBlue
+    theme["Box Highlight Color"] = referenceBlue
     theme["Slider Line Color"] = Color3.fromRGB(56, 56, 56)
-    theme["Slider Highlight Color"] = white
+    theme["Slider Highlight Color"] = referenceBlue
     theme["Text Stroke Transparency"] = 1
     return theme
 end
@@ -1174,11 +1181,11 @@ function Library:SetPillPreview(mode)
 end
 
 function Library:SetAdaptiveLayout(enabled)
-    -- Kept as a compatibility shim; this build deliberately uses a stable single-column layout.
-    getgenv().THUBAdaptiveLayout = false
+    -- Preserve the legacy API while enabling fixed left/right cards on wide screens and stacking on narrow ones.
+    getgenv().THUBAdaptiveLayout = enabled == true
     if type(self._ReflowGroups) == "function" then pcall(self._ReflowGroups) end
     if type(PersistTHUBSettings) == "function" then PersistTHUBSettings() end
-    return false
+    return true, getgenv().THUBAdaptiveLayout
 end
 
 function Library:SetLanguage(language)
@@ -1265,7 +1272,7 @@ function Library:ResetSettings()
     self:SetVFXLevel("Low")
     self:SetDragStyle("Direct")
     self:SetAfterimageTrail(false)
-    self:SetAdaptiveLayout(false)
+    self:SetAdaptiveLayout(true)
     self:SetDensity("Default")
     self:SetCornerRadius(12)
     self:SetMinimizeKey("RightControl")
@@ -1719,6 +1726,7 @@ function Library:ResetConfig()
     self:SetBackgroundBlur(false)
     self:SetDragLock(false)
     self:SetNotificationsEnabled(true)
+    self:SetAdaptiveLayout(true)
     if type(getgenv().THUBSetUIScale) == "function" then pcall(getgenv().THUBSetUIScale, 100) end
     return resetCount
 end
@@ -1726,8 +1734,7 @@ end
 -- Restore saved T HUB preferences after palettes exist, then apply the requested theme.
 LoadTHUBPersistentSettings()
 getgenv().THUBLanguage = NormalizeTHUBLanguage(getgenv().THUBLanguage)
--- Ignore saved r15 two-column preferences so group boxes no longer jump between columns.
-getgenv().THUBAdaptiveLayout = false
+-- The new layout defaults to fixed left/right cards in landscape and stacks them on narrow screens.
 if (tonumber(getgenv().THUBLayoutStyleVersion) or 1) < 2 then
     if getgenv().THUBTheme ~= "T HUB Sora" then THUBSoraThemeMigrationNeeded = true end
     getgenv().THUBTheme = "T HUB Sora"
@@ -1735,7 +1742,10 @@ if (tonumber(getgenv().THUBLayoutStyleVersion) or 1) < 2 then
     getgenv().THUBCustomBackground = nil
     getgenv().THUBCustomElement = nil
     if tonumber(getgenv().THUBCornerRadius) == 8 then getgenv().THUBCornerRadius = 12 end
-    getgenv().THUBLayoutStyleVersion = 2
+    getgenv().THUBLayoutStyleVersion = 3
+end
+if (tonumber(getgenv().THUBLayoutStyleVersion) or 1) < 3 then
+    getgenv().THUBLayoutStyleVersion = 3
 end
 if not THUBThemePresets[getgenv().THUBTheme] then getgenv().THUBTheme = "T HUB Sora" end
 if getgenv().THUBAnimationSpeed ~= "Fast" and getgenv().THUBAnimationSpeed ~= "Normal" and getgenv().THUBAnimationSpeed ~= "Slow" then getgenv().THUBAnimationSpeed = "Normal" end
@@ -1749,7 +1759,7 @@ if type(getgenv().THUBAutoLoadConfig) == "string" and getgenv().THUBAutoLoadConf
     getgenv().THUBAutoLoadConfig = SanitizeConfigName(getgenv().THUBAutoLoadConfig)
 end
 SetThemePalette(getgenv().THUBTheme, true)
-if THUBSoraThemeMigrationNeeded or THUBIdentityMaskMigrationNeeded then pcall(PersistTHUBSettings) end
+if THUBSoraThemeMigrationNeeded or THUBIdentityMaskMigrationNeeded or THUBAdaptiveLayoutMigrationNeeded then pcall(PersistTHUBSettings) end
 UpdateTHUBAnimationSpeeds()
 
 local TweenService = game:GetService('TweenService')
@@ -2851,9 +2861,9 @@ function Library:CreateWindow(Setting)
 	Main.AnchorPoint = Vector2.new(0.5, 0.5)
     local currentCamera = workspace.CurrentCamera
     local viewport = currentCamera and currentCamera.ViewportSize or Vector2.new(1280, 720)
-    local THUBWindowWidth = math.floor(math.min(680, math.max(320, viewport.X * 0.84)))
-    local THUBWindowHeight = math.floor(math.min(440, math.max(270, viewport.Y * 0.84)))
-    -- The shell follows Sora: full-height floating sidebar plus a two-line header over content.
+    local THUBWindowWidth = math.floor(math.min(680, math.max(320, viewport.X * 0.90)))
+    local THUBWindowHeight = math.floor(math.min(420, math.max(260, THUBWindowWidth * 0.62)))
+    -- Reference layout: compact landscape graphite panel, fixed sidebar, command bar, and paired cards.
     local THUBHeaderHeight = 0
     local THUBContentHeaderHeight = 32
     local THUBContentHeaderTop = 6
@@ -2861,15 +2871,16 @@ function Library:CreateWindow(Setting)
     local THUBContentPageHeight = math.max(120, THUBWindowHeight - THUBContentPageTop - 8)
     local THUBBodyHeight = math.max(160, THUBWindowHeight - THUBHeaderHeight)
     local THUBSidebarInset = 8
-    -- Give the navigation just over one fifth of the responsive window so wrapped tab names stay readable.
-    local THUBSidebarWidth = math.floor(math.clamp(THUBWindowWidth * 0.225, 118, 154))
+    -- Match the reference's roughly 22% navigation rail while retaining a compact phone fallback.
+    local THUBSidebarWidth = math.floor(math.clamp(THUBWindowWidth * 0.225, 122, 154))
     local THUBCompactSidebar = THUBSidebarWidth < 145
-    local THUBNarrowSidebar = THUBSidebarWidth < 120
+    local THUBNarrowSidebar = THUBSidebarWidth < 126
     local THUBProfileCardHeight = THUBCompactSidebar and 44 or 50
     local THUBContentX = THUBSidebarInset + THUBSidebarWidth + 8
     local THUBContentInset = 8
     local THUBPanelHeight = math.max(160, THUBBodyHeight - 16)
     local THUBContentWidth = math.max(120, THUBWindowWidth - THUBContentX - THUBContentInset)
+    local THUBHeaderSearchWidth = THUBContentWidth >= 340 and math.clamp(THUBContentWidth - 365, 72, 116) or 0
     Main.Size = UDim2.fromOffset(THUBWindowWidth, THUBWindowHeight)
 
 	local MainUIScale = Instance.new("UIScale")
@@ -3282,7 +3293,7 @@ addTMark(Ruafimg)
     HeaderPageTitle.Font = Enum.Font.FredokaOne
     HeaderPageTitle.Text = ""
     HeaderPageTitle.TextColor3 = getgenv().UIColor["GUI Text Color"]
-    HeaderPageTitle.TextSize = 10
+    HeaderPageTitle.TextSize = 12
     HeaderPageTitle.TextXAlignment = Enum.TextXAlignment.Left
     HeaderPageTitle.TextTruncate = Enum.TextTruncate.AtEnd
     HeaderPageTitle.ZIndex = 3
@@ -3294,7 +3305,7 @@ addTMark(Ruafimg)
         local pageTitleX = separatorX + 13
         HeaderSeparator.Position = UDim2.new(0, separatorX, 0, 2)
         HeaderPageTitle.Position = UDim2.new(0, pageTitleX, 0, 2)
-        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - pageTitleX - 122), 16)
+        HeaderPageTitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - 118 - THUBHeaderSearchWidth - 10 - pageTitleX), 16)
     end
     TextLabelMain:GetPropertyChangedSignal("TextBounds"):Connect(AlignHeaderBreadcrumb)
     task.defer(AlignHeaderBreadcrumb)
@@ -3304,7 +3315,7 @@ addTMark(Ruafimg)
     HeaderSubtitle.Parent = TopMain
     HeaderSubtitle.BackgroundTransparency = 1
     HeaderSubtitle.Position = UDim2.new(0, 8, 0, 18)
-    HeaderSubtitle.Size = UDim2.new(1, -130, 0, 11)
+    HeaderSubtitle.Size = UDim2.fromOffset(math.max(0, THUBContentWidth - 118 - THUBHeaderSearchWidth - 16), 11)
     HeaderSubtitle.Font = Enum.Font.FredokaOne
     HeaderSubtitle.Text = tostring(getgenv().MainDesc or "")
     if HeaderSubtitle.Text == "" then HeaderSubtitle.Text = "T HUB WORKSPACE" end
@@ -3562,11 +3573,13 @@ addTMark(Ruafimg)
 	local SearchBox = Instance.new("TextBox")
 
 	PageSearch.Name = "PageSearch"
-	PageSearch.Parent = PageControl
-	PageSearch.AnchorPoint = Vector2.new(0.5, 0)
+	PageSearch.Parent = THUBHeaderSearchWidth > 0 and TopMain or PageControl
+	PageSearch:SetAttribute("THUBGlobalSearchPlacement", THUBHeaderSearchWidth > 0 and "Header" or "SidebarFallback")
+	PageSearch.AnchorPoint = THUBHeaderSearchWidth > 0 and Vector2.new(1, 0) or Vector2.new(0.5, 0)
 	PageSearch.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
-	PageSearch.Position = UDim2.new(0.5, 0, 0, 27)
-	PageSearch.Size = UDim2.new(1, -16, 0, 22)
+	PageSearch.BackgroundTransparency = 0.08
+	PageSearch.Position = THUBHeaderSearchWidth > 0 and UDim2.new(1, -118, 0, 5) or UDim2.new(0.5, 0, 0, 27)
+	PageSearch.Size = THUBHeaderSearchWidth > 0 and UDim2.fromOffset(THUBHeaderSearchWidth, 22) or UDim2.new(1, -16, 0, 22)
 	PageSearch.ClipsDescendants = true
 
 	PageSearchCorner.Parent = PageSearch
@@ -3598,10 +3611,10 @@ addTMark(Ruafimg)
     SearchBox.Size = UDim2.new(1, -27, 1, 0)
     SearchBox.Font = Enum.Font.FredokaOne
     SearchBox.PlaceholderColor3 = getgenv().UIColor["Placeholder Text Color"]
-    SearchBox.PlaceholderText = "Search UI..."
+    SearchBox.PlaceholderText = THUBHeaderSearchWidth > 0 and "Search..." or "Search UI..."
     SearchBox.Text = ""
     SearchBox.TextColor3 = getgenv().UIColor["Text Color"]
-    SearchBox.TextSize = 12
+    SearchBox.TextSize = THUBHeaderSearchWidth > 0 and 10 or 12
     SearchBox.TextXAlignment = Enum.TextXAlignment.Left
 
     local SidebarSectionLabel = Instance.new("TextLabel")
@@ -4901,6 +4914,8 @@ addTMark(Ruafimg)
 
 		PageSearch.Name = "Page Search"
 		PageSearch.Parent = PageContainer
+		PageSearch:SetAttribute("THUBSearchMovedToHeader", THUBHeaderSearchWidth > 0)
+		PageSearch.Visible = THUBHeaderSearchWidth <= 0
 		PageSearch.AnchorPoint = Vector2.new(1, 0)
 		PageSearch.BackgroundColor3 = getgenv().UIColor["Background 2 Color"]
 		PageSearch.Position = UDim2.new(1, -5, 0, 5)
@@ -5166,7 +5181,9 @@ addTMark(Ruafimg)
             GroupColumns.Size = UDim2.new(1, 0, 0, 0)
             GroupColumns.AutomaticSize = Enum.AutomaticSize.Y
             GroupColumns.LayoutOrder = PageSectionOrder
-            GroupColumns:SetAttribute("THUBAutoBalanced", true)
+            GroupColumns:SetAttribute("THUBAutoBalanced", true) -- legacy marker retained for existing integrations
+            GroupColumns:SetAttribute("THUBResponsiveColumns", true)
+            GroupColumns:SetAttribute("THUBPreferredSidePlacement", true)
 
             local GroupLayout = Instance.new("UIListLayout")
             GroupLayout.Name = "GroupColumnsLayout"
@@ -5218,15 +5235,6 @@ addTMark(Ruafimg)
                 table.insert(balanceConnections, connection)
                 return connection
             end
-            local function EntryHeight(entry)
-                local section = entry.Section
-                local visibleSection = section and section.Parent and section.Visible
-                local visibleGap = entry.Gap and entry.Gap.Parent and entry.Gap.Visible
-                if not visibleSection and not visibleGap then return 0 end
-                local height = visibleSection and math.max(30, tonumber(section.Size.Y.Offset) or 30) or 0
-                if visibleGap then height = height + (tonumber(entry.Gap.Size.Y.Offset) or 0) end
-                return height + 6 -- Match the column rhythm while balancing the rendered cards.
-            end
             local Reflow
             local function ScheduleReflow()
                 if columns.ReflowQueued or not GroupColumns.Parent then return end
@@ -5270,60 +5278,29 @@ addTMark(Ruafimg)
                     end
                 end
                 table.sort(orderedEntries, function(a, b) return a.Sequence < b.Sequence end)
-                local useTwoColumns = false -- Keep card order stable; no automatic cross-column rebalancing.
-                GroupColumns:SetAttribute("THUBLayoutMode", useTwoColumns and "BalancedColumns" or "SingleColumn")
+                local availableWidth = PageList.AbsoluteSize.X
+                if availableWidth <= 0 then availableWidth = THUBContentWidth * MainUIScale.Scale end
+                local useTwoColumns = getgenv().THUBAdaptiveLayout ~= false and availableWidth >= 340
+                GroupColumns:SetAttribute("THUBLayoutMode", useTwoColumns and "FixedTwoColumn" or "SingleColumn")
                 GroupColumns.Visible = visibleCount > 0
                 GroupLayout.FillDirection = useTwoColumns and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
 
                 if useTwoColumns then
-                    local byHeight = {}
-                    for _, entry in ipairs(orderedEntries) do
-                        entry.BalanceHeight = EntryHeight(entry)
-                        byHeight[#byHeight + 1] = entry
-                    end
-                    table.sort(byHeight, function(a, b)
-                        if a.BalanceHeight == b.BalanceHeight then return a.Sequence < b.Sequence end
-                        return a.BalanceHeight > b.BalanceHeight
-                    end)
-
-                    -- Keep legacy side hints as tie-breakers, then greedily balance measured card heights.
-                    local assignments = { Left = {}, Right = {} }
-                    local heights = { Left = 0, Right = 0 }
-                    for _, entry in ipairs(byHeight) do
-                        local addLeft = math.abs((heights.Left + entry.BalanceHeight) - heights.Right)
-                        local addRight = math.abs(heights.Left - (heights.Right + entry.BalanceHeight))
-                        local side
-                        if addLeft < addRight then
-                            side = "Left"
-                        elseif addRight < addLeft then
-                            side = "Right"
-                        else
-                            side = entry.Preferred == "Right" and "Right" or "Left"
-                        end
-                        entry.Assigned = side
-                        table.insert(assignments[side], entry)
-                        heights[side] = heights[side] + entry.BalanceHeight
-                    end
-                    for _, side in ipairs({ "Left", "Right" }) do
-                        table.sort(assignments[side], function(a, b) return a.Sequence < b.Sequence end)
-                    end
-
                     LeftColumn.Size = UDim2.new(0.5, -4, 0, 0)
                     RightColumn.Size = UDim2.new(0.5, -4, 0, 0)
                     local leftOrder, rightOrder = 0, 0
-                    local hasLeft, hasRight = false, false
-                    for _, entry in ipairs(assignments.Left) do
-                        leftOrder = PlaceEntry(entry, "Left", leftOrder + 1)
-                        if entry.Section.Visible or (entry.Gap and entry.Gap.Visible) then hasLeft = true end
-                    end
-                    for _, entry in ipairs(assignments.Right) do
-                        rightOrder = PlaceEntry(entry, "Right", rightOrder + 1)
-                        if entry.Section.Visible or (entry.Gap and entry.Gap.Visible) then hasRight = true end
+                    for _, entry in ipairs(orderedEntries) do
+                        if entry.Preferred == "Right" then
+                            rightOrder = PlaceEntry(entry, "Right", rightOrder + 1)
+                        else
+                            leftOrder = PlaceEntry(entry, "Left", leftOrder + 1)
+                        end
                     end
                     columns.LeftOrder = leftOrder
                     columns.RightOrder = rightOrder
-                    LeftColumn.Visible = hasLeft
-                    RightColumn.Visible = hasRight
+                    -- Keep both slots in the horizontal row so a right-only page stays on the right.
+                    LeftColumn.Visible = true
+                    RightColumn.Visible = true
                 else
                     LeftColumn.Size = UDim2.new(1, 0, 0, 0)
                     RightColumn.Size = UDim2.new(1, 0, 0, 0)
