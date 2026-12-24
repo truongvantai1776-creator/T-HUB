@@ -1,8 +1,12 @@
---- T HUB UI LIBRARY ---------------------------------------------------------------
+--- T HUB UI LIBRARY v2 (Chrome / Liquid Glass / Dynamic Island) ------------------
 --  Brand        : T HUB
 --  Logo pointer : https://raw.githubusercontent.com/truongvantai1776-creator/T-HUB/refs/heads/main/Logo
 --                 (file text chua link anh; script fetch luc runtime, fallback base64 ben duoi)
 --  Note         : toan bo branding da doi tu CM -> T HUB.
+--  v2           : palette bam theo logo (chrome silver), liquid glass blur,
+--                 nut mo UI kieu Dynamic Island (iPhone), animation mo UI,
+--                 tu tao tab Home. Ky thuat tham khao TopiUI_Lib (DepthOfField
+--                 acrylic + phan cap do hoa) va LiquidGlass (sheen/noise/specular).
 
 --==================================================
 -- SERVICES
@@ -175,7 +179,7 @@ local DEFAULT_WINDOW_SIZE = UDim2.fromOffset(720, 500)
 --==================================================
 
 local Settings = {
-	Theme             = "DarkTheme",
+	Theme             = "Chrome",
 	CustomAccent      = nil,
 	CustomPalette     = nil,
 	Scale             = 1,
@@ -186,6 +190,10 @@ local Settings = {
 	ReducedMotion     = false,
 	VFXLevel          = "Low",    -- Off | Low | Full
 	BorderGlow        = true,
+	GlassBlur         = true,      -- liquid glass: lam mo hau canh (DepthOfField)
+	GlassIntensity    = 1,         -- 0.4 .. 1.6
+	IslandMotion      = true,      -- nut mo UI kieu Dynamic Island
+	AutoHomeTab       = true,      -- tu tao tab Home khi mo window
 	Particles         = false,
 	DragStyle         = "Ghost Outline", -- Ghost Outline | Smooth | Direct
 	AfterimageTrail   = false,
@@ -602,6 +610,19 @@ Maid.Destroy = Maid.DoCleaning
 --==================================================
 
 local Themes = {
+	-- Bảng màu lấy trực tiếp từ logo T HUB (chrome bạc trên nền than chì)
+	Chrome = {
+		Background   = Color3.fromRGB(11, 11, 12),
+		Header       = Color3.fromRGB(19, 19, 21),
+		Surface      = Color3.fromRGB(23, 24, 26),
+		Element      = Color3.fromRGB(32, 33, 36),
+		ElementHover = Color3.fromRGB(44, 46, 50),
+		Text         = Color3.fromRGB(233, 236, 239),
+		SubText      = Color3.fromRGB(154, 160, 166),
+		Accent       = Color3.fromRGB(201, 206, 211),
+		Border       = Color3.fromRGB(51, 54, 59),
+	},
+
 	Voynich = {
 		Background   = Color3.fromRGB(17, 18, 20),
 		Header       = Color3.fromRGB(22, 23, 27),
@@ -835,8 +856,16 @@ local ThemeAliases = {
 	teal         = "Aqua",
 	rose         = "Rose",
 	pink         = "Rose",
-	Default      = "Voynich",
-	THUB         = "Voynich",
+	Default      = "Chrome",
+	THUB         = "Chrome",
+	chrome       = "Chrome",
+	Chrome       = "Chrome",
+	silver       = "Chrome",
+	Silver       = "Chrome",
+	steel        = "Chrome",
+	logo         = "Chrome",
+	monochrome   = "Chrome",
+	thub         = "Chrome",
 }
 
 local function ResolveThemeName(name)
@@ -863,7 +892,7 @@ local function ResolveThemeName(name)
 	return "DarkTheme"
 end
 
-local CurrentThemeName = "DarkTheme"
+local CurrentThemeName = "Chrome"
 local Theme = {}
 for k, v in pairs(Themes.DarkTheme) do
 	Theme[k] = v
@@ -925,6 +954,214 @@ local function T(key)
 	end
 	return value
 end
+
+--==================================================
+-- LIQUID GLASS FX
+--   • Blur hậu cảnh thật bằng DepthOfField (kỹ thuật acrylic của TopiUI_Lib)
+--   • Flash ánh sáng specular khi cửa sổ mở (kiểu LiquidGlass iOS 26)
+--   • Tự giảm/tắt theo Settings.VFXLevel để không tụt FPS
+--==================================================
+
+local Lighting = game:GetService("Lighting")
+
+local GlassFX = {
+	Active = false,
+	DOF = nil,
+	SavedDOF = {},
+	FlashCount = 0,
+}
+
+function GlassFX:Tier()
+	local level = Settings.VFXLevel
+	if level == "Off" then
+		return 0
+	elseif level == "Full" then
+		return 3
+	end
+	return 2
+end
+
+function GlassFX:Intensity()
+	local tier = self:Tier()
+	local base = (tier >= 3 and 1.05) or (tier >= 2 and 0.85) or 0
+	return base * (tonumber(Settings.GlassIntensity) or 1)
+end
+
+function GlassFX:_EnableDOF(instant)
+	local target = self:Intensity()
+	if target <= 0 then
+		return
+	end
+
+	-- tạm tắt DepthOfField khác để không chồng hiệu ứng, nhớ lại để trả về sau
+	for _, parent in ipairs({ Lighting, workspace.CurrentCamera }) do
+		if parent then
+			for _, child in ipairs(parent:GetChildren()) do
+				if child:IsA("DepthOfFieldEffect") and child ~= self.DOF then
+					self.SavedDOF[child] = child.Enabled
+					child.Enabled = false
+				end
+			end
+		end
+	end
+
+	if not self.DOF or not self.DOF.Parent then
+		local effect = Instance.new("DepthOfFieldEffect")
+		effect.Name = "THUBGlassBlur"
+		effect.FocusDistance = 0.6
+		effect.InFocusRadius = 0.05
+		effect.NearIntensity = 0
+		effect.FarIntensity = instant and target or 0
+		effect.Parent = Lighting
+		self.DOF = effect
+	end
+
+	self.DOF.Enabled = true
+	if instant or not Settings.Animations then
+		self.DOF.FarIntensity = target
+		self.DOF.NearIntensity = target * 0.25
+	else
+		Tween(self.DOF, {
+			FarIntensity = target,
+			NearIntensity = target * 0.25,
+		}, 0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	end
+end
+
+function GlassFX:_RestoreDOF()
+	for other, wasEnabled in pairs(self.SavedDOF) do
+		pcall(function()
+			other.Enabled = wasEnabled
+		end)
+	end
+	self.SavedDOF = {}
+end
+
+function GlassFX:_DisableDOF(instant)
+	local effect = self.DOF
+	if effect and not instant and Settings.Animations and not Settings.ReducedMotion then
+		pcall(function()
+			Tween(effect, {
+				FarIntensity = 0,
+				NearIntensity = 0,
+			}, 0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		end)
+		task.delay(0.3, function()
+			if GlassFX.DOF == effect then
+				pcall(function()
+					effect.Enabled = false
+				end)
+			end
+			GlassFX:_RestoreDOF()
+		end)
+	else
+		if effect then
+			pcall(function()
+				effect.Enabled = false
+			end)
+		end
+		self:_RestoreDOF()
+	end
+end
+
+function GlassFX:SetActive(state, instant)
+	state = state == true and Settings.GlassBlur ~= false
+	if self.Active == state then
+		return self.Active
+	end
+	self.Active = state
+	if state then
+		self:_EnableDOF(instant)
+	else
+		self:_DisableDOF(instant)
+	end
+	return self.Active
+end
+
+-- Lớp kính mờ (sheen + noise) cho một Frame, nằm dưới nội dung
+function GlassFX:Decorate(parent, radius, zIndex)
+	if not parent or parent:FindFirstChild("THUBGlassSurface") then
+		return
+	end
+	local surface = Instance.new("Frame")
+	surface.Name = "THUBGlassSurface"
+	surface.BackgroundColor3 = Color3.new(1, 1, 1)
+	surface.BackgroundTransparency = 0.96
+	surface.BorderSizePixel = 0
+	surface.Size = UDim2.fromScale(1, 1)
+	surface.ZIndex = tonumber(zIndex) or 1
+	surface.Active = false
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, tonumber(radius) or 12)
+	corner.Parent = surface
+
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.8),
+		NumberSequenceKeypoint.new(0.55, 1),
+		NumberSequenceKeypoint.new(1, 0.9),
+	})
+	gradient.Parent = surface
+
+	local noise = Instance.new("ImageLabel")
+	noise.Name = "Noise"
+	noise.BackgroundTransparency = 1
+	noise.Image = "rbxassetid://9968344227"
+	noise.ImageTransparency = 0.95
+	noise.ScaleType = Enum.ScaleType.Stretch
+	noise.Size = UDim2.fromScale(1, 1)
+	noise.ZIndex = surface.ZIndex
+	noise.Parent = surface
+
+	surface.Parent = parent
+end
+
+-- Vệt sáng quét qua cửa sổ khi mở (specular sweep)
+function GlassFX:Flash(parent, radius)
+	if not parent or not Settings.Animations or Settings.ReducedMotion then
+		return
+	end
+	local flash = Instance.new("Frame")
+	flash.Name = "THUBGlassFlash"
+	flash.BackgroundColor3 = Color3.new(1, 1, 1)
+	flash.BackgroundTransparency = 0.88
+	flash.BorderSizePixel = 0
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.Position = UDim2.fromOffset(0, 0)
+	flash.ZIndex = 998
+	flash.Active = false
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, tonumber(radius) or tonumber(Settings.CornerRadius) or 10)
+	corner.Parent = flash
+
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 14
+	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(140, 146, 152))
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.5),
+		NumberSequenceKeypoint.new(0.45, 0.99),
+		NumberSequenceKeypoint.new(1, 0.68),
+	})
+	gradient.Parent = flash
+
+	flash.Parent = parent
+	self.FlashCount += 1
+
+	pcall(function()
+		Tween(flash, { BackgroundTransparency = 1 }, 0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		Tween(gradient, { Rotation = 44 }, 0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	end)
+
+	task.delay(0.55, function()
+		pcall(function()
+			flash:Destroy()
+		end)
+	end)
+end
+
 
 local ThemeRegistry = {}
 local ThemeChangedListeners = {}
@@ -4312,7 +4549,12 @@ function Config:ApplyDecodedData(data, name, options)
 		local interface = data.Interface
 
 		if interface.Theme then
-			SetThemeInternal(interface.Theme)
+			-- Di trú: theme mặc định cũ (Voynich / DarkTheme) tự chuyển sang Chrome
+			local savedTheme = tostring(interface.Theme)
+			if savedTheme == "Voynich" or savedTheme == "DarkTheme" then
+				savedTheme = "Chrome"
+			end
+			SetThemeInternal(savedTheme)
 		end
 		if tonumber(interface.Scale) then
 			Settings.Scale = Clamp(tonumber(interface.Scale), 0.5, 2)
@@ -9248,7 +9490,123 @@ local function EnsureFloatingButton()
 		ZIndex = 800,
 	})
 
-	Corner(FloatingButton, 10)
+	-- DYNAMIC ISLAND: capsule bo tròn hoàn toàn (bán kính = nửa chiều cao)
+	local islandRadius = math.floor(pillH / 2)
+	Corner(FloatingButton, islandRadius)
+
+	-- Lớp kính lỏng: sheen chuyển động + noise + vệt sáng đáy
+	local islandSheen = New("Frame", {
+		Name = "IslandSheen",
+		Parent = FloatingButton,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.9,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 799,
+	})
+	Corner(islandSheen, islandRadius)
+	local islandSheenGradient = New("UIGradient", {
+		Parent = islandSheen,
+		Rotation = 18,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(120, 126, 132)),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.55),
+			NumberSequenceKeypoint.new(0.45, 1),
+			NumberSequenceKeypoint.new(1, 0.72),
+		}),
+	})
+
+	local islandNoise = New("ImageLabel", {
+		Name = "IslandNoise",
+		Parent = FloatingButton,
+		BackgroundTransparency = 1,
+		Image = "rbxassetid://9968344227",
+		ImageTransparency = 0.93,
+		ImageColor3 = Color3.new(1, 1, 1),
+		ScaleType = Enum.ScaleType.Stretch,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 799,
+	})
+	Corner(islandNoise, islandRadius)
+
+	local islandGlow = New("Frame", {
+		Name = "IslandGlow",
+		Parent = FloatingButton,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -1),
+		BackgroundColor3 = T("Accent"),
+		BackgroundTransparency = 0.88,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, -14, 0, 8),
+		ZIndex = 799,
+	})
+	Corner(islandGlow, math.max(3, math.floor(islandRadius * 0.6)))
+	RegisterTheme(islandGlow, { BackgroundColor3 = "Accent" })
+
+	-- Chuyển động kiểu Dynamic Island: hover phồng nhẹ, nhấn lún, thả bật lại
+	local islandScale = FloatingButton:FindFirstChildOfClass("UIScale")
+	local function IslandSpring(scale, duration)
+		if not islandScale then
+			return
+		end
+		if Settings.Animations == false or Settings.ReducedMotion or Settings.IslandMotion == false then
+			islandScale.Scale = scale
+			return
+		end
+		Tween(islandScale, { Scale = scale }, duration or 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	end
+
+	local function IslandHoverOn()
+		IslandSpring(1.035, 0.26)
+		if islandSheen then
+			Tween(islandSheen, { BackgroundTransparency = 0.84 }, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		end
+	end
+
+	local function IslandHoverOff()
+		IslandSpring(1, 0.3)
+		if islandSheen then
+			Tween(islandSheen, { BackgroundTransparency = 0.9 }, 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		end
+	end
+
+	LibraryMaid:Give(FloatingButton.MouseEnter:Connect(IslandHoverOn))
+	LibraryMaid:Give(FloatingButton.MouseLeave:Connect(IslandHoverOff))
+
+	LibraryMaid:Give(FloatingButton.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			IslandSpring(0.955, 0.12)
+		end
+	end))
+	LibraryMaid:Give(FloatingButton.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			IslandSpring(1.03, 0.3)
+			task.delay(0.2, function()
+				if FloatingButton and FloatingButton.Parent
+					and not (Library.Window and Library.Window.Visible) then
+					IslandSpring(1, 0.25)
+				end
+			end)
+		end
+	end))
+
+	-- Sheen trôi chậm (tắt khi ReducedMotion / VFX Off)
+	task.spawn(function()
+		local phase = 0
+		while islandSheen and islandSheen.Parent and not Library.Unloaded do
+			task.wait(0.06)
+			local animate = Settings.Animations and Settings.IslandMotion ~= false
+				and not Settings.ReducedMotion and Settings.VFXLevel ~= "Off"
+				and FloatingButton and FloatingButton.Parent and FloatingButton.Visible
+			if animate and islandSheenGradient then
+				phase += 0.06
+				islandSheenGradient.Rotation = 18 + math.sin(phase * 1.1) * 16
+			end
+		end
+	end)
+
 	local pillStroke = Stroke(FloatingButton, "Border", 1.2, 0, "pill")
 	Shimmer.PillStrokeGrad = pillStroke:FindFirstChildOfClass("UIGradient")
 	if Shimmer.PillStrokeGrad then
@@ -9815,6 +10173,23 @@ local function EnsureFloatingButton()
 
 	task.defer(ApplyRootOffset)
 	RenderFloatingButton(true)
+
+	-- Hiệu ứng "bloom" khi capsule Dynamic Island xuất hiện lần đầu
+	task.delay(0.06, function()
+		if not FloatingButton or not FloatingButton.Parent then
+			return
+		end
+		local scale = FloatingButton:FindFirstChildOfClass("UIScale")
+		if not scale or not Settings.Animations or Settings.ReducedMotion or Settings.IslandMotion == false then
+			return
+		end
+		scale.Scale = 0.82
+		Tween(scale, { Scale = 1 }, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		if islandSheen and islandSheenGradient then
+			islandSheenGradient.Rotation = -32
+			Tween(islandSheenGradient, { Rotation = 26 }, 0.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		end
+	end)
 
 	return FloatingButton
 end
@@ -11241,6 +11616,9 @@ local function CreateWindowInternal(config)
 	Corner(main, 12)
 	local windowStroke = Stroke(main, "Border", 1.2, 0, "window")
 	RegisterTheme(main, { BackgroundColor3 = "Background" })
+	pcall(function()
+		GlassFX:Decorate(main, 12, 99)
+	end)
 
 	local uiScale = New("UIScale", { Parent = main, Scale = Settings.Scale or 1 })
 
@@ -12292,7 +12670,31 @@ local function CreateWindowInternal(config)
 		end
 
 		if Settings.Animations and not Settings.ReducedMotion then
-			main.Position = UDim2.fromOffset(targetPos.X.Offset, math.max(8, targetPos.Y.Offset - 14))
+			-- Mở UI: cửa sổ "nở" ra từ capsule Dynamic Island (kiểu iOS)
+			local startPos = UDim2.fromOffset(targetPos.X.Offset, math.max(8, targetPos.Y.Offset - 14))
+			local islandMorph = Settings.IslandMotion ~= false
+				and FloatingButton ~= nil and FloatingButton.Parent ~= nil and FloatingButton.Visible == true
+			if islandMorph then
+				local okPos = pcall(function()
+					local ap = FloatingButton.AbsolutePosition
+					local as = FloatingButton.AbsoluteSize
+					local rootOffset = GetRootOffset()
+					local islandCX = ap.X + as.X / 2 + rootOffset.X
+					local islandCY = ap.Y + as.Y / 2 + rootOffset.Y
+					local size = self.SavedSize or self.DefaultSize or main.Size
+					local windowCX = targetPos.X.Offset + size.X.Offset / 2
+					local windowCY = targetPos.Y.Offset + size.Y.Offset / 2
+					startPos = UDim2.fromOffset(
+						math.floor(targetPos.X.Offset + (islandCX - windowCX) * 0.5),
+						math.floor(targetPos.Y.Offset + (islandCY - windowCY) * 0.5)
+					)
+				end)
+				if not okPos then
+					islandMorph = false
+				end
+			end
+
+			main.Position = startPos
 			main.BackgroundTransparency = Settings.Transparency or 0
 			if windowStroke then
 				windowStroke.Transparency = 1
@@ -12301,16 +12703,23 @@ local function CreateWindowInternal(config)
 				main.GroupTransparency = 1
 			end)
 
+			-- Liquid glass: blur hậu cảnh fade-in + vệt sáng quét qua cửa sổ
+			pcall(function()
+				GlassFX:SetActive(true)
+				GlassFX:Flash(main, Settings.CornerRadius)
+			end)
+
+			local duration = islandMorph and 0.30 or 0.20
 			if windowStroke then
-				Tween(windowStroke, { Transparency = 0 }, 0.20, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+				Tween(windowStroke, { Transparency = 0 }, duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 			end
 			Tween(main, {
 				Position = targetPos,
 				BackgroundTransparency = Settings.Transparency or 0,
 				GroupTransparency = 0,
-			}, 0.20, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+			}, duration, islandMorph and Enum.EasingStyle.Back or Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
-			task.delay(0.21, function()
+			task.delay(duration + 0.01, function()
 				if self._TransitionToken == token and not self.Destroyed then
 					self.TransitionState = "OPEN"
 					main.Position = targetPos
@@ -12331,6 +12740,7 @@ local function CreateWindowInternal(config)
 			end
 			pcall(function()
 				main.GroupTransparency = 0
+				GlassFX:SetActive(true, true)
 			end)
 			self.TransitionState = "OPEN"
 		end
@@ -12387,6 +12797,9 @@ local function CreateWindowInternal(config)
 			task.delay(0.19, function()
 				if self._TransitionToken == token and not self.Visible and main.Parent then
 					main.Visible = false
+					pcall(function()
+						GlassFX:SetActive(false)
+					end)
 					if windowStroke then
 						windowStroke.Enabled = false
 						windowStroke.Transparency = 1
@@ -12406,6 +12819,9 @@ local function CreateWindowInternal(config)
 				windowStroke.Enabled = false
 				windowStroke.Transparency = 1
 			end
+			pcall(function()
+				GlassFX:SetActive(false, true)
+			end)
 			self.TransitionState = "MINIMIZED"
 			pcall(function()
 				main.GroupTransparency = 0
@@ -12890,6 +13306,28 @@ local function BuildSettingsTab(window)
 			Settings.BackgroundDim = state == true
 			UpdateBackgroundDim()
 			SaveInterface()
+		end,
+	})
+
+	interface:AddToggle("__THUBGlassBlur", {
+		Title = "Liquid Glass Blur",
+		Description = "Làm mờ hậu cảnh phía sau UI (DepthOfField)",
+		Default = Settings.GlassBlur ~= false,
+		Save = false,
+		FireOnInit = false,
+		Callback = function(state)
+			Library:SetGlassBlur(state)
+		end,
+	})
+
+	interface:AddToggle("__THUBIslandMotion", {
+		Title = "Dynamic Island Motion",
+		Description = "Hiệu ứng nút mở UI kiểu Dynamic Island (iPhone)",
+		Default = Settings.IslandMotion ~= false,
+		Save = false,
+		FireOnInit = false,
+		Callback = function(state)
+			Library:SetIslandMotion(state)
 		end,
 	})
 
@@ -13434,7 +13872,36 @@ function Library:CreateWindow(config)
 		BuildSettingsTab(window)
 	end
 
-	window:SelectTab(1)
+	-- Tab Home tự động: mở UI là có sẵn trang Home (dashboard) như iOS
+	local autoHome = (typeof(config) ~= "table" or config.AutoHomeTab ~= false) and Settings.AutoHomeTab ~= false
+	if autoHome and window.ShowHomeDashboard ~= false then
+		local existingHome = nil
+		for _, entry in ipairs(window.Tabs) do
+			local title = typeof(entry.Title) == "string" and entry.Title:lower() or ""
+			if entry.IsHome == true or title == "home" or title == "main" then
+				existingHome = entry
+				break
+			end
+		end
+		if not existingHome then
+			local okHome, homeTab = pcall(function()
+				return window:NewTab({ Title = "Home", IsHome = true })
+			end)
+			if okHome and typeof(homeTab) == "table" then
+				homeTab.IsHome = true
+				existingHome = homeTab
+			end
+		end
+		if existingHome then
+			pcall(function()
+				existingHome:Select()
+			end)
+		else
+			window:SelectTab(1)
+		end
+	else
+		window:SelectTab(1)
+	end
 	Config:QueueAutoLoad()
 
 	return window
@@ -13542,6 +14009,37 @@ function Library:SetReducedMotion(state)
 	SyncSettingsUI()
 	SaveInterface()
 	return self
+end
+
+function Library:SetGlassBlur(state)
+	Settings.GlassBlur = state == true
+	pcall(function()
+		GlassFX:SetActive(Library:IsOpen())
+	end)
+	SyncSettingsUI()
+	SaveInterface()
+	return Settings.GlassBlur
+end
+
+function Library:GetGlassBlur()
+	return Settings.GlassBlur ~= false
+end
+
+function Library:SetIslandMotion(state)
+	Settings.IslandMotion = state == true
+	if FloatingButton and FloatingButton.Parent then
+		local scale = FloatingButton:FindFirstChildOfClass("UIScale")
+		if scale then
+			scale.Scale = 1
+		end
+	end
+	SyncSettingsUI()
+	SaveInterface()
+	return Settings.IslandMotion
+end
+
+function Library:GetIslandMotion()
+	return Settings.IslandMotion ~= false
 end
 
 function Library:SetVFXLevel(level)
