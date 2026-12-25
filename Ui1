@@ -627,7 +627,7 @@ local S = {
 	-- type ramp
 	LargeTitle = 24, Title = 17, Body = 15, Callout = 14, Subhead = 13, Footnote = 12, Caption = 11,
 	-- window
-	WindowRadius = 26, WindowInset = 8, Gutter = 16, Header = 56,
+	WindowRadius = 26, WindowInset = 8, Gutter = 16, Header = 44, -- T HUB: thanh tren cung (nut -/x) ngan lai
 	-- sidebar (icon axis x = 30 both expanded and collapsed; text axis x = 52)
 	Sidebar = 208, SidebarMini = 60, TabRow = 36, TabGap = 2, IconAxis = 30, TextAxis = 52,
 	-- lists
@@ -662,7 +662,7 @@ local DENSITIES = {
 	Regular = {},
 	Compact = {
 		LargeTitle = 21, Title = 16, Body = 14, Callout = 13, Subhead = 12, Footnote = 11, Caption = 10,
-		WindowRadius = 22, Gutter = 14, Header = 50, Sidebar = 188, TabRow = 32, IconAxis = 28, TextAxis = 50,
+		WindowRadius = 22, Gutter = 14, Header = 40, Sidebar = 188, TabRow = 32, IconAxis = 28, TextAxis = 50,
 		CardRadius = 16, RowInset = 14, RowPadY = 10, RowMin = 40, Badge = 24, BadgeRadius = 6, BadgeIcon = 14,
 		RowIcon = 18, IconGap = 10, SectionGap = 16, Control = 26, Field = 150, Segmented = 28, Chevron = 11,
 		SwitchW = 52, SwitchH = 24, KnobW = 32, KnobH = 20, Button = 32, ButtonLarge = 36, ButtonSmall = 26, IconButton = 26,
@@ -671,7 +671,7 @@ local DENSITIES = {
 	},
 	Large = {
 		LargeTitle = 28, Title = 19, Body = 17, Callout = 16, Subhead = 15, Footnote = 13, Caption = 12,
-		WindowRadius = 30, Gutter = 18, Header = 62, Sidebar = 228, TabRow = 40, IconAxis = 32, TextAxis = 58,
+		WindowRadius = 30, Gutter = 18, Header = 50, Sidebar = 228, TabRow = 40, IconAxis = 32, TextAxis = 58,
 		CardRadius = 20, RowInset = 18, RowPadY = 14, RowMin = 56, Badge = 32, BadgeRadius = 8, BadgeIcon = 18,
 		RowIcon = 22, IconGap = 14, SectionGap = 24, Control = 34, Field = 190, Segmented = 36, Chevron = 13,
 		SwitchW = 68, SwitchH = 32, KnobW = 42, KnobH = 28, Button = 42, ButtonLarge = 48, ButtonSmall = 34, IconButton = 34,
