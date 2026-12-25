@@ -6597,6 +6597,7 @@ local function createBundledUI()
 				Parent = frame5,
 			})
 			applyIcon(imageLabel2, options.Icon or assets.Logo, true)
+			createCorner(imageLabel2, UDim.new(1, 0))
 			local value2 = options.Version or options.Subtitle
 			createLabel({
 				Position = UDim2.new(0, 56, 0.5, value2 and -15 or -9),
@@ -7759,6 +7760,7 @@ local function createBundledUI()
 				Parent = canvasGroup2,
 			})
 			applyIcon(imageLabel2, icon.Icon or assets.Logo, true)
+			createCorner(imageLabel2, UDim.new(1, 0))
 			local value7 = value3 + 42
 			local label = createLabel({
 				Position = UDim2.fromOffset(value7, value3 - 2),
@@ -21148,8 +21150,8 @@ local function createBundledUI()
 			self._islandGui = islandGui
 			local glow = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 0, 0, 32),
-				Size = UDim2.fromOffset(270, 90),
+				Position = UDim2.new(0.5, 0, 0, 25),
+				Size = UDim2.fromOffset(232, 78),
 				BackgroundTransparency = 1,
 				Image = assets.Glow,
 				ImageColor3 = Color3.fromRGB(170, 190, 212),
@@ -21159,8 +21161,8 @@ local function createBundledUI()
 			local pill = createInstance("TextButton", {
 				Name = "IslandPill",
 				AnchorPoint = Vector2.new(0, 0),
-				Position = UDim2.new(0.5, -98, 0, -64),
-				Size = UDim2.fromOffset(196, 44),
+				Position = UDim2.new(0.5, -88, 0, -54),
+				Size = UDim2.fromOffset(176, 34),
 				BackgroundColor3 = Color3.fromRGB(2, 2, 4),
 				BackgroundTransparency = 0.05,
 				Text = "",
@@ -21182,8 +21184,8 @@ local function createBundledUI()
 			})
 			local logoImage = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromOffset(10, 22),
-				Size = UDim2.fromOffset(30, 30),
+				Position = UDim2.fromOffset(8, 17),
+				Size = UDim2.fromOffset(24, 24),
 				BackgroundTransparency = 1,
 				Image = assets.Logo,
 				ScaleType = Enum.ScaleType.Fit,
@@ -21192,23 +21194,37 @@ local function createBundledUI()
 			createCorner(logoImage, UDim.new(1, 0))
 			createStroke(logoImage, Color3.fromRGB(200, 212, 225), 0.35, 1)
 			createLabel({
-				Position = UDim2.fromOffset(48, 0),
-				Size = UDim2.new(1, -56, 1, 0),
+				Position = UDim2.fromOffset(40, 0),
+				Size = UDim2.new(1, -48, 1, 0),
 				Text = self.Title or "T-HUB",
-				TextSize = 15,
+				TextSize = 13,
 				FontFace = fonts.Bold,
 				TextColor3 = Color3.fromRGB(238, 241, 245),
 				Parent = pill,
 			})
 			local dot = createInstance("Frame", {
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -12, 0.5, 0),
-				Size = UDim2.fromOffset(8, 8),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(7, 7),
 				BackgroundColor3 = Color3.fromRGB(200, 212, 225),
 				BorderSizePixel = 0,
 				Parent = pill,
 			})
 			createCorner(dot, UDim.new(1, 0))
+			table.insert(
+				self._connections,
+				runService.Heartbeat:Connect(function()
+					local visible = not self.Minimized and not self._destroyed
+					pill.Visible = visible
+					glow.Visible = visible
+					if visible then
+						glow.Position = UDim2.fromOffset(
+							pill.AbsolutePosition.X + pill.AbsoluteSize.X / 2,
+							pill.AbsolutePosition.Y + pill.AbsoluteSize.Y / 2
+						)
+					end
+				end)
+			)
 			pill:SetAttribute("NoDrag", true)
 			local dragging = false
 			local dragMoved = false
@@ -21247,6 +21263,7 @@ local function createBundledUI()
 					local x = math.clamp(mouse.X - dragOffset.X, 0, math.max(screenSize.X - pillSize.X, 0))
 					local y = math.clamp(mouse.Y - dragOffset.Y, 0, math.max(screenSize.Y - pillSize.Y, 0))
 					pill.Position = UDim2.fromOffset(x, y)
+					glow.Position = UDim2.fromOffset(x + pillSize.X / 2, y + pillSize.Y / 2)
 				end)
 			)
 			table.insert(
@@ -21261,7 +21278,7 @@ local function createBundledUI()
 						-- Snap back to the top edge like a real Dynamic Island, keeping X
 						tween(
 							pill,
-							{ Position = UDim2.fromOffset(pill.AbsolutePosition.X, 10) },
+							{ Position = UDim2.fromOffset(pill.AbsolutePosition.X, 8) },
 							0.4,
 							Enum.EasingStyle.Quint
 						)
@@ -21299,7 +21316,7 @@ local function createBundledUI()
 				end
 			end)
 			-- Drop-in entrance animation (no size/scale changes afterwards)
-			tween(pill, { Position = UDim2.new(0.5, -98, 0, 10) }, 0.65, Enum.EasingStyle.Back)
+			tween(pill, { Position = UDim2.new(0.5, -88, 0, 8) }, 0.65, Enum.EasingStyle.Back)
 			task.spawn(function()
 				while not self._destroyed and islandGui.Parent do
 					sheen.Rotation = 0
