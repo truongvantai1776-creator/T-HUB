@@ -1,11 +1,13 @@
 --[[
-    T HUB // SHARED UI MENU LIBRARY v3.0 - PURE BLACK LUXURY EDITION
+    T HUB // SHARED UI MENU LIBRARY v3.2 - PURE BLACK LUXURY EDITION
     ----------------------------------------------------------------------------
     Bo GUI Menu dung chung cho toan bo script Roblox T HUB (PC + Mobile).
     - Nen Den tuyen Luxury (07080B / 0A0B0F / 111319) + vien & hao quang
-      Crimson T HUB (#F22345 / #FF4866 / #9C102A).
-    - Mac dinh trong hoan toan (0 tab, 0 the, 0 telemetry) - game chi khai bao
-      nhung gi can hien thi, ke ca khu vuc thong tin dong tren Header.
+      Chrome Silver T HUB (#8490A4 / #A8B6CC / #464E5E) - mau theo logo TH kim loai.
+    - Mac dinh co san 2 tab: Home (dau tien - thong tin game/player/FPS/Ping)
+      va Settings (cuoi cung - luu/tai config + auto-load nhu LiquidGlass).
+      Game chi can them tab tinh nang o giua; tat ca bang opts.showHome /
+      opts.showSettings = false neu khong muon dung mat dinh.
     - Nut Discord tich hop mac dinh tren Header: bam mo thang app Discord (RPC)
       / mo trinh duyet (kem fallback copy clipboard an toan cho Mobile).
     - Mac dinh ngon ngu Tieng Anh (EN) + ho tro san 5 ngon ngu: EN, VI, TH, ID, PH.
@@ -18,7 +20,7 @@
 
 
 local THUB = {}
-THUB.Version = "3.0.0"
+THUB.Version = "3.2.0"
 THUB.DefaultLogoId = nil
 THUB.DefaultLogoUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
 THUB.DefaultDiscordUrl = "https://discord.gg/ZaXbvjhnrm"
@@ -35,7 +37,7 @@ local function rgb(r, g, b)
 end
 
 -- ============================================================================
--- PURE BLACK LUXURY + T HUB CRIMSON PALETTE
+-- PURE BLACK LUXURY + T HUB CHROME SILVER PALETTE
 -- ============================================================================
 local C = {
     obsidian      = rgb(4, 5, 8),        -- #040508 : Đen sâu tuyệt đối
@@ -44,23 +46,23 @@ local C = {
     sectionBg     = rgb(12, 13, 18),     -- #0C0D12 : Khung Section
     card          = rgb(17, 19, 25),     -- #111319 : Thẻ tính năng (OFF)
     cardHover     = rgb(24, 27, 36),     -- #181B24 : Thẻ khi Hover
-    cardOn        = rgb(28, 11, 18),     -- #1C0B12 : Thẻ khi ON (đen ánh đỏ đô)
+    cardOn        = rgb(24, 27, 36),     -- #181B24 : Thẻ khi ON (đen ánh đỏ đô)
     tabActive     = rgb(23, 25, 34),     -- #171922 : Tab đang chọn
     well          = rgb(8, 9, 13),       -- #08090D : Ô lõm (Search, Input, Keybind)
     iconWell      = rgb(9, 10, 14),      -- #090A0E : Khay icon Luxury (OFF)
-    iconWellOn    = rgb(40, 11, 20),     -- #280B14 : Khay icon Luxury (ON)
+    iconWellOn    = rgb(58, 64, 78),     -- #3A404E : Khay icon Luxury (ON)
     border        = rgb(44, 48, 60),     -- #2C303C : Viền kim loại mảnh
     borderSoft    = rgb(30, 33, 43),     -- #1E212B : Viền phụ tinh tế
     borderLight   = rgb(88, 94, 112),    -- #585E70 : Ánh viền bạc khi Hover
     trackOff      = rgb(42, 45, 56),     -- #2A2D38 : Rãnh công tắc OFF
 
-    -- Signature T HUB Crimson
-    crimson       = rgb(242, 35, 69),    -- #F22345 : Đỏ thương hiệu T HUB
-    crimsonBright = rgb(255, 72, 102),   -- #FF4866 : Đỏ sáng hover / shimmer
-    crimsonDeep   = rgb(156, 16, 42),    -- #9C102A : Đỏ đô trầm gradient viền
-    crimsonGlow   = rgb(225, 18, 54),    -- #E11236 : Hào quang đỏ quanh Menu
-    crimsonSoft   = rgb(255, 107, 138),  -- #FFC0CC : Chữ trạng thái động
-    crimsonDark   = rgb(48, 13, 22),     -- #300D16 : Nền đỏ trầm (Stop / Secondary)
+    -- Signature T HUB Chrome Silver
+    crimson       = rgb(132, 144, 164),    -- #8490A4 : Đỏ thương hiệu T HUB
+    crimsonBright = rgb(168, 182, 204),   -- #A8B6CC : Đỏ sáng hover / shimmer
+    crimsonDeep   = rgb(70, 78, 94),    -- #464E5E : Đỏ đô trầm gradient viền
+    crimsonGlow   = rgb(150, 164, 186),    -- #96A4BA : Hào quang đỏ quanh Menu
+    crimsonSoft   = rgb(228, 235, 244),  -- #E4EBF4 : Chữ trạng thái động
+    crimsonDark   = rgb(52, 58, 70),     -- #343A46 : Nền đỏ trầm (Stop / Secondary)
 
     -- Platinum / Silver Typography
     ink           = rgb(244, 245, 248),  -- #F4F5F8 : Trắng bạch kim
@@ -724,9 +726,9 @@ local function createBrandLogo(parent, x, y, size, logoAssetId, logoUrl, logoCac
     new("UIGradient", {
         Rotation = 135,
         Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, rgb(52, 12, 24)),
+            ColorSequenceKeypoint.new(0, rgb(44, 48, 60)),
             ColorSequenceKeypoint.new(0.55, C.obsidian),
-            ColorSequenceKeypoint.new(1, rgb(22, 8, 14)),
+            ColorSequenceKeypoint.new(1, rgb(16, 18, 24)),
         }),
     }, fallback)
     new("Frame", {Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = C.crimson, BorderSizePixel = 0, ZIndex = baseZ + 1}, fallback)
@@ -2768,7 +2770,7 @@ local function buildHeader(W, panel, PANEL_W, opts)
     local headerSlot = new("Frame", {
         Name = "DynamicHeaderSlot",
         Position = UDim2.fromOffset(200, 12),
-        Size = UDim2.fromOffset(264, 36),
+        Size = UDim2.fromOffset(PANEL_W - 458, 36),
         BackgroundTransparency = 1,
         ZIndex = 6,
     }, header)
@@ -2787,7 +2789,7 @@ local function buildHeader(W, panel, PANEL_W, opts)
             Name = "DiscordBtn",
             Text = "",
             AutoButtonColor = false,
-            Position = UDim2.fromOffset(470, 15),
+            Position = UDim2.fromOffset(PANEL_W - 250, 15),
             Size = UDim2.fromOffset(70, 30),
             BackgroundColor3 = C.crimsonDark,
             BackgroundTransparency = 0.08,
@@ -2823,7 +2825,7 @@ local function buildHeader(W, panel, PANEL_W, opts)
         Name = "NotifyToggleBtn",
         Text = "",
         AutoButtonColor = false,
-        Position = UDim2.fromOffset(545, 15),
+        Position = UDim2.fromOffset(PANEL_W - 175, 15),
         Size = UDim2.fromOffset(30, 30),
         BackgroundColor3 = C.obsidian,
         BackgroundTransparency = 0.08,
@@ -2875,7 +2877,7 @@ local function buildHeader(W, panel, PANEL_W, opts)
         Name = "LangBtn",
         Text = "",
         AutoButtonColor = false,
-        Position = UDim2.fromOffset(580, 15),
+        Position = UDim2.fromOffset(PANEL_W - 140, 15),
         Size = UDim2.fromOffset(58, 30),
         BackgroundColor3 = C.obsidian,
         BackgroundTransparency = 0.08,
@@ -3355,7 +3357,7 @@ function THUB.CreateWindow(opts)
     end
 
     local isMobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
-    local PANEL_W, PANEL_H = 720, 476
+    local PANEL_W, PANEL_H = 880, 560
 
     local gui = new("ScreenGui", {
         Name = winId,
@@ -3475,7 +3477,7 @@ function THUB.CreateWindow(opts)
         end
     end)
 
-    -- Outer Signature T HUB Crimson Halo
+    -- Outer Signature T HUB Chrome Silver Halo
     local outerShell = new("Frame", {
         Name = "DyxCrimsonShell",
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -4548,9 +4550,11 @@ end
 -- ============================================================================
 -- T HUB FUSION LAYER (grafted onto the main base engine)
 -- Adds: legacy-dialect tolerant Mount + dropdown string options, AddParagraph
--- widget, header-pill aliases, CreateWindow option aliases, global exports.
+-- widget, header-pill aliases, CreateWindow option aliases, global exports,
+-- plus the built-in DEFAULT TABS: "Home" (first: game info hero card, player,
+-- live FPS/Ping) and "Settings" (last: engine config save/load/auto-load).
 -- Runs inside the same chunk so it can reuse the engine's internal helpers
--- (new/label/C) as upvalues — zero duplicate widget code.
+-- (new/label/corner/stroke/C/attachDefaultSettings) as upvalues.
 -- ============================================================================
 (function()
     local env = (type(getgenv) == "function" and getgenv()) or _G
@@ -4561,6 +4565,11 @@ end
         THUB.DefaultLogoUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
     end
     THUB.DefaultDiscordUrl = "https://discord.gg/ZaXbvjhnrm"
+
+    local _mounting = false
+
+    local MarketplaceService = nil
+    pcall(function() MarketplaceService = game:GetService("MarketplaceService") end)
 
     -- ------------------------------------------------------------------------
     -- Legacy dialect normalizers (accept Text/Callback/Min/Max/Values style
@@ -4697,7 +4706,236 @@ end
     end
 
     -- ------------------------------------------------------------------------
-    -- Wrap CreateWindow: option aliases + per-section grafted methods
+    -- HOME TAB (default tab #1): game hero card + player + live FPS/Ping
+    -- ------------------------------------------------------------------------
+    local function fmtNum(n)
+        n = tonumber(n) or 0
+        if n >= 1e9 then return string.format("%.1fB", n / 1e9) end
+        if n >= 1e6 then return string.format("%.1fM", n / 1e6) end
+        if n >= 1e3 then return string.format("%.1fK", n / 1e3) end
+        return tostring(math.floor(n))
+    end
+
+    local function readPing()
+        local ok, v = pcall(function()
+            local st = game:GetService("Stats")
+            local net = st and st.Network
+            local item = net and net.ServerStatsItem and net.ServerStatsItem["Data Ping"]
+            return item and item:GetValue()
+        end)
+        if ok and type(v) == "number" then return v end
+        return nil
+    end
+
+    local function buildHomeTab(win)
+        local tab = win:AddTab({
+            id = "home",
+            icon = "home",
+            label = { en = "Home", vi = "Trang Chủ", th = "หน้าแรก", id = "Beranda", ph = "Home" },
+            title = { en = "Home", vi = "Trang Chủ", th = "หน้าแรก", id = "Beranda", ph = "Home" },
+        })
+        local sec = tab:AddSection({
+            title = { en = "Game Info", vi = "Thông Tin Game", th = "ข้อมูลเกม", id = "Info Game", ph = "Info ng Laro" },
+            icon = "compass",
+        })
+
+        -- Hero card: game icon (left) + name/creator/meta + player avatar (right)
+        local hero = new("Frame", {
+            Name = "HomeHero",
+            BackgroundColor3 = C.card,
+            BackgroundTransparency = 0.08,
+            Size = UDim2.new(1, 0, 0, 118),
+            LayoutOrder = sec:_nextOrder(),
+        }, sec._body)
+        corner(hero, 12)
+        stroke(hero, C.crimson, 1, 0.35)
+
+        local fallbackLbl = label(hero, {
+            Text = "TH",
+            Font = Enum.Font.GothamBlack,
+            TextSize = 30,
+            TextColor3 = C.crimson,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            Position = UDim2.fromOffset(10, 10),
+            Size = UDim2.fromOffset(98, 98),
+            ZIndex = 2,
+        })
+        local gameImg = new("ImageLabel", {
+            Name = "GameIcon",
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(10, 10),
+            Size = UDim2.fromOffset(98, 98),
+            ScaleType = Enum.ScaleType.Crop,
+            Image = "",
+            ZIndex = 3,
+        }, hero)
+        corner(gameImg, 10)
+
+        local nameLbl = label(hero, {
+            Text = "Loading game...",
+            Font = Enum.Font.GothamBlack,
+            TextSize = 16,
+            TextColor3 = C.ink,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            Position = UDim2.fromOffset(120, 10),
+            Size = UDim2.new(1, -196, 0, 24),
+            ZIndex = 3,
+        })
+        local subLbl = label(hero, {
+            Text = "...",
+            Font = Enum.Font.GothamBold,
+            TextSize = 12,
+            TextColor3 = C.sub,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            Position = UDim2.fromOffset(120, 36),
+            Size = UDim2.new(1, -196, 0, 18),
+            ZIndex = 3,
+        })
+        local metaLbl = label(hero, {
+            Text = "",
+            Font = Enum.Font.GothamMedium,
+            TextSize = 11,
+            TextColor3 = C.muted,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            Position = UDim2.fromOffset(120, 58),
+            Size = UDim2.new(1, -196, 0, 16),
+            ZIndex = 3,
+        })
+        local idLbl = label(hero, {
+            Text = "",
+            Font = Enum.Font.GothamMedium,
+            TextSize = 11,
+            TextColor3 = C.muted,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            Position = UDim2.fromOffset(120, 78),
+            Size = UDim2.new(1, -196, 0, 16),
+            ZIndex = 3,
+        })
+        local playerLbl = label(hero, {
+            Text = "",
+            Font = Enum.Font.GothamBold,
+            TextSize = 11,
+            TextColor3 = C.silver,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            Position = UDim2.fromOffset(120, 96),
+            Size = UDim2.new(1, -196, 0, 16),
+            ZIndex = 3,
+        })
+
+        local avatarImg = new("ImageLabel", {
+            Name = "PlayerAvatar",
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -10, 0, 10),
+            Size = UDim2.fromOffset(56, 56),
+            ScaleType = Enum.ScaleType.Crop,
+            Image = "",
+            ZIndex = 3,
+        }, hero)
+        corner(avatarImg, 28)
+        stroke(avatarImg, C.crimson, 1, 0.3)
+
+        -- Live stats row (Player / FPS / Ping)
+        local stats = sec:AddStats({
+            { id = "home_player", icon = "user", label = { en = "Player", vi = "Người Chơi" }, value = "--" },
+            { id = "home_fps", icon = "activity", label = "FPS", value = "--" },
+            { id = "home_ping", icon = "globe", label = "Ping", value = "--" },
+        })
+
+        local function refreshHome()
+            task.spawn(function()
+                local lp = Players and Players.LocalPlayer
+                local placeId = tonumber(game.PlaceId) or 0
+                local info = nil
+                if placeId > 0 and MarketplaceService then
+                    local ok, res = pcall(function()
+                        return MarketplaceService:GetProductInfo(placeId)
+                    end)
+                    if ok and type(res) == "table" then info = res end
+                end
+                if info then
+                    nameLbl.Text = tostring(info.Name or "Unknown Game")
+                    local creatorName = (type(info.Creator) == "table" and info.Creator.Name) or "Roblox"
+                    subLbl.Text = "by " .. tostring(creatorName) .. "  •  " .. tostring(info.Genre or "")
+                    metaLbl.Text = "Visits " .. fmtNum(info.Visits) .. "  •  Favorites " .. fmtNum(info.FavoritedCount)
+                    idLbl.Text = "PlaceId " .. tostring(placeId) .. "  •  Universe " .. tostring(info.UniverseId or "?")
+                    local iconId = tonumber(info.IconImageAssetId) or 0
+                    if iconId > 0 then
+                        gameImg.Image = "rbxassetid://" .. tostring(iconId)
+                        fallbackLbl.Visible = false
+                    end
+                else
+                    nameLbl.Text = (placeId > 0) and ("Game " .. tostring(placeId)) or "Roblox Game"
+                    subLbl.Text = "by Roblox"
+                    metaLbl.Text = ""
+                    idLbl.Text = (placeId > 0) and ("PlaceId " .. tostring(placeId)) or ""
+                end
+                if lp then
+                    local display = lp.DisplayName or lp.Name or "Player"
+                    local uname = lp.Name or ""
+                    playerLbl.Text = tostring(display) .. (uname ~= "" and display ~= uname and (" (@" .. tostring(uname) .. ")") or "")
+                    stats:Set("home_player", tostring(display))
+                    local okA, url = pcall(function()
+                        return Players:GetUserThumbnailAsync(lp.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+                    end)
+                    if okA and type(url) == "string" and url ~= "" then
+                        avatarImg.Image = url
+                    end
+                end
+            end)
+        end
+
+        sec:AddButtonRow({
+            { label = { en = "Discord", vi = "Discord" }, icon = "message-square", variant = "primary",
+              onClick = function() win:OpenDiscord() end },
+            { label = { en = "Refresh", vi = "Làm Mới" }, icon = "refresh-cw",
+              onClick = function() refreshHome() end },
+        })
+
+        sec:AddParagraph({
+            title = { en = "T HUB v" .. tostring(THUB.Version), vi = "T HUB v" .. tostring(THUB.Version) },
+            text = {
+                en = "Home shows the current game, your player and live FPS/Ping. Your feature tabs sit between Home and Settings. Settings (last tab) saves/loads all toggles & options per game, like LiquidGlass.",
+                vi = "Trang Chủ hiển thị game hiện tại, người chơi và FPS/Ping trực tiếp. Các tab tính năng nằm giữa Trang Chủ và Cài Đặt. Cài Đặt (tab cuối) lưu/tải mọi toggle & tùy chọn theo từng game, giống LiquidGlass.",
+                th = "หน้าแรกแสดงเกมปัจจุบัน ผู้เล่น และ FPS/Ping แบบเรียลไทม์ แท็บฟีเจอร์อยู่ระหว่าง หน้าแรก และ การตั้งค่า",
+                id = "Beranda menampilkan game saat ini, pemain, dan FPS/Ping langsung. Tab fitur berada di antara Beranda dan Pengaturan.",
+                ph = "Ipinapakita ng Home ang kasalukuyang laro, player, at live FPS/Ping. Ang mga feature tab ay nasa pagitan ng Home at Settings.",
+            },
+        })
+
+        refreshHome()
+
+        -- Live FPS + Ping ticker
+        task.spawn(function()
+            local frames = 0
+            local last = os.clock()
+            pcall(function()
+                RunService.RenderStepped:Connect(function() frames += 1 end)
+            end)
+            while win._alive do
+                task.wait(0.5)
+                local now = os.clock()
+                local dt = now - last
+                if dt > 0 then
+                    stats:Set("home_fps", tostring(math.floor(frames / dt + 0.5)))
+                end
+                frames = 0
+                last = now
+                local ping = readPing()
+                if ping then
+                    stats:Set("home_ping", tostring(math.floor(ping + 0.5)) .. " ms")
+                end
+            end
+        end)
+
+        return tab
+    end
+
+    -- ------------------------------------------------------------------------
+    -- Wrap CreateWindow: option aliases + default tabs (Home first,
+    -- Settings last) + control registry for the Settings save system
     -- ------------------------------------------------------------------------
     local origCreateWindow = THUB.CreateWindow
     function THUB.CreateWindow(opts)
@@ -4710,6 +4948,8 @@ end
         local win = origCreateWindow(opts)
         if type(win) == "table" and win.AddTab and not win._thubFused then
             win._thubFused = true
+            win._thubControls = {}
+            win._thubKinds = {}
             local origAddTab = win.AddTab
             win.AddTab = function(self, spec)
                 if type(spec) == "table" and spec.label == nil then
@@ -4734,6 +4974,26 @@ end
                                     return origDD(s, normItem(o, "dropdown"))
                                 end
                             end
+                            -- Register config-able controls for Settings save/load
+                            local function regKind(method, kind)
+                                local orig = sec[method]
+                                if orig then
+                                    sec[method] = function(s, o)
+                                        local h = orig(s, o)
+                                        if type(o) == "table" and o.id ~= nil and h ~= nil then
+                                            local id = tostring(o.id)
+                                            win._thubControls[id] = h
+                                            win._thubKinds[id] = kind
+                                        end
+                                        return h
+                                    end
+                                end
+                            end
+                            regKind("AddToggle", "toggle")
+                            regKind("AddDropdown", "dropdown")
+                            regKind("AddSlider", "slider")
+                            regKind("AddInput", "input")
+                            regKind("AddKeybind", "keybind")
                         end
                         return sec
                     end
@@ -4743,6 +5003,32 @@ end
             win.AddPill = win.AddHeaderItem
             win.SetPill = win.SetHeaderItem
             win.RemovePill = win.RemoveHeaderItem
+
+            -- Default tab #1: Home (unless opts.showHome == false)
+            local showHome = not (type(opts) == "table" and opts.showHome == false)
+            if showHome then
+                local okH, homeTab = pcall(buildHomeTab, win)
+                if okH and type(homeTab) == "table" then
+                    if homeTab._btn then homeTab._btn.LayoutOrder = 1 end
+                    win._thubHomeTab = homeTab
+                elseif not okH then
+                    warn("[T HUB] Home tab init:", homeTab)
+                end
+            end
+
+            -- Default tab last: Settings with engine save/load (imperative path;
+            -- Mount attaches its own Settings at the end, so skip when mounting)
+            local showSettings = not (type(opts) == "table" and opts.showSettings == false)
+            if showSettings and not _mounting then
+                local okS, errS = pcall(function()
+                    attachDefaultSettings(win, win._thubControls, {}, win._thubKinds, opts or {})
+                end)
+                if not okS then
+                    warn("[T HUB] Settings tab init:", errS)
+                end
+                local st = win._tabs and win._tabs["settings"]
+                if st and st._btn then st._btn.LayoutOrder = 9999 end
+            end
         end
         return win
     end
@@ -4792,11 +5078,15 @@ end
                     end
                 end
             end
-            return origMount(schema)
+            _mounting = true
+            local okM, resM = pcall(origMount, schema)
+            _mounting = false
+            if not okM then error(resM, 0) end
+            return resM
         end
     end
 
-    THUB.FusionVersion = "3.0.0"
+    THUB.FusionVersion = "3.2.0"
 end)()
 
 return THUB
