@@ -6403,6 +6403,12 @@ local function createBundledUI()
 			return result.__AirFlowWindows
 		end
 		function library.Window(value, options)
+			if (library._scriptTranslationCount or 0) == 0 then
+				warn(
+					"[T-HUB] Blocked: this UI library requires every script to call Library:SetTranslations({...}) with English + Vietnamese translations for ALL texts BEFORE CreateWindow."
+				)
+				return nil
+			end
 			options = normalizeOptions(
 				options,
 				{ Name = "Title", LoadingSubtitle = "Subtitle", ToggleUIKeybind = "Keybind" }
@@ -6771,8 +6777,38 @@ local function createBundledUI()
 			parent._controlsDirty = true
 			table.insert(
 				parent._connections,
-				frame2.DescendantAdded:Connect(function()
+				frame2.DescendantAdded:Connect(function(descendant)
 					parent._controlsDirty = true
+					if
+						(descendant:IsA("TextLabel") or descendant:IsA("TextButton"))
+						and not descendant:GetAttribute("NoTranslate")
+					then
+						local text = descendant.Text
+						if
+							text ~= ""
+							and #text >= 2
+							and text:sub(1, 1):find("%a")
+							and not text:find("<")
+							and not (library._missingWarned or {})[text]
+						then
+							local found = false
+							for _, entry in ipairs(library._translationEntries or {}) do
+								if text == entry.en or text == entry.vi then
+									found = true
+									break
+								end
+							end
+							if not found then
+								library._missingWarned = library._missingWarned or {}
+								library._missingWarned[text] = true
+								warn(
+									'[T-HUB] Missing translation: your script must add "'
+										.. text
+										.. '" with English + Vietnamese to Library:SetTranslations({...}).'
+								)
+							end
+						end
+					end
 				end)
 			)
 			table.insert(
@@ -8396,26 +8432,126 @@ local function createBundledUI()
 		end
 		library._language = "en"
 		library._translationEntries = {}
-		function library:SetTranslations(translations)
-			local entries = {}
-			if type(translations) == "table" then
-				for key, value in pairs(translations) do
-					if type(key) == "string" then
-						if type(value) == "table" then
-							table.insert(entries, {
-								en = value.en or value[1] or key,
-								vi = value.vi or value[2] or key,
-							})
-						elseif type(value) == "string" then
-							table.insert(entries, { en = key, vi = value })
+		library._scriptTranslationCount = 0
+		local builtinTranslations = {
+			["Settings"] = "Cài đặt",
+			["Menu"] = "Menu",
+			["Toggle UI"] = "Ẩn/hiện UI",
+			["Unload UI"] = "Tắt UI",
+			["Configs"] = "Cấu hình",
+			["Themes"] = "Giao diện",
+			["Home"] = "Trang chủ",
+			["Players"] = "Người chơi",
+			["Execs"] = "Trình thực thi",
+			["Session"] = "Phiên",
+			["FPS"] = "FPS",
+			["Ping"] = "Độ trễ",
+			["Search"] = "Tìm kiếm",
+			["Save"] = "Lưu",
+			["Load"] = "Tải",
+			["Delete"] = "Xoá",
+			["Refresh"] = "Làm mới",
+			["Auto Load"] = "Tự động tải",
+			["Cancel"] = "Huỷ",
+			["Confirm"] = "Xác nhận",
+			["Close"] = "Đóng",
+			["Are you sure?"] = "Bạn chắc chắn chứ?",
+			["Continue"] = "Tiếp tục",
+			["Exit"] = "Thoát",
+			["Rename"] = "Đổi tên",
+			["Reset"] = "Đặt lại",
+			["Import"] = "Nhập",
+			["Auto Load Config"] = "Tự động tải cấu hình",
+			["Autoload mode"] = "Chế độ tự tải",
+			["Copy code"] = "Sao chép mã",
+			["Import code"] = "Nhập mã",
+			["more"] = "khác",
+			["share"] = "chia sẻ",
+			["Theme"] = "Giao diện",
+			["Set Default"] = "Đặt mặc định",
+			["no themes"] = "không có giao diện",
+			["select"] = "chọn",
+			["Loading"] = "Đang tải",
+			["Executor"] = "Trình thực thi",
+			["Game"] = "Trò chơi",
+			["Region"] = "Khu vực",
+			["Friends"] = "Bạn bè",
+			["Time"] = "Thời gian",
+			["Memory"] = "Bộ nhớ",
+			["Key to show/hide the UI"] = "Phím ẩn/hiện giao diện",
+		}
+		local function buildTranslationEntries(scriptTranslations)
+			local byEnglish = {}
+			for english, vietnamese in pairs(builtinTranslations) do
+				byEnglish[english] = vietnamese
+			end
+			local scriptCount, invalidCount = 0, 0
+			local function addEntry(english, vietnamese)
+				if
+					type(english) == "string"
+					and english ~= ""
+					and type(vietnamese) == "string"
+					and vietnamese ~= ""
+				then
+					byEnglish[english] = vietnamese
+					scriptCount += 1
+				else
+					invalidCount += 1
+				end
+			end
+			if type(scriptTranslations) == "table" then
+				if type(scriptTranslations.en) == "table" or type(scriptTranslations.vi) == "table" then
+					local keys = {}
+					for key in pairs(scriptTranslations.en or {}) do
+						keys[key] = true
+					end
+					for key in pairs(scriptTranslations.vi or {}) do
+						keys[key] = true
+					end
+					for key in pairs(keys) do
+						addEntry(key, (scriptTranslations.vi or {})[key])
+					end
+				else
+					for key, value in pairs(scriptTranslations) do
+						if type(key) == "string" then
+							if type(value) == "table" then
+								addEntry(value.en or value[1] or key, value.vi or value[2])
+							elseif type(value) == "string" then
+								addEntry(key, value)
+							end
 						end
 					end
 				end
 			end
+			local entries = {}
+			for english, vietnamese in pairs(byEnglish) do
+				table.insert(entries, { en = english, vi = vietnamese })
+			end
+			return entries, scriptCount, invalidCount
+		end
+		function library:SetTranslations(translations)
+			local entries, scriptCount, invalidCount = buildTranslationEntries(translations)
 			library._translationEntries = entries
+			library._scriptTranslationCount = scriptCount
+			library._missingWarned = {}
+			if invalidCount > 0 then
+				warn(
+					"[T-HUB] "
+						.. invalidCount
+						.. " translation entr"
+						.. (invalidCount == 1 and "y is" or "ies are")
+						.. " missing English or Vietnamese text - every entry needs BOTH languages."
+				)
+			end
+			if scriptCount == 0 then
+				warn(
+					"[T-HUB] No valid translations registered. Scripts MUST call Library:SetTranslations({...}) with English + Vietnamese for ALL texts before CreateWindow."
+				)
+			end
 			if library._language == "vi" then
 				library:SetLanguage("vi")
 			end
+			return scriptCount > 0
 		end
 		function library:GetLanguage()
 			return library._language or "en"
@@ -8428,14 +8564,47 @@ local function createBundledUI()
 			end
 			return key
 		end
+		local function findMissingTranslations()
+			local missing, seen = {}, {}
+			for _, window in ipairs(library.Windows) do
+				local gui = window.Gui
+				if gui then
+					for _, descendant in ipairs(gui:GetDescendants()) do
+						if
+							(descendant:IsA("TextLabel") or descendant:IsA("TextButton"))
+							and not descendant:GetAttribute("NoTranslate")
+						then
+							local text = descendant.Text
+							if text ~= "" and text:find("%a") and not text:find("<") and not seen[text] then
+								local found = false
+								for _, entry in ipairs(library._translationEntries) do
+									if text == entry.en or text == entry.vi then
+										found = true
+										break
+									end
+								end
+								if not found then
+									seen[text] = true
+									table.insert(missing, text)
+								end
+							end
+						end
+					end
+				end
+			end
+			return missing
+		end
+		function library:ValidateTranslations()
+			return findMissingTranslations()
+		end
 		function library:SetLanguage(language)
 			local target = (type(language) == "string" and language:sub(1, 2):lower() == "vi") and "vi"
 				or "en"
-			if #library._translationEntries == 0 then
+			if (library._scriptTranslationCount or 0) == 0 then
 				library:Notify({
 					Title = "T-HUB",
-					Content = "No translations yet - call Library:SetTranslations({...}) in your script first.",
-					Duration = 3,
+					Content = "Blocked: your script must call Library:SetTranslations({...}) with English + Vietnamese for ALL texts first.",
+					Duration = 4,
 				})
 				return false
 			end
@@ -8462,6 +8631,24 @@ local function createBundledUI()
 					window._languageButton.Text = target == "vi" and "🇻🇳 Tiếng Việt"
 						or "🇬🇧 English"
 				end
+			end
+			local missing = findMissingTranslations()
+			if #missing > 0 then
+				local preview = table.concat(missing, ", ", 1, math.min(#missing, 8))
+				warn(
+					"[T-HUB] "
+						.. #missing
+						.. " text(s) have no "
+						.. (target == "vi" and "Vietnamese" or "English")
+						.. " translation yet: "
+						.. preview
+				)
+				library:Notify({
+					Title = "T-HUB",
+					Content = #missing
+						.. " text(s) are not translated yet - add every word to Library:SetTranslations({...}).",
+					Duration = 4,
+				})
 			end
 			return true
 		end
@@ -18423,7 +18610,7 @@ local function createBundledUI()
 			local menu = settingsTab:AddLeftGroupbox({ Name = options.MenuName or "Menu", Icon = "monitor" })
 			menu:CreateKeybind({
 				Name = "Toggle UI",
-				Desc = "Phím ẩn/hiện giao diện",
+				Desc = "Key to show/hide the UI",
 				CurrentKeybind = self.Keybind or "RightControl",
 				Flag = "ToggleUIKey",
 				Callback = function() end,
