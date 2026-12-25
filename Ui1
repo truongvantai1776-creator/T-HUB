@@ -42,7 +42,7 @@ local Library = {
 	Unloaded = false,
 	ToggleKey = Enum.KeyCode.RightControl,
 	NotifyPosition = "TopRight",
-	Settings = { Sounds = true, Volume = 1, Blur = true, Theme = "Dark", Scale = 1 },
+	Settings = { Sounds = true, Volume = 1, Blur = false, Theme = "Dark", Scale = 1 },
 }
 env.LiquidGlass = Library
 
@@ -1567,7 +1567,8 @@ Util.onCleanup(function()
 end)
 
 function Library:SetBlur(on)
-	Library.Settings.Blur = on and true or false
+	-- T HUB: blur nền bị gỡ hoàn toàn — luôn tắt, không thể bật lại
+	Library.Settings.Blur = false
 end
 
 ---------------------------------------------------------------------------
@@ -2432,7 +2433,7 @@ function Library:CreateWindow(o)
 		Visible = true,
 		Minimized = false,
 		Collapsed = false,
-		MinSize = toVector(o.MinSize, Vector2.new(480, 340)),
+		MinSize = toVector(o.MinSize, Vector2.new(460, 300)),
 		NavMode = ((tostring(opt(o, "", "Navigation", "Layout", "Nav")):lower():find("tab") or (o.TabBar ~= nil and opt(o, nil, "Navigation", "Layout", "Nav") == nil)) and "TabBar") or "Sidebar",
 		Resizable = o.Resizable ~= false,
 		Opts = o,
@@ -2451,7 +2452,7 @@ function Library:CreateWindow(o)
 	local vs = camera and camera.ViewportSize or Vector2.new(1280, 720)
 	local scale = Library.ScaleObject.Scale
 	local avail = vs / scale - Vector2.new(40, 80)
-	local size = toVector(o.Size, Vector2.new(700, 480))
+	local size = toVector(o.Size, Vector2.new(700, 420))
 	size = Vector2.new(math.clamp(size.X, self.MinSize.X, math.max(avail.X, self.MinSize.X)), math.clamp(size.Y, self.MinSize.Y, math.max(avail.Y, self.MinSize.Y)))
 	local pos = (vs / scale - size) / 2
 	if typeof(o.Position) == "UDim2" or typeof(o.Position) == "Vector2" then
