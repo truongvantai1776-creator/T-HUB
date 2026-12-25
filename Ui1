@@ -8595,7 +8595,7 @@ local function createBundledUI()
 			)
 		end
 		function windowPrototype:_toggleButtonAllowed()
-			return self._toggleEnabled and (touchOnly or self._togglePlatform == "Both")
+			return false -- replaced by the always-visible circular island button
 		end
 		function windowPrototype:_refreshToggleButton()
 			local toggleButton = self.ToggleButton
@@ -20864,6 +20864,15 @@ local function createBundledUI()
 			end
 			self.MiniBar = canvasGroup
 			self.Island = canvasGroup
+			-- Hidden for good: the single circular island button opens/closes the UI now
+			table.insert(
+				self._connections,
+				runService.Heartbeat:Connect(function()
+					if not self._destroyed then
+						canvasGroup.Visible = false
+					end
+				end)
+			)
 			return canvasGroup
 		end
 		function windowPrototype:Minimize()
@@ -21327,7 +21336,7 @@ local function createBundledUI()
 			local logoImage = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(40, 40),
+				Size = UDim2.fromOffset(48, 48),
 				BackgroundTransparency = 1,
 				Image = assets.Logo,
 				ScaleType = Enum.ScaleType.Fit,
@@ -21338,7 +21347,7 @@ local function createBundledUI()
 			table.insert(
 				self._connections,
 				runService.Heartbeat:Connect(function()
-					local visible = not self.Minimized and not self._destroyed
+					local visible = not self._destroyed -- always visible: this one button opens AND closes the UI
 					pill.Visible = visible
 					glow.Visible = visible
 					if visible then
@@ -21355,7 +21364,7 @@ local function createBundledUI()
 			local dragStartMouse = Vector2.new()
 			local dragOffset = Vector2.new()
 			pill.InputBegan:Connect(function(input)
-				if not isPrimaryInput(input) or self.Minimized or self._destroyed then
+				if not isPrimaryInput(input) or self._destroyed then
 					return
 				end
 				dragging = true
