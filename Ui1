@@ -2529,12 +2529,20 @@ function Library:CreateWindow(o)
 		root.Root.Visible = false
 		self.Visible = false
 		self.Opening = true
-		intro.play({ Title = opt(o, nil, "IntroTitle") or self.Title, OnReveal = function()
+		local _introOk = pcall(function()
+			intro.play({ Title = opt(o, nil, "IntroTitle") or self.Title, OnReveal = function()
+				self.Opening = false
+				if not self.Destroyed then
+					open()
+				end
+			end })
+		end)
+		if not _introOk then
 			self.Opening = false
 			if not self.Destroyed then
 				open()
 			end
-		end })
+		end
 	else
 		task.defer(open)
 	end
@@ -7167,6 +7175,12 @@ function Intro.play(o)
 			skipAt = os.clock() - start
 		end
 	end
+	-- safety: if the render loop errors or stalls, reveal anyway after 5s
+	-- (normal intro finishes at ~3.35s and both calls become no-ops)
+	task.delay(5, function()
+		reveal()
+		finish()
+	end)
 	catch.Activated:Connect(skip)
 	local keyConn = UserInputService.InputBegan:Connect(function(input)
 		-- only deliberate keys skip; walking (WASD) or the camera must not
