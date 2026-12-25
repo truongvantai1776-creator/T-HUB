@@ -1,5 +1,7 @@
 -- OuroFlow UI Library — bản đã giải: định dạng lại toàn bộ + đổi tên biến/hàm viết tắt theo phạm vi sử dụng.
 -- Logic, tên method/property, chuỗi và asset được giữ nguyên như bản gốc (ui-library.lua).
+-- T-HUB edition: rộng 980x560, theme bạc chrome như logo, logo tải từ repo T-HUB,
+-- tắt tuyết mặc định, bỏ nút vuông, nút Dynamic Island luôn hiện ở trên cùng.
 
 -- ======================================================================
 -- PHẦN 1: BẢNG ICON (dữ liệu, không phải code bị làm rối)
@@ -1885,19 +1887,19 @@ local function createBundledUI()
 			return element
 		end
 		library.Theme = {
-			Background = Color3.fromRGB(15, 15, 15),
-			Surface = Color3.fromRGB(20, 20, 20),
-			Surface2 = Color3.fromRGB(25, 25, 25),
-			Surface3 = Color3.fromRGB(50, 50, 50),
-			Stroke = Color3.fromRGB(40, 40, 40),
-			StrokeHover = Color3.fromRGB(70, 70, 70),
-			Accent = Color3.fromRGB(128, 160, 246),
-			AccentDark = Color3.fromRGB(12, 12, 12),
-			Text = Color3.fromRGB(255, 255, 255),
-			Muted = Color3.fromRGB(140, 140, 140),
-			Warning = Color3.fromRGB(240, 176, 108),
-			Success = Color3.fromRGB(150, 220, 170),
-			Error = Color3.fromRGB(240, 120, 120),
+			Background = Color3.fromRGB(10, 10, 12),
+			Surface = Color3.fromRGB(16, 17, 19),
+			Surface2 = Color3.fromRGB(23, 24, 27),
+			Surface3 = Color3.fromRGB(38, 41, 46),
+			Stroke = Color3.fromRGB(58, 63, 70),
+			StrokeHover = Color3.fromRGB(105, 114, 126),
+			Accent = Color3.fromRGB(200, 212, 225),
+			AccentDark = Color3.fromRGB(8, 8, 10),
+			Text = Color3.fromRGB(238, 241, 245),
+			Muted = Color3.fromRGB(144, 151, 162),
+			Warning = Color3.fromRGB(240, 190, 108),
+			Success = Color3.fromRGB(130, 220, 175),
+			Error = Color3.fromRGB(242, 115, 125),
 		}
 		local themeKeys = {
 			"Accent",
@@ -1965,16 +1967,16 @@ local function createBundledUI()
 		end
 		library.ThemePresets = {
 			Midnight = makeThemePalette(
-				{ 15, 18, 26 },
-				{ 18, 22, 31 },
-				{ 22, 26, 37 },
-				{ 37, 44, 60 },
-				{ 34, 40, 55 },
-				{ 70, 84, 112 },
-				{ 128, 160, 246 },
-				{ 14, 18, 30 },
-				{ 228, 232, 242 },
-				{ 116, 126, 148 }
+				{ 10, 10, 12 },
+				{ 16, 17, 19 },
+				{ 23, 24, 27 },
+				{ 38, 41, 46 },
+				{ 58, 63, 70 },
+				{ 105, 114, 126 },
+				{ 200, 212, 225 },
+				{ 8, 8, 10 },
+				{ 238, 241, 245 },
+				{ 144, 151, 162 }
 			),
 			Ocean = makeThemePalette(
 				{ 12, 20, 24 },
@@ -2473,12 +2475,26 @@ local function createBundledUI()
 			if type(writefile) ~= "function" or typeof(getcustomasset) ~= "function" then
 				return
 			end
-			local text = "AirFlowAssets"
+			local text = "THUBAssets"
 			if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(text) then
 				makefolder(text)
 			end
-			local text2 = text .. "/OuroFlowLogo.png"
-			local decodedText = decodeBase64(logoPngBase64)
+			local text2 = text .. "/THUBLogo.jpg"
+			local decodedText = nil
+			pcall(function()
+				local logoListText = game:HttpGet(
+					"https://raw.githubusercontent.com/truongvantai1776-creator/T-HUB/refs/heads/main/Logo"
+				)
+				if type(logoListText) == "string" then
+					logoListText = logoListText:match("^%s*(.-)%s*$")
+					if logoListText ~= "" then
+						decodedText = game:HttpGet(logoListText)
+					end
+				end
+			end)
+			if type(decodedText) ~= "string" or #decodedText < 100 then
+				decodedText = decodeBase64(logoPngBase64)
+			end
 			local isFunction = type(isfile) == "function"
 				and type(readfile) == "function"
 				and isfile(text2)
@@ -2494,7 +2510,7 @@ local function createBundledUI()
 		local fonts = library.Fonts
 		local touchOnly = userInputService.TouchEnabled and not userInputService.KeyboardEnabled
 		library.Touch = touchOnly
-		local defaultSidebarWidth = 188
+		local defaultSidebarWidth = 212
 		local headerHeight = 62
 		local tabButtonHeight = 34
 		local cardHeight = touchOnly and 54 or 48
@@ -6394,7 +6410,7 @@ local function createBundledUI()
 			if type(options.Keybind) == "string" then
 				options.Keybind = Enum.KeyCode[options.Keybind]
 			end
-			local size = options.Size or UDim2.fromOffset(760, 520)
+			local size = options.Size or UDim2.fromOffset(980, 560)
 			local keybind = options.Keybind or Enum.KeyCode.RightControl
 			local parent = setmetatable({
 				Tabs = {},
@@ -6411,17 +6427,17 @@ local function createBundledUI()
 				Minimized = false,
 				_hideName = false,
 				_hideAvatar = false,
-				Title = options.Title or "Airflow",
+				Title = options.Title or "T-HUB",
 				_logoIcon = options.Icon or assets.Logo,
 				_sessionStart = os.clock(),
 				_islandLocked = options.IslandDraggable == false,
 			}, windowPrototype)
 			local isTable = type(options.ConfigurationSaving) == "table" and options.ConfigurationSaving or {}
-			parent.ConfigFolder = isTable.FolderName or "AirflowUI"
-			parent._registryKey = "AirFlow:"
+			parent.ConfigFolder = isTable.FolderName or "THUBUI"
+			parent._registryKey = "THUB:"
 				.. tostring(parent.ConfigFolder)
 				.. ":"
-				.. tostring(options.Title or "Airflow")
+				.. tostring(options.Title or "T-HUB")
 			local result = library._registry()
 			if result then
 				local value2 = result[parent._registryKey]
@@ -6468,7 +6484,7 @@ local function createBundledUI()
 			table.insert(parent._connections, userInputService.InputChanged:Connect(makeHandler("Changed")))
 			table.insert(parent._connections, userInputService.InputEnded:Connect(makeHandler("Ended")))
 			local screenGui = createInstance("ScreenGui", {
-				Name = options.Name or "AirflowUI",
+				Name = options.Name or "THUBUI",
 				IgnoreGuiInset = true,
 				ResetOnSpawn = false,
 				DisplayOrder = 999,
@@ -6835,20 +6851,8 @@ local function createBundledUI()
 					parent:_clampToScreen()
 				end)
 			)
-			local toggleButton = options.ToggleButton
-			if toggleButton == nil or toggleButton == true then
-				toggleButton = {}
-			end
-			if type(toggleButton) == "table" then
-				parent:_createToggleButton(toggleButton)
-			end
-			local value4 = parent.ToggleButton ~= nil and parent:_toggleButtonAllowed()
-			if
-				(options.OpenButton ~= nil and options.OpenButton ~= false)
-				or (options.OpenButton == nil and touchOnly and not value4)
-			then
-				parent:_createOpenButton(type(options.OpenButton) == "table" and options.OpenButton or {})
-			end
+			-- T-HUB: square toggle/open buttons removed.
+			-- Reopen the window from the always-visible Dynamic Island pill below instead.
 			if options.Backdrop ~= false then
 				parent:_buildBackdrop(type(options.Backdrop) == "table" and options.Backdrop or {})
 			end
@@ -6946,6 +6950,7 @@ local function createBundledUI()
 			else
 				parent:_showLoader(options)
 			end
+			parent:_buildIslandButton()
 			return parent
 		end
 		library.CreateWindow = library.Window
@@ -7755,7 +7760,7 @@ local function createBundledUI()
 			local label = createLabel({
 				Position = UDim2.fromOffset(value7, value3 - 2),
 				Size = UDim2.new(1, -(value7 + 70), 0, 18),
-				Text = icon.LoadingTitle or icon.Title or "Airflow",
+				Text = icon.LoadingTitle or icon.Title or "T-HUB",
 				TextSize = 15,
 				FontFace = fonts.Bold,
 				Parent = canvasGroup2,
@@ -8439,7 +8444,7 @@ local function createBundledUI()
 				Position = UDim2.fromOffset(28, 0),
 				Size = UDim2.new(0, 0, 1, 0),
 				AutomaticSize = Enum.AutomaticSize.X,
-				Text = icon.Title or "Airflow",
+				Text = icon.Title or "T-HUB",
 				TextSize = 13,
 				TextTruncate = Enum.TextTruncate.None,
 				ZIndex = 31,
@@ -19310,7 +19315,7 @@ local function createBundledUI()
 			self._dimLevel = self._backdropDim and 1 or 0
 			self._weatherDensity = math.clamp(tonumber(name.Density) or 1, 0, 3)
 			self._weatherSpeed = math.clamp(tonumber(name.Speed) or 1, 0.1, 3)
-			self.Weather = normalizeWeatherKind(name.Weather == nil and "Snow" or name.Weather)
+			self.Weather = normalizeWeatherKind(name.Weather == nil and "None" or name.Weather)
 			self.WeatherMode = "Screen"
 			self:SetWeatherMode(name.Mode)
 			self:_rebuildWeather()
@@ -21127,11 +21132,137 @@ local function createBundledUI()
 			end
 			return { Dismiss = dismiss }
 		end
+		function windowPrototype:_buildIslandButton()
+			if self._islandGui then
+				return self._islandGui
+			end
+			local islandGui = createInstance("ScreenGui", {
+				Name = "THUBDynamicIsland",
+				DisplayOrder = 999,
+				IgnoreGuiInset = true,
+				Parent = getGuiHost(),
+			})
+			self._islandGui = islandGui
+			local glow = createInstance("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0, 32),
+				Size = UDim2.fromOffset(270, 90),
+				BackgroundTransparency = 1,
+				Image = assets.Glow,
+				ImageColor3 = Color3.fromRGB(170, 190, 212),
+				ImageTransparency = 0.55,
+				Parent = islandGui,
+			})
+			local pill = createInstance("TextButton", {
+				Name = "IslandPill",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 10),
+				Size = UDim2.fromOffset(196, 44),
+				BackgroundColor3 = Color3.fromRGB(2, 2, 4),
+				BackgroundTransparency = 0.05,
+				Text = "",
+				AutoButtonColor = false,
+				ClipsDescendants = true,
+				Parent = islandGui,
+			})
+			self._islandPill = pill
+			createCorner(pill, UDim.new(1, 0))
+			local pillStroke = createStroke(pill, Color3.fromRGB(200, 212, 225), 0.45, 1)
+			local sheen = createInstance("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 132, 148)),
+					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(8, 8, 10)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 212, 225)),
+				}),
+				Parent = pill,
+			})
+			createInstance("ImageLabel", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.fromOffset(10, 22),
+				Size = UDim2.fromOffset(30, 30),
+				BackgroundTransparency = 1,
+				Image = assets.Logo,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = pill,
+			})
+			createLabel({
+				Position = UDim2.fromOffset(48, 0),
+				Size = UDim2.new(1, -56, 1, 0),
+				Text = self.Title or "T-HUB",
+				TextSize = 15,
+				FontFace = fonts.Bold,
+				TextColor3 = Color3.fromRGB(238, 241, 245),
+				Parent = pill,
+			})
+			local dot = createInstance("Frame", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -12, 0.5, 0),
+				Size = UDim2.fromOffset(8, 8),
+				BackgroundColor3 = Color3.fromRGB(200, 212, 225),
+				BorderSizePixel = 0,
+				Parent = pill,
+			})
+			createCorner(dot, UDim.new(1, 0))
+			local uiScale = createInstance("UIScale", { Parent = pill })
+			table.insert(
+				self._connections,
+				runService.Heartbeat:Connect(function()
+					local visible = not self.Minimized and not self._destroyed
+					pill.Visible = visible
+					glow.Visible = visible
+				end)
+			)
+			pill.MouseEnter:Connect(function()
+				tween(pill, { Size = UDim2.fromOffset(228, 50) }, 0.25, Enum.EasingStyle.Quint)
+				tween(pillStroke, { Transparency = 0.12 }, 0.25)
+			end)
+			pill.MouseLeave:Connect(function()
+				tween(pill, { Size = UDim2.fromOffset(196, 44) }, 0.25, Enum.EasingStyle.Quint)
+				tween(pillStroke, { Transparency = 0.45 }, 0.25)
+			end)
+			pill.MouseButton1Click:Connect(function()
+				if self._destroyed then
+					return
+				end
+				tween(uiScale, { Scale = 0.92 }, 0.08)
+				tween(uiScale, { Scale = 1 }, 0.22, Enum.EasingStyle.Back)
+				if self.Minimized then
+					self:Restore()
+				elseif self.Open then
+					self:SetMinimized(true)
+				else
+					self:Toggle(true)
+				end
+			end)
+			task.spawn(function()
+				while not self._destroyed and islandGui.Parent do
+					sheen.Rotation = 0
+					tween(sheen, { Rotation = 360 }, 2.8, Enum.EasingStyle.Linear)
+					tween(glow, { ImageTransparency = 0.32 }, 1.4, Enum.EasingStyle.Sine)
+					tween(dot, { BackgroundTransparency = 0.35 }, 0.7, Enum.EasingStyle.Sine)
+					task.wait(1.4)
+					if self._destroyed or not islandGui.Parent then
+						break
+					end
+					tween(glow, { ImageTransparency = 0.62 }, 1.4, Enum.EasingStyle.Sine)
+					tween(dot, { BackgroundTransparency = 0 }, 0.7, Enum.EasingStyle.Sine)
+					task.wait(1.4)
+				end
+			end)
+			return islandGui
+		end
+
 		function windowPrototype:Destroy()
 			if self._destroyed then
 				return
 			end
 			self._destroyed = true
+			if self._islandGui then
+				self._islandGui:Destroy()
+				self._islandGui = nil
+				self._islandPill = nil
+			end
 			for index, item in ipairs(library.Windows) do
 				if item == self then
 					table.remove(library.Windows, index)
