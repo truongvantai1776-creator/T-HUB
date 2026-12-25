@@ -7986,7 +7986,7 @@ Library.Fusion = {
 	Languages = F.langs,
 }
 Library.THUB = true
-Library.DefaultDiscordUrl = "https://discord.gg/7kX7ZbfWJB"
+Library.DefaultDiscordUrl = "https://discord.gg/ZaXbvjhnrm"
 Library.DefaultLogoUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
 Library.Lang = "en"
 Library.Language = "en"
