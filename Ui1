@@ -6700,7 +6700,7 @@ local function createBundledUI()
 			})
 			local textButton = createInstance("TextButton", {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -56, 0, 14),
+				Position = UDim2.new(1, -14, 0, 14),
 				Size = UDim2.fromOffset(34, 34),
 				BackgroundColor3 = theme.Surface2,
 				BackgroundTransparency = 1,
@@ -6740,55 +6740,6 @@ local function createBundledUI()
 				parent:Minimize()
 			end)
 			parent.MinimizeButton = textButton
-			local closeButton = createInstance("TextButton", {
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -14, 0, 14),
-				Size = UDim2.fromOffset(34, 34),
-				BackgroundColor3 = theme.Surface2,
-				BackgroundTransparency = 1,
-				Text = "",
-				AutoButtonColor = false,
-				ZIndex = 5,
-				Parent = frame9,
-			})
-			closeButton:SetAttribute("NoDrag", true)
-			local closeIcon = createInstance("ImageLabel", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(20, 20),
-				BackgroundTransparency = 1,
-				ImageColor3 = theme.Muted,
-				ScaleType = Enum.ScaleType.Fit,
-				Parent = closeButton,
-			})
-			applyIcon(closeIcon, "x")
-			closeButton.MouseEnter:Connect(function()
-				tween(
-					closeIcon,
-					{ ImageColor3 = theme.Error, Size = UDim2.fromOffset(18, 18) },
-					0.2,
-					Enum.EasingStyle.Quint
-				)
-			end)
-			closeButton.MouseLeave:Connect(function()
-				tween(
-					closeIcon,
-					{ ImageColor3 = theme.Muted, Size = UDim2.fromOffset(20, 20) },
-					0.25,
-					Enum.EasingStyle.Quint
-				)
-			end)
-			closeButton.MouseButton1Click:Connect(function()
-				parent:Confirm({
-					Title = "Close UI?",
-					Content = "This will close the UI completely and turn off all features.",
-					ConfirmText = "Close",
-					Callback = function()
-						parent:Destroy()
-					end,
-				})
-			end)
-			parent.CloseButton = closeButton
 			if options.Search ~= false then
 				parent:_buildSearch(frame9)
 			end
@@ -16181,7 +16132,7 @@ local function createBundledUI()
 			end
 		end
 		function windowPrototype:_fitTitle(flag)
-			local value = self.SearchBox and (self._searchWidth or defaultSearchWidth) + 246 or 98
+			local value = self.SearchBox and (self._searchWidth or defaultSearchWidth) + 204 or 56
 			local value2 = flag._titleX + value
 			flag._title.Size = UDim2.new(1, -value2, 0, 24)
 			if flag._desc then
@@ -16191,7 +16142,7 @@ local function createBundledUI()
 		function windowPrototype:_buildSearch(parent)
 			local frame = createInstance("Frame", {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -98, 0, 14),
+				Position = UDim2.new(1, -56, 0, 14),
 				Size = UDim2.fromOffset(defaultSearchWidth, 34),
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
@@ -16265,7 +16216,7 @@ local function createBundledUI()
 			self.SearchBox = textBox
 			local languageButton = createInstance("TextButton", {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -106, 0, 17),
+				Position = UDim2.new(1, -240, 0, 17),
 				Size = UDim2.fromOffset(124, 28),
 				BackgroundColor3 = theme.Surface2,
 				BackgroundTransparency = 0.2,
@@ -16289,9 +16240,83 @@ local function createBundledUI()
 			languageButton.MouseLeave:Connect(function()
 				tween(languageStroke, { Color = theme.Stroke }, 0.2)
 			end)
+			local languageMenu = createInstance("Frame", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -240, 0, 49),
+				Size = UDim2.fromOffset(150, 68),
+				BackgroundColor3 = theme.Surface2,
+				BackgroundTransparency = 0.05,
+				BorderSizePixel = 0,
+				Visible = false,
+				ZIndex = 60,
+				Parent = parent,
+			})
+			languageMenu:SetAttribute("NoDrag", true)
+			createCorner(languageMenu, UDim.new(0, 8))
+			createStroke(languageMenu, theme.Stroke, 0, 1)
+			local function createLanguageOption(text, language, order)
+				local option = createInstance("TextButton", {
+					Position = UDim2.fromOffset(4, 4 + (order - 1) * 32),
+					Size = UDim2.new(1, -8, 0, 28),
+					BackgroundColor3 = theme.Surface3,
+					BackgroundTransparency = 1,
+					Text = text,
+					TextColor3 = theme.Text,
+					TextSize = 13,
+					FontFace = fonts.Bold,
+					AutoButtonColor = false,
+					BorderSizePixel = 0,
+					ZIndex = 61,
+					Parent = languageMenu,
+				})
+				option:SetAttribute("NoTranslate", true)
+				createCorner(option, UDim.new(0, 6))
+				option.MouseEnter:Connect(function()
+					tween(option, { BackgroundTransparency = 0.4 }, 0.15)
+				end)
+				option.MouseLeave:Connect(function()
+					tween(option, { BackgroundTransparency = 1 }, 0.15)
+				end)
+				option.MouseButton1Click:Connect(function()
+					languageMenu.Visible = false
+					library:SetLanguage(language)
+				end)
+				return option
+			end
+			local englishOption = createLanguageOption("🇬🇧 English", "en", 1)
+			local vietnameseOption = createLanguageOption("🇻🇳 Tiếng Việt", "vi", 2)
 			languageButton.MouseButton1Click:Connect(function()
-				library:SetLanguage(library._language == "vi" and "en" or "vi")
+				languageMenu.Visible = not languageMenu.Visible
+				if languageMenu.Visible then
+					local isVietnamese = library._language == "vi"
+					englishOption.TextColor3 = isVietnamese and theme.Muted or theme.Accent
+					vietnameseOption.TextColor3 = isVietnamese and theme.Accent or theme.Muted
+				end
 			end)
+			table.insert(
+				self._connections,
+				userInputService.InputBegan:Connect(function(input)
+					if languageMenu.Visible and isPrimaryInput(input) then
+						local point = getMousePosition()
+						local overButton = false
+						for _, guiObject in ipairs({ languageButton, languageMenu }) do
+							local pos = guiObject.AbsolutePosition
+							local size = guiObject.AbsoluteSize
+							if
+								point.X >= pos.X
+								and point.X <= pos.X + size.X
+								and point.Y >= pos.Y
+								and point.Y <= pos.Y + size.Y
+							then
+								overButton = true
+							end
+						end
+						if not overButton then
+							languageMenu.Visible = false
+						end
+					end
+				end)
+			)
 			local height = touchOnly and 40 or 34
 			local value = 8
 			local frame3 = createInstance("Frame", {
