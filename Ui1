@@ -2433,7 +2433,7 @@ function Library:CreateWindow(o)
 		Visible = true,
 		Minimized = false,
 		Collapsed = false,
-		MinSize = toVector(o.MinSize, Vector2.new(460, 300)),
+		MinSize = Vector2.new(460, 300), -- T HUB: kích thước do UI quyết định, bỏ qua o.MinSize
 		NavMode = ((tostring(opt(o, "", "Navigation", "Layout", "Nav")):lower():find("tab") or (o.TabBar ~= nil and opt(o, nil, "Navigation", "Layout", "Nav") == nil)) and "TabBar") or "Sidebar",
 		Resizable = o.Resizable ~= false,
 		Opts = o,
@@ -2452,7 +2452,7 @@ function Library:CreateWindow(o)
 	local vs = camera and camera.ViewportSize or Vector2.new(1280, 720)
 	local scale = Library.ScaleObject.Scale
 	local avail = vs / scale - Vector2.new(40, 80)
-	local size = toVector(o.Size, Vector2.new(700, 420))
+	local size = Vector2.new(700, 420) -- T HUB: kích thước do UI quyết định, bỏ qua o.Size
 	size = Vector2.new(math.clamp(size.X, self.MinSize.X, math.max(avail.X, self.MinSize.X)), math.clamp(size.Y, self.MinSize.Y, math.max(avail.Y, self.MinSize.Y)))
 	local pos = (vs / scale - size) / 2
 	if typeof(o.Position) == "UDim2" or typeof(o.Position) == "Vector2" then
@@ -2985,8 +2985,8 @@ function Window:SetSubtitle(t)
 end
 
 function Window:SetSize(size)
-	local v = toVector(size, Vector2.new(self.Root.Size.X.Offset, self.Root.Size.Y.Offset))
-	tween(self.Root, 0.4, { Size = UDim2.fromOffset(math.max(v.X, self.MinSize.X), math.max(v.Y, self.MinSize.Y)) })
+	-- T HUB: kích thước do UI quyết định — SetSize gọi từ script bị bỏ qua hoàn toàn.
+	-- Người dùng vẫn kéo resize bằng tay thoải mái (resize grip đặt size trực tiếp).
 end
 
 function Window:Center()
