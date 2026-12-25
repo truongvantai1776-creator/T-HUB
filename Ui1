@@ -1,16 +1,31 @@
 --!nocheck
 --[[
-	LiquidGlass — an iOS 26 "Liquid Glass" UI library for Roblox.
+	DYXGLASS SUPER VIP v2.0.0  —  LiquidGlass engine x DYXNET identity (fused)
+	=============================================================================
+	Engine : LiquidGlass (iOS 26 liquid glass, real blur refraction, spring
+	         motion, Dark/Light themes, densities, sounds, config system,
+	         detachable tab bar, dialogs, intro).
+	Brand  : DYXNET Pure-Black Luxury — default theme "DYXNET", Crimson
+	         accent #F22345, Crimson toggle switches.
+	Fusion : 5 languages (EN/VI/TH/ID/PH, live switch), Discord header
+	         button, header telemetry pills, AFK AUTO + STOP ALL (F8),
+	         Stats widget, ButtonRow, and the declarative DYXUI.Mount().
+	API    : BOTH dialects work on every constructor:
+	           Liquid : { Title="X", Description="Y", Default=true, Callback=fn, Flag="x" }
+	           DYXNET : { name={en="X",vi="Y"}, desc={...}, icon="zap",
+	                      default=true, onChange=fn, id="x", afk=true }
+	         Globals after load: LiquidGlass = DYXUI = DYXGLASS = SuperVIP.
 
-	local LiquidGlass = loadstring(game:HttpGet("<raw url of dist/LiquidGlass.lua>"))()
-	local Window = LiquidGlass:CreateWindow({ Title = "My Script", Icon = "sparkle" })
+	local Lib = loadstring(...)()          -- this file
+	local Window = Lib:CreateWindow({ Title = "My Script", Icon = "sparkle", Lang = "vi" })
 	local Tab = Window:AddTab({ Title = "Main", Icon = "home" })
 	Tab:AddToggle({ Title = "Enabled", Default = true, Callback = function(v) end })
 
-	Full API: README.md. Rayfield- and Fluent-style calls are accepted as well.
+	-- or the DYXNET declarative way:
+	local App = Lib:Mount({ window = { title = {en="Main"}, lang = "vi" }, tabs = { ... } })
 ]]
 
-local VERSION = "1.0.0"
+local VERSION = "2.0.0-super-vip"
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -31,8 +46,6 @@ end
 local LocalPlayer = Players.LocalPlayer
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
--- T HUB logo (chrome silver trên nền đen)
-local LOGO_URL = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
 
 local Library = {
 	Version = VERSION,
@@ -42,7 +55,7 @@ local Library = {
 	Unloaded = false,
 	ToggleKey = Enum.KeyCode.RightControl,
 	NotifyPosition = "TopRight",
-	Settings = { Sounds = true, Volume = 1, Blur = false, Theme = "Dark", Scale = 1 },
+	Settings = { Sounds = true, Volume = 1, Blur = true, Theme = "Dark", Scale = 1 },
 }
 env.LiquidGlass = Library
 
@@ -545,20 +558,12 @@ function Assets.apply(img, src, tint)
 			img.ImageColor3 = tint
 		end
 	end
-	-- web URL: Roblox load trực tiếp được, hiện ngay; asset cache (nếu executor
-	-- có quyền ghi file) sẽ thay thế sau khi tải xong
-	local direct = type(src) == "string" and src:lower():match("^https?://") ~= nil
-	if direct then
-		img.Image = src
-	end
 	local r = Assets.resolve(src, set)
 	if r then
 		set(r)
 		return true, r
 	end
-	if not direct then
-		img.Image = ""
-	end
+	img.Image = ""
 	return false
 end
 
@@ -627,7 +632,7 @@ local S = {
 	-- type ramp
 	LargeTitle = 24, Title = 17, Body = 15, Callout = 14, Subhead = 13, Footnote = 12, Caption = 11,
 	-- window
-	WindowRadius = 26, WindowInset = 8, Gutter = 16, Header = 44, -- T HUB: thanh tren cung (nut -/x) ngan lai
+	WindowRadius = 26, WindowInset = 8, Gutter = 16, Header = 56,
 	-- sidebar (icon axis x = 30 both expanded and collapsed; text axis x = 52)
 	Sidebar = 208, SidebarMini = 60, TabRow = 36, TabGap = 2, IconAxis = 30, TextAxis = 52,
 	-- lists
@@ -662,7 +667,7 @@ local DENSITIES = {
 	Regular = {},
 	Compact = {
 		LargeTitle = 21, Title = 16, Body = 14, Callout = 13, Subhead = 12, Footnote = 11, Caption = 10,
-		WindowRadius = 22, Gutter = 14, Header = 40, Sidebar = 188, TabRow = 32, IconAxis = 28, TextAxis = 50,
+		WindowRadius = 22, Gutter = 14, Header = 50, Sidebar = 188, TabRow = 32, IconAxis = 28, TextAxis = 50,
 		CardRadius = 16, RowInset = 14, RowPadY = 10, RowMin = 40, Badge = 24, BadgeRadius = 6, BadgeIcon = 14,
 		RowIcon = 18, IconGap = 10, SectionGap = 16, Control = 26, Field = 150, Segmented = 28, Chevron = 11,
 		SwitchW = 52, SwitchH = 24, KnobW = 32, KnobH = 20, Button = 32, ButtonLarge = 36, ButtonSmall = 26, IconButton = 26,
@@ -671,7 +676,7 @@ local DENSITIES = {
 	},
 	Large = {
 		LargeTitle = 28, Title = 19, Body = 17, Callout = 16, Subhead = 15, Footnote = 13, Caption = 12,
-		WindowRadius = 30, Gutter = 18, Header = 50, Sidebar = 228, TabRow = 40, IconAxis = 32, TextAxis = 58,
+		WindowRadius = 30, Gutter = 18, Header = 62, Sidebar = 228, TabRow = 40, IconAxis = 32, TextAxis = 58,
 		CardRadius = 20, RowInset = 18, RowPadY = 14, RowMin = 56, Badge = 32, BadgeRadius = 8, BadgeIcon = 18,
 		RowIcon = 22, IconGap = 14, SectionGap = 24, Control = 34, Field = 190, Segmented = 36, Chevron = 13,
 		SwitchW = 68, SwitchH = 32, KnobW = 42, KnobH = 28, Button = 42, ButtonLarge = 48, ButtonSmall = 34, IconButton = 34,
@@ -726,9 +731,9 @@ local THEMES = {
 		Knob = WHITE, Shadow = 0.36, Rim = 1,
 		Overlay = BLACK, OverlayT = 0.55,
 		Field = BLACK, FieldT = 0.82,
-		Accent = Color3.fromRGB(192, 200, 208), Switch = Color3.fromRGB(48, 209, 88),
+		Accent = Color3.fromRGB(10, 132, 255), Switch = Color3.fromRGB(48, 209, 88),
 		Danger = Color3.fromRGB(255, 69, 58), Warning = Color3.fromRGB(255, 159, 10),
-		Success = Color3.fromRGB(48, 209, 88), OnAccent = Color3.fromRGB(18, 18, 22),
+		Success = Color3.fromRGB(48, 209, 88), OnAccent = WHITE,
 	},
 	Light = {
 		Name = "Light",
@@ -741,9 +746,9 @@ local THEMES = {
 		Knob = WHITE, Shadow = 0.22, Rim = 1,
 		Overlay = BLACK, OverlayT = 0.75,
 		Field = BLACK, FieldT = 0.94,
-		Accent = Color3.fromRGB(192, 200, 208), Switch = Color3.fromRGB(52, 199, 89),
+		Accent = Color3.fromRGB(0, 122, 255), Switch = Color3.fromRGB(52, 199, 89),
 		Danger = Color3.fromRGB(255, 59, 48), Warning = Color3.fromRGB(255, 149, 0),
-		Success = Color3.fromRGB(52, 199, 89), OnAccent = Color3.fromRGB(18, 18, 22),
+		Success = Color3.fromRGB(52, 199, 89), OnAccent = WHITE,
 	},
 }
 Library.Themes = THEMES
@@ -1567,8 +1572,7 @@ Util.onCleanup(function()
 end)
 
 function Library:SetBlur(on)
-	-- T HUB: blur nền bị gỡ hoàn toàn — luôn tắt, không thể bật lại
-	Library.Settings.Blur = false
+	Library.Settings.Blur = on and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -2428,12 +2432,12 @@ function Library:CreateWindow(o)
 
 	local self = setmetatable({
 		Tabs = {},
-		Title = opt(o, "T HUB", "Title", "Name"),
+		Title = opt(o, "LiquidGlass", "Title", "Name"),
 		Subtitle = opt(o, nil, "Subtitle", "SubTitle", "LoadingSubtitle"),
 		Visible = true,
 		Minimized = false,
 		Collapsed = false,
-		MinSize = Vector2.new(460, 300), -- T HUB: kích thước do UI quyết định, bỏ qua o.MinSize
+		MinSize = toVector(o.MinSize, Vector2.new(480, 340)),
 		NavMode = ((tostring(opt(o, "", "Navigation", "Layout", "Nav")):lower():find("tab") or (o.TabBar ~= nil and opt(o, nil, "Navigation", "Layout", "Nav") == nil)) and "TabBar") or "Sidebar",
 		Resizable = o.Resizable ~= false,
 		Opts = o,
@@ -2452,7 +2456,7 @@ function Library:CreateWindow(o)
 	local vs = camera and camera.ViewportSize or Vector2.new(1280, 720)
 	local scale = Library.ScaleObject.Scale
 	local avail = vs / scale - Vector2.new(40, 80)
-	local size = Vector2.new(700, 420) -- T HUB: kích thước do UI quyết định, bỏ qua o.Size
+	local size = toVector(o.Size, Vector2.new(700, 480))
 	size = Vector2.new(math.clamp(size.X, self.MinSize.X, math.max(avail.X, self.MinSize.X)), math.clamp(size.Y, self.MinSize.Y, math.max(avail.Y, self.MinSize.Y)))
 	local pos = (vs / scale - size) / 2
 	if typeof(o.Position) == "UDim2" or typeof(o.Position) == "Vector2" then
@@ -2572,7 +2576,7 @@ function Window:_buildSidebar(o)
 
 	-- brand: same height as the page header so both rows share one center line
 	local brand = new("Frame", { Name = "Brand", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, S.Header), ZIndex = 6, Parent = c })
-	local iconSrc = opt(o, LOGO_URL, "Icon", "Logo", "Image")
+	local iconSrc = opt(o, "layers", "Icon", "Logo", "Image")
 	local appIcon
 	local iconProps = { Parent = brand, Radius = S.BadgeRadius, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(iconX, S.Header / 2), Size = UDim2.fromOffset(S.Badge, S.Badge), Shadow = false, ZIndex = 6 }
 	if Assets.isIcon(iconSrc) then
@@ -2732,7 +2736,7 @@ function Window:_buildMain(o)
 	local titleX = g + 4
 	if self.NavMode == "TabBar" then
 		-- no sidebar: the app badge leads the header
-		local iconSrc = opt(o, LOGO_URL, "Icon", "Logo", "Image")
+		local iconSrc = opt(o, "layers", "Icon", "Logo", "Image")
 		local badgeProps = { Parent = header, Radius = S.BadgeRadius, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, g + 2, 0.5, 0), Size = UDim2.fromOffset(S.Badge, S.Badge), Shadow = false, ZIndex = 6 }
 		if Assets.isIcon(iconSrc) then
 			badgeProps.Kind = "Tinted"
@@ -2985,8 +2989,8 @@ function Window:SetSubtitle(t)
 end
 
 function Window:SetSize(size)
-	-- T HUB: kích thước do UI quyết định — SetSize gọi từ script bị bỏ qua hoàn toàn.
-	-- Người dùng vẫn kéo resize bằng tay thoải mái (resize grip đặt size trực tiếp).
+	local v = toVector(size, Vector2.new(self.Root.Size.X.Offset, self.Root.Size.Y.Offset))
+	tween(self.Root, 0.4, { Size = UDim2.fromOffset(math.max(v.X, self.MinSize.X), math.max(v.Y, self.MinSize.Y)) })
 end
 
 function Window:Center()
@@ -5726,7 +5730,7 @@ Section.AddBind = Section.AddKeybind
 ---------------------------------------------------------------------------
 function Section:AddColorPicker(a, b)
 	local o = normalize(a, b)
-	local color = opt(o, Color3.fromRGB(192, 200, 208), "Default", "Color", "Value")
+	local color = opt(o, Color3.fromRGB(10, 132, 255), "Default", "Color", "Value")
 	if type(color) == "string" then
 		color = Util.fromHex(color) or WHITE
 	end
@@ -6378,7 +6382,7 @@ end
 ---------------------------------------------------------------------------
 local PRESETS = {
 	Color3.fromRGB(255, 59, 48), Color3.fromRGB(255, 149, 0), Color3.fromRGB(255, 204, 0), Color3.fromRGB(52, 199, 89),
-	Color3.fromRGB(0, 199, 190), Color3.fromRGB(192, 200, 208), Color3.fromRGB(96, 102, 112), Color3.fromRGB(255, 45, 85),
+	Color3.fromRGB(0, 199, 190), Color3.fromRGB(10, 132, 255), Color3.fromRGB(94, 92, 230), Color3.fromRGB(255, 45, 85),
 }
 
 function Overlay.colorPicker(o)
@@ -6933,7 +6937,7 @@ function Window:Notify(o)
 end
 
 ---------------------------------------------------------------------------
--- Intro: "made by T HUB" (chữ 2D), played once before the
+-- Intro: "made by Entity" in real 3D liquid glass, played once before the
 -- first window opens. The word is a glass mesh (exact font outlines with a
 -- rounded bevel) rebuilt at runtime with EditableMesh: clear glass faces, glossy
 -- bevels, a slow light glint, all over a softly moving colour backdrop that the
@@ -6945,7 +6949,7 @@ local Intro = { Played = env.LiquidGlassSkipIntro == true, Active = false }
 Library._intro = Intro
 
 local AssetService = game:GetService("AssetService")
-local INTRO_CREDIT = "T HUB"
+local INTRO_CREDIT = "Entity"
 
 local BACKDROP = {
 	{ 0.1, 0.15, Color3.fromRGB(46, 32, 190), 0.5 },
@@ -7009,8 +7013,7 @@ end
 
 -- the word: returns faces mesh, bevel mesh, and the word's aspect (width / height)
 local function buildWord()
-	-- T HUB: tắt chữ 3D "Entity" — intro dùng chữ 2D (INTRO_CREDIT) thay thế
-	local raw = nil
+	local raw = PACK["logo.mesh"]
 	if not raw then
 		return nil
 	end
@@ -7144,10 +7147,10 @@ function Intro.play(o)
 		-- 2D fallback: a colour wash and a big word with a moving sheen
 		fallback = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = holder })
 		new("UIGradient", { Rotation = 35, Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 15, 18)),
-			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(52, 56, 63)),
-			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(132, 138, 147)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 219, 226)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 32, 190)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(92, 58, 210)),
+			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(196, 36, 140)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(238, 112, 40)),
 		}), Parent = fallback })
 		local word = new("TextLabel", { BackgroundTransparency = 1, Text = INTRO_CREDIT, FontFace = Util.font(Enum.FontWeight.Bold), TextScaled = true, TextColor3 = WHITE, TextTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.24), ZIndex = 2, Parent = holder })
 		new("UIGradient", { Name = "Sheen", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.45, 0.25), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0.25) }), Rotation = 20, Offset = Vector2.new(-1, 0), Parent = word })
@@ -7471,19 +7474,22 @@ function Window:AddSettingsTab(o)
 	o = o or {}
 	local tab = self:AddTab({ Title = o.Title or "Settings", Icon = o.Icon or "settings" })
 	local ap = tab:AddSection("Appearance")
-	local themeSeg = ap:AddSegmented({ Title = "Theme", Options = { "Dark", "Light" }, Default = Library.Settings.Theme, Callback = function(v)
+	local themeSeg = ap:AddSegmented({ Title = "Theme", Options = { "DYXNET", "Dark", "Light" }, Default = Library.Settings.Theme, Callback = function(v)
 		if Library.Settings.Theme ~= v then
 			Library:SetTheme(v)
 		end
 	end })
 	-- settings mirror changes made from code or other controls
 	Theme.onChange(function(t)
-		if themeSeg.Value ~= t.Name and (t.Name == "Dark" or t.Name == "Light") then
+		if themeSeg.Value ~= t.Name and (t.Name == "Dark" or t.Name == "Light" or t.Name == "DYXNET") then
 			themeSeg:Set(t.Name, true)
 		end
 	end)
 	ap:AddColorPicker({ Title = "Accent color", Icon = "palette", IconColor = "Accent", Default = Theme.value("Accent"), Callback = function(c)
 		Library:SetAccent(c)
+	end })
+	ap:AddToggle({ Title = "Background blur", Description = "Frosted liquid glass behind every surface", Icon = "layers", IconColor = Color3.fromRGB(94, 92, 230), Default = Library.Settings.Blur, Callback = function(v)
+		Library:SetBlur(v)
 	end })
 	ap:AddSlider({ Title = "Interface scale", Min = 0.6, Max = 1.4, Step = 0.05, Default = Library.Settings.Scale, Suffix = "×", Released = function(v)
 		Library:SetScale(v)
@@ -7497,12 +7503,12 @@ function Window:AddSettingsTab(o)
 				self:SetTabBarPosition(v)
 			end
 		end })
-		local floatToggle = nav:AddToggle({ Title = "Detached", Description = "Floats next to the window instead of inside it", Icon = "external", IconColor = Color3.fromRGB(192, 200, 208), Default = bar.Floating, Callback = function(v)
+		local floatToggle = nav:AddToggle({ Title = "Detached", Description = "Floats next to the window instead of inside it", Icon = "external", IconColor = Color3.fromRGB(94, 92, 230), Default = bar.Floating, Callback = function(v)
 			if bar.Floating ~= v then
 				bar:setFloating(v)
 			end
 		end })
-		local screenToggle = nav:AddToggle({ Title = "Pin to screen edge", Description = "Sits on the edge of the screen like a dock", Icon = "monitor", IconColor = Color3.fromRGB(192, 200, 208), Default = bar.Screen, Callback = function(v)
+		local screenToggle = nav:AddToggle({ Title = "Pin to screen edge", Description = "Sits on the edge of the screen like a dock", Icon = "monitor", IconColor = Color3.fromRGB(10, 132, 255), Default = bar.Screen, Callback = function(v)
 			if bar.Screen ~= v then
 				bar:setScreen(v)
 			end
@@ -7671,4 +7677,2175 @@ Library.Util = Util
 Library._blur = Blur
 Library._overlay = Overlay
 
+
+---------------------------------------------------------------------------
+-- FUSION LAYER: DYXGLASS SUPER VIP  (LiquidGlass engine x DYXNET identity)
+-- Engine (blur / glass refraction / spring motion / themes / config) comes
+-- from LiquidGlass. Identity + workflow comes from DYXNET (Denxt Ui):
+--   * "DYXNET" Pure-Black Luxury theme, Crimson accent #F22345 (default)
+--   * 5-language system EN / VI / TH / ID / PH, live switching
+--   * Header telemetry pills + Discord button in the window header
+--   * AFK Auto preset + STOP ALL (F8 by default)
+--   * Declarative DYXUI.Mount(schema) runner
+--   * Stats widget, ButtonRow, DYX-style element specs everywhere
+-- Every public constructor accepts BOTH dialects:
+--   Liquid : { Title="X", Description="Y", Default=true, Callback=fn, Flag="x" }
+--   DYXNET : { name={en="X",vi="Y"}, desc={...}, icon="zap", default=true,
+--              onChange=fn, id="x", afk=true }
+---------------------------------------------------------------------------
+do
+
+local F = {}
+F.langs = {
+	{ code = "en", short = "EN", name = "English" },
+	{ code = "vi", short = "VI", name = "Tiếng Việt" },
+	{ code = "th", short = "TH", name = "ไทย" },
+	{ code = "id", short = "ID", name = "Bahasa Indonesia" },
+	{ code = "ph", short = "PH", name = "Filipino" },
+}
+
+-- 5-language UI strings (ported verbatim from DYXNET Denxt Ui v2.3)
+local UI_TEXT = {
+    en = {
+        search      = "Search…",
+        afk         = "AFK AUTO",
+        stop        = "STOP ALL",
+        stopKey     = "STOP ALL · F8",
+        stopShort   = "STOP",
+        active      = "ACTIVE",
+        tasksActive = "TASKS ACTIVE",
+        click       = "CLICK",
+        apply       = "APPLY",
+        running     = "Running…",
+        error       = "Error: ",
+        on          = "ON",
+        off         = "OFF",
+        options     = "OPTIONS",
+        select      = "SELECT",
+        selected    = " SELECTED",
+        selectAll   = "ALL",
+        clear       = "CLEAR",
+        pickOne     = "PICK 1",
+        pickMany    = "MULTI",
+        pressKey    = "PRESS KEY…",
+        keyMobile   = "Keybinds require a keyboard.",
+        enterText   = "Enter text…",
+        ready       = "Ready · DYXNET Shared UI",
+        stoppedAll  = "All tasks stopped.",
+        afkDone     = "AFK AUTO: enabled recommended tasks.",
+        afkEnabled  = "Enabled %d automation tasks.",
+        hintPC      = "[R-SHIFT] TOGGLE · [F8] STOP",
+        hintMob     = "DRAG HEADER · [–] MINIMIZE",
+        emptyTitle  = "No modules loaded",
+        emptyDesc   = "Add tabs and sections from your game script via DYXUI.Mount(MENU).",
+        discordOpen = "Opening Discord… (invite link also copied)",
+        discordCopy = "Discord invite copied to clipboard!",
+        discordFail = "Discord invite: ",
+        notifyOn    = "Notifications: ON",
+        notifyOff   = "Notifications: OFF",
+    },
+    vi = {
+        search      = "Tìm kiếm…",
+        afk         = "TREO MÁY AUTO",
+        stop        = "DỪNG TẤT CẢ",
+        stopKey     = "DỪNG TẤT CẢ · F8",
+        stopShort   = "DỪNG",
+        active      = "ĐANG BẬT",
+        tasksActive = "TÁC VỤ ĐANG BẬT",
+        click       = "CLICK",
+        apply       = "ÁP DỤNG",
+        running     = "Đang thực hiện…",
+        error       = "Lỗi: ",
+        on          = "BẬT",
+        off         = "TẮT",
+        options     = "TÙY CHỌN",
+        select      = "CHỌN",
+        selected    = " ĐÃ CHỌN",
+        selectAll   = "CHỌN HẾT",
+        clear       = "BỎ HẾT",
+        pickOne     = "CHỌN 1",
+        pickMany    = "CHỌN NHIỀU",
+        pressKey    = "NHẤN PHÍM…",
+        keyMobile   = "Phím tắt chỉ dùng cho thiết bị có bàn phím.",
+        enterText   = "Nhập nội dung…",
+        ready       = "Sẵn sàng · DYXNET Shared UI",
+        stoppedAll  = "Đã dừng toàn bộ tác vụ.",
+        afkDone     = "TREO MÁY AUTO: đã bật các tác vụ đề xuất.",
+        afkEnabled  = "Đã kích hoạt %d tác vụ tự động.",
+        hintPC      = "[R-SHIFT] ẨN/HIỆN · [F8] DỪNG",
+        hintMob     = "[KÉO HEADER] DI CHUYỂN · [–] THU GỌN",
+        emptyTitle  = "Chưa có tính năng",
+        emptyDesc   = "Thêm tab và tính năng từ script game qua DYXUI.Mount(MENU).",
+        discordOpen = "Đang mở Discord… (đã kèm sao chép link mời)",
+        discordCopy = "Đã sao chép link Discord vào clipboard!",
+        discordFail = "Link Discord: ",
+        notifyOn    = "Hiển thị thông báo: BẬT",
+        notifyOff   = "Hiển thị thông báo: TẮT",
+    },
+    th = {
+        search      = "ค้นหา…",
+        afk         = "ออโต้ AFK",
+        stop        = "หยุดทั้งหมด",
+        stopKey     = "หยุดทั้งหมด · F8",
+        stopShort   = "หยุด",
+        active      = "ทำงาน",
+        tasksActive = "กำลังทำงาน",
+        click       = "คลิก",
+        apply       = "ใช้งาน",
+        running     = "กำลังทำงาน…",
+        error       = "ข้อผิดพลาด: ",
+        on          = "เปิด",
+        off         = "ปิด",
+        options     = "ตัวเลือก",
+        select      = "เลือก",
+        selected    = " ที่เลือก",
+        selectAll   = "ทั้งหมด",
+        clear       = "ล้าง",
+        pickOne     = "เลือก 1",
+        pickMany    = "เลือกหลายอัน",
+        pressKey    = "กดปุ่ม…",
+        keyMobile   = "คีย์ลัดใช้ได้เฉพาะอุปกรณ์ที่มีคีย์บอร์ด",
+        enterText   = "พิมพ์ข้อความ…",
+        ready       = "พร้อมใช้งาน · DYXNET Shared UI",
+        stoppedAll  = "หยุดการทำงานทั้งหมดแล้ว",
+        afkDone     = "ออโต้ AFK: เปิดฟังก์ชันแนะนำทั้งหมดแล้ว",
+        afkEnabled  = "เปิดใช้งาน %d ฟังก์ชันอัตโนมัติ",
+        hintPC      = "[R-SHIFT] ซ่อน/แสดง · [F8] หยุด",
+        hintMob     = "ลากแถบบน · [–] ย่อหน้าต่าง",
+        emptyTitle  = "ยังไม่มีฟังก์ชัน",
+        emptyDesc   = "เพิ่มแท็บและฟังก์ชันจากสคริปต์เกมผ่าน DYXUI.Mount(MENU)",
+        discordOpen = "กำลังเปิด Discord… (คัดลอกลิงก์แล้ว)",
+        discordCopy = "คัดลอกลิงก์ Discord แล้ว!",
+        discordFail = "ลิงก์ Discord: ",
+        notifyOn    = "การแจ้งเตือน: เปิด",
+        notifyOff   = "การแจ้งเตือน: ปิด",
+    },
+    id = {
+        search      = "Cari…",
+        afk         = "MODE AFK",
+        stop        = "HENTIKAN SEMUA",
+        stopKey     = "HENTIKAN · F8",
+        stopShort   = "STOP",
+        active      = "AKTIF",
+        tasksActive = "TUGAS AKTIF",
+        click       = "KLIK",
+        apply       = "TERAPKAN",
+        running     = "Berjalan…",
+        error       = "Kesalahan: ",
+        on          = "AKTIF",
+        off         = "MATI",
+        options     = "PILIHAN",
+        select      = "PILIH",
+        selected    = " DIPILIH",
+        selectAll   = "SEMUA",
+        clear       = "HAPUS",
+        pickOne     = "PILIH 1",
+        pickMany    = "PILIH BANYAK",
+        pressKey    = "TEKAN TOMBOL…",
+        keyMobile   = "Pintasan tombol memerlukan keyboard.",
+        enterText   = "Masukkan teks…",
+        ready       = "Siap · DYXNET Shared UI",
+        stoppedAll  = "Semua tugas dihentikan.",
+        afkDone     = "MODE AFK: mengaktifkan tugas yang disarankan.",
+        afkEnabled  = "Mengaktifkan %d tugas otomatis.",
+        hintPC      = "[R-SHIFT] TAMPIL/SEMBUNYI · [F8] STOP",
+        hintMob     = "SERET HEADER · [–] PERKECIL",
+        emptyTitle  = "Belum ada modul",
+        emptyDesc   = "Tambahkan tab dan fitur dari skrip game melalui DYXUI.Mount(MENU).",
+        discordOpen = "Membuka Discord… (tautan juga disalin)",
+        discordCopy = "Tautan Discord disalin ke clipboard!",
+        discordFail = "Tautan Discord: ",
+        notifyOn    = "Notifikasi: AKTIF",
+        notifyOff   = "Notifikasi: MATI",
+    },
+    ph = {
+        search      = "Maghanap…",
+        afk         = "AFK AUTO",
+        stop        = "ITIGIL LAHAT",
+        stopKey     = "ITIGIL LAHAT · F8",
+        stopShort   = "TIGIL",
+        active      = "AKTIBO",
+        tasksActive = "AKTIBONG GAWAIN",
+        click       = "CLICK",
+        apply       = "IGAWAD",
+        running     = "Tumatakbo…",
+        error       = "Error: ",
+        on          = "ON",
+        off         = "OFF",
+        options     = "MGA OPSYON",
+        select      = "PUMILI",
+        selected    = " NAPILI",
+        selectAll   = "LAHAT",
+        clear       = "ALISIN",
+        pickOne     = "PILI 1",
+        pickMany    = "MARAMI",
+        pressKey    = "PINDUTIN…",
+        keyMobile   = "Kailangan ng keyboard para sa keybind.",
+        enterText   = "Mag-type dito…",
+        ready       = "Handa · DYXNET Shared UI",
+        stoppedAll  = "Itinigil ang lahat ng gawain.",
+        afkDone     = "AFK AUTO: binuksan ang mga inirerekomendang gawain.",
+        afkEnabled  = "Binuksan ang %d awtomatikong gawain.",
+        hintPC      = "[R-SHIFT] ITAGO/IPAKITA · [F8] ITIGIL",
+        hintMob     = "HILAAN SA TAAS · [–] PALIITIN",
+        emptyTitle  = "Walang nakalagay na module",
+        emptyDesc   = "Magdagdag ng tab at feature mula sa game script gamit ang DYXUI.Mount(MENU).",
+        discordOpen = "Binubuksan ang Discord… (kinopya rin ang link)",
+        discordCopy = "Nakopya ang Discord invite sa clipboard!",
+        discordFail = "Discord invite: ",
+        notifyOn    = "Mga Abiso: ON",
+        notifyOff   = "Mga Abiso: OFF",
+    },
+}
+
+-- extra keys used only by the fusion layer
+local FUSION_EXTRA = {
+	en = {
+		language = "Language",
+		superVip = "DYXNET Super VIP",
+		showNotifications = "Show Notifications",
+		openDiscord = "Open Discord",
+		emergencyStop = "Emergency Stop Key",
+		emergencyStopDesc = "Instantly turns off every running automation task.",
+		density = "Density",
+		densityDesc = "Applies to elements created afterwards.",
+		languageDesc = "Switch the whole interface language instantly.",
+		joinDiscord = "Join Discord · DYXNET",
+		stopAllDesc = "Turn off every running automation task.",
+		afkDesc = "Enable all recommended AFK tasks.",
+	},
+	vi = {
+		language = "Ngôn Ngữ",
+		superVip = "DYXNET Siêu VIP",
+		showNotifications = "Hiển Thị Thông Báo",
+		openDiscord = "Mở Discord",
+		emergencyStop = "Phím Dừng Tất Cả",
+		emergencyStopDesc = "Tắt ngay lập tức mọi tác vụ tự động đang chạy.",
+		density = "Mật Độ",
+		densityDesc = "Áp dụng cho các phần tử tạo sau đó.",
+		languageDesc = "Đổi toàn bộ ngôn ngữ giao diện ngay lập tức.",
+		joinDiscord = "Tham Gia Discord · DYXNET",
+		stopAllDesc = "Tắt mọi tác vụ tự động đang chạy.",
+		afkDesc = "Bật toàn bộ tác vụ AFK được đề xuất.",
+	},
+	th = {
+		language = "ภาษา",
+		superVip = "DYXNET Super VIP",
+		showNotifications = "แสดงการแจ้งเตือน",
+		openDiscord = "เปิด Discord",
+		emergencyStop = "ปุ่มหยุดฉุกเฉิน",
+		emergencyStopDesc = "หยุดทุกงานอัตโนมัติที่กำลังทำงานทันที",
+		density = "ความหนาแน่น",
+		densityDesc = "มีผลกับองค์ประกอบที่สร้างหลังจากนี้",
+		languageDesc = "เปลี่ยนภาษาทั้งอินเทอร์เฟซทันที",
+		joinDiscord = "เข้าร่วม Discord · DYXNET",
+		stopAllDesc = "ปิดทุกงานอัตโนมัติที่กำลังทำงาน",
+		afkDesc = "เปิดงาน AFK ที่แนะนำทั้งหมด",
+	},
+	id = {
+		language = "Bahasa",
+		superVip = "DYXNET Super VIP",
+		showNotifications = "Tampilkan Notifikasi",
+		openDiscord = "Buka Discord",
+		emergencyStop = "Tombol Berhenti Darurat",
+		emergencyStopDesc = "Langsung mematikan semua tugas otomatis yang berjalan.",
+		density = "Kepadatan",
+		densityDesc = "Berlaku untuk elemen yang dibuat setelah ini.",
+		languageDesc = "Ganti bahasa seluruh antarmuka seketika.",
+		joinDiscord = "Gabung Discord · DYXNET",
+		stopAllDesc = "Matikan semua tugas otomatis yang berjalan.",
+		afkDesc = "Aktifkan semua tugas AFK yang disarankan.",
+	},
+	ph = {
+		language = "Wika",
+		superVip = "DYXNET Super VIP",
+		showNotifications = "Ipakita ang mga Abiso",
+		openDiscord = "Buksan ang Discord",
+		emergencyStop = "Emergency Stop Key",
+		emergencyStopDesc = "Agad na pinapatay lahat ng tumatakbong automation.",
+		density = "Density",
+		densityDesc = "Magkakaroon ng bisa sa mga elementong gagawin pagkatapos.",
+		languageDesc = "Palitan agad ang wika ng buong interface.",
+		joinDiscord = "Sumali sa Discord · DYXNET",
+		stopAllDesc = "Patayin lahat ng tumatakbong automation.",
+		afkDesc = "I-on ang lahat ng inirerekomendang AFK task.",
+	},
+}
+for code, extra in pairs(FUSION_EXTRA) do
+	local pack = UI_TEXT[code]
+	if pack then
+		for k, v in pairs(extra) do
+			if pack[k] == nil then
+				pack[k] = v
+			end
+		end
+	end
+end
+
+Library.Languages = F.langs
+Library.FusionText = UI_TEXT
+Library.Fusion = {
+	Version = "2.0.0",
+	Engine = "LiquidGlass",
+	Brand = "DYXNET",
+	Languages = F.langs,
+}
+Library.SuperVIP = true
+Library.DefaultDiscordUrl = "https://discord.gg/7kX7ZbfWJB"
+Library.DefaultLogoUrl = "https://keys.taikhoanai.site/brand/logo.png"
+Library.Lang = "en"
+Library.Language = "en"
+Library._notifyEnabled = true
+Library._langCbs = {}
+
+function Library:_sys(key)
+	local pack = UI_TEXT[Library.Lang] or UI_TEXT.en
+	return (pack and pack[key]) or UI_TEXT.en[key] or key
+end
+
+local SUFFIX = { en = "En", vi = "Vi", th = "Th", id = "Id", ph = "Ph" }
+
+-- localized field resolver: {en=,vi=,...} tables, <field>En/<field>Vi keys,
+-- or plain strings (plain strings are treated as Vietnamese when lang=vi,
+-- matching DYXNET semantics).
+function F.pick(tbl, field)
+	if type(tbl) ~= "table" or field == nil then
+		return ""
+	end
+	local lang = Library.Lang or "en"
+	local f1 = tostring(field)
+	local casings = { f1, f1:sub(1, 1):upper() .. f1:sub(2), f1:sub(1, 1):lower() .. f1:sub(2) }
+	for _, fn in ipairs(casings) do
+		local raw = tbl[fn]
+		if type(raw) == "table" then
+			local v = raw[lang] or raw.en or raw.vi or raw[1]
+			if v ~= nil then
+				return tostring(v)
+			end
+		end
+	end
+	for _, fn in ipairs(casings) do
+		local spec = tbl[fn .. (SUFFIX[lang] or "En")]
+		if type(spec) == "string" and spec ~= "" then
+			return spec
+		end
+	end
+	local rawExact = tbl[f1]
+	if type(rawExact) == "string" and lang == "vi" and rawExact ~= "" then
+		return rawExact
+	end
+	for _, fn in ipairs(casings) do
+		local spec = tbl[fn .. "En"]
+		if type(spec) == "string" and spec ~= "" then
+			return spec
+		end
+	end
+	for _, fn in ipairs(casings) do
+		if type(tbl[fn]) == "string" then
+			return tbl[fn]
+		end
+	end
+	return ""
+end
+
+function F.resolve(v)
+	if type(v) ~= "table" then
+		return v
+	end
+	local lang = Library.Lang or "en"
+	local out = v[lang] or v.en or v.vi or v[1] or ""
+	return tostring(out)
+end
+
+function F.hasLocalized(tbl)
+	if type(tbl) ~= "table" then
+		return false
+	end
+	for k, v in pairs(tbl) do
+		if type(v) == "table" and (v.en ~= nil or v.vi ~= nil or v.th ~= nil) then
+			return true
+		end
+		if type(k) == "string" then
+			for _, suf in ipairs({ "En", "Vi", "Th", "Id", "Ph" }) do
+				if k:sub(-#suf) == suf and type(v) == "string" then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+Library.PickText = function(a, b, c)
+	if c == nil and type(a) == "table" and type(b) == "string" then
+		return F.pick(a, b)
+	end
+	return F.pick(b, c)
+end
+Library._pickText = Library.PickText
+
+function Library:GetLanguage()
+	return Library.Lang or "en"
+end
+
+function F.registerLang(fn)
+	table.insert(Library._langCbs, fn)
+end
+Library._fusionRegisterLang = function(a, fn)
+	if fn == nil then
+		fn = a
+	end
+	if type(fn) == "function" then
+		F.registerLang(fn)
+	end
+end
+
+function Library:SetLanguage(code)
+	code = string.lower(tostring(code or "en"))
+	if not UI_TEXT[code] then
+		code = "en"
+	end
+	local changed = Library.Lang ~= code
+	Library.Lang = code
+	Library.Language = code
+	for _, win in ipairs(Library.Windows) do
+		pcall(function()
+			win._lang = code
+			if win.SearchBox then
+				win.SearchBox.PlaceholderText = Library:_sys("search")
+			end
+		end)
+	end
+	if Library._fusionLangDropdown then
+		pcall(function()
+			Library._fusionLangDropdown:Set(code:upper(), true)
+		end)
+	end
+	if changed then
+		for _, cb in ipairs(Library._langCbs) do
+			pcall(cb)
+		end
+	end
+	return code
+end
+
+-- DYXNET icon names -> LiquidGlass icon names (rbxassetid:// URLs pass through)
+local ICON_MAP = {
+	["layout-grid"] = "grid", ["layout-dashboard"] = "grid", dashboard = "grid",
+	["refresh-cw"] = "refresh", ["rotate-cw"] = "refresh", reload = "refresh",
+	["trending-up"] = "chart", ["bar-chart"] = "chart", ["line-chart"] = "chart",
+	["pie-chart"] = "chart", activity = "chart", stats = "chart",
+	["shopping-bag"] = "cart", ["shopping-cart"] = "cart", cart = "cart",
+	["chevrons-up"] = "arrow-up", ["chevrons-down"] = "chevron-down",
+	["shield-check"] = "shield", ["external-link"] = "external",
+	["message-square"] = "chat", ["message-circle"] = "chat", discord = "chat",
+	["alert-triangle"] = "warning", ["settings-2"] = "cogs", cog = "settings",
+	gear = "settings", sword = "target", swords = "target", axe = "target",
+	navigation = "compass", sprout = "star", leaf = "star", crown = "star",
+	trophy = "star", medal = "star", gem = "star", diamond = "star",
+	["user-check"] = "user-plus", wallet = "card", money = "card", coins = "card",
+	["credit-card"] = "card", dollar = "card", banknote = "card",
+	hammer = "tools", pickaxe = "tools", wand = "bolt", magic = "bolt",
+	["sliders-horizontal"] = "sliders", ["log-out"] = "logout",
+	["more-vertical"] = "more", rabbit = "run", turtle = "walk",
+	footprints = "walk", ["circle-dollar"] = "card", ["hand-coins"] = "card",
+	flame = "fire", lightning = "bolt", zap = "bolt", sparkle = "bolt",
+	sparkles = "bolt", crosshair = "target", aim = "target",
+	x = "close", checkmark = "check", pluscircle = "plus",
+	["arrow-right"] = "arrow-right", send = "send", home = "home",
+	house = "home", globe = "globe", world = "globe", earth = "globe",
+	eyeoff = "eye-off", ["eye-off"] = "eye-off", bell = "bell",
+	notification = "bell", save = "save", terminal = "terminal",
+	console = "terminal", power = "power", keyboard = "keyboard",
+	keybind = "keyboard", palette = "palette", layers = "layers",
+	volume = "volume", speaker = "volume", download = "download",
+	upload = "upload", trash = "trash", edit = "edit", pencil = "edit",
+	search = "search", user = "user", users = "users", settings = "settings",
+	star = "star", heart = "heart", shield = "shield", lock = "lock",
+	unlock = "unlock", key = "key", password = "key", compass = "compass",
+	flag = "flag", camera = "camera", video = "video", image = "image",
+	music = "music", headphones = "headphones", mic = "mic", folder = "folder",
+	file = "file", code = "code", bug = "bug", wrench = "tools",
+	puzzle = "puzzle", robot = "robot", bot = "robot", gamepad = "gamepad",
+	monitor = "monitor", phone = "phone", play = "play", pause = "pause",
+	stop = "stop", gift = "gift", calendar = "calendar", clock = "clock",
+	timer = "timer", zap2 = "bolt", flame2 = "fire",
+}
+
+function F.icon(v)
+	if type(v) ~= "string" or v == "" then
+		return v
+	end
+	if v:find("://") then
+		return v
+	end
+	local n = v:lower():gsub("^lucide%-", ""):gsub("^lucide:", ""):gsub("_", "-")
+	if Assets.iconName(n) then
+		return n
+	end
+	if ICON_MAP[n] then
+		return ICON_MAP[n]
+	end
+	return v
+end
+Library.FusionIcon = F.icon
+
+-- spec normalizer: DYXNET dialect -> LiquidGlass dialect (clones the spec)
+local LOW2PASCAL = {
+	title = "Title", name = "Name", label = "Label", text = "Text",
+	desc = "Description", description = "Description", subtext = "Description",
+	sub = "Description", icon = "Icon", image = "Image", source = "Image",
+	url = "Image", id = "Flag", flag = "Flag", idx = "Flag",
+	default = "Default", value = "Value", options = "Options",
+	values = "Values", items = "Items", list = "List",
+	min = "Min", minimum = "Min", max = "Max", maximum = "Max",
+	step = "Step", increment = "Step", interval = "Step",
+	placeholder = "Placeholder", placeholdertext = "Placeholder",
+	tooltip = "Tooltip", hint = "Hint", disabled = "Disabled",
+	locked = "Disabled", visible = "Visible",
+	multi = "Multi", multiple = "Multi", multiselect = "Multi",
+	suffix = "Suffix", prefix = "Prefix", rounding = "Rounding",
+	decimals = "Rounding", range = "Range", content = "Content",
+	code = "Code", caption = "Caption", height = "Height", width = "Width",
+	style = "Style", variant = "Variant", color = "Color",
+	textcolor = "Color", iconcolor = "IconColor", badgecolor = "IconColor",
+	destructive = "Destructive", danger = "Destructive",
+	searchable = "Searchable", search = "Searchable",
+	mode = "Mode", key = "Key", currentkeybind = "Default",
+	currentvalue = "Value", currentoption = "Value", selected = "Value",
+	size = "Size", align = "Align", accessory = "Accessory",
+	multiline = "Multiline", numeric = "Numeric", maxlength = "MaxLength",
+	font = "Font", fontface = "Font", fontfamily = "Font", weight = "Weight",
+	titlesize = "TitleSize", descriptionsize = "DescriptionSize",
+	titlecolor = "TitleColor", holdtointeract = "Hold", hold = "Hold",
+	allownull = "AllowNull", nosave = "NoSave", rowheight = "RowHeight",
+	build = "Build", create = "Build",
+}
+
+function F.normalize(o, kind)
+	if type(o) ~= "table" then
+		return o
+	end
+	local n = {}
+	for k, v in pairs(o) do
+		n[k] = v
+	end
+	n._fusionOrig = o
+	local onChangeCb, changedCb, onClickCb = nil, nil, nil
+	for k, v in pairs(o) do
+		local lk = tostring(k):lower()
+		if lk == "onchange" then
+			onChangeCb = v
+		elseif lk == "changed" or lk == "onchanged" then
+			changedCb = v
+		elseif lk == "onclick" then
+			onClickCb = v
+		elseif lk == "onenter" or lk == "onsubmit" then
+			n.Finished = v
+		elseif lk == "onrelease" then
+			n.Released = v
+		elseif lk == "changedcallback" then
+			n.ChangedCallback = v
+		elseif lk == "buttontext" then
+			n._fusionButtonText = v
+		elseif LOW2PASCAL[lk] and n[LOW2PASCAL[lk]] == nil then
+			n[LOW2PASCAL[lk]] = v
+		end
+	end
+	local function chainFns(...)
+		local cbs, seen = {}, {}
+		local args = { ... }
+		for i = 1, select("#", ...) do
+			local fn = args[i]
+			if type(fn) == "function" and not seen[fn] then
+				seen[fn] = true
+				table.insert(cbs, fn)
+			end
+		end
+		if #cbs == 0 then
+			return nil
+		elseif #cbs == 1 then
+			return cbs[1]
+		end
+		return function(...)
+			for _, fn in ipairs(cbs) do
+				Util.fire(fn, ...)
+			end
+		end
+	end
+	-- callbacks (channels differ per element in LiquidGlass; keep them faithful)
+	if kind == "Keybind" then
+		-- DYXNET onChange = "binding changed" == Liquid ChangedCallback;
+		-- Liquid Callback = key pressed events. Never merge the two channels.
+		n.ChangedCallback = chainFns(o.ChangedCallback, changedCb, onChangeCb)
+		n.Callback = (type(o.Callback) == "function" and o.Callback or nil)
+	elseif kind == "Input" then
+		-- DYXNET onChange fires on FocusLost/Set == Liquid Callback channel.
+		-- Liquid Changed/OnChanged (typing events) stays on its own channel.
+		n.Callback = chainFns(o.Callback, onChangeCb)
+		if changedCb then
+			n.Changed = changedCb
+			n.OnChanged = changedCb
+		end
+	else
+		if kind == "Button" then
+			n.Callback = chainFns(o.Callback, changedCb, onChangeCb, onClickCb)
+		else
+			n.Callback = chainFns(o.Callback, changedCb, onChangeCb)
+		end
+		-- Slider: ChangedCallback/Released (release channel) is preserved untouched.
+	end
+	-- localized string fields
+	local title = F.pick(o, "title")
+	if title == "" then title = F.pick(o, "name") end
+	if title == "" then title = F.pick(o, "label") end
+	if title == "" then title = F.pick(o, "text") end
+	if title ~= "" then n.Title = title elseif type(n.Title) == "table" then n.Title = F.resolve(n.Title) end
+	local desc = F.pick(o, "desc")
+	if desc == "" then desc = F.pick(o, "description") end
+	if desc ~= "" then n.Description = desc elseif type(n.Description) == "table" then n.Description = F.resolve(n.Description) end
+	if type(n.Text) == "table" then n.Text = F.resolve(n.Text) end
+	if type(n.Content) == "table" then n.Content = F.resolve(n.Content) end
+	if type(n.Code) == "table" then n.Code = F.resolve(n.Code) end
+	if type(n.Label) == "table" then n.Label = F.resolve(n.Label) end
+	if type(n.Caption) == "table" then n.Caption = F.resolve(n.Caption) end
+	if type(n.Tooltip) == "table" then n.Tooltip = F.resolve(n.Tooltip) end
+	local ph = F.pick(o, "placeholder")
+	if ph ~= "" then n.Placeholder = ph elseif type(n.Placeholder) == "table" then n.Placeholder = F.resolve(n.Placeholder) end
+	if n.Icon ~= nil then n.Icon = F.icon(n.Icon) end
+	if type(n.Image) == "string" then n.Image = F.icon(n.Image) end
+	if type(n.Range) == "table" and n.Range.min ~= nil then
+		n.Min = n.Range.min
+		n.Max = n.Range.max
+	end
+	if type(n.Flag) == "table" then
+		n.Flag = F.resolve(n.Flag)
+	end
+	return n
+end
+
+---------------------------------------------------------------------------
+-- Theme: DYXNET Pure-Black Luxury (Crimson #F22345), based on Dark
+---------------------------------------------------------------------------
+Library:AddTheme("DYXNET", "Dark", {
+	Text = WHITE, Text2T = 0.35, Text3T = 0.6,
+	Glass = Color3.fromRGB(11, 12, 17), GlassT = 0.32,
+	Dim = BLACK, DimT = 0.5, DenseDimT = 0.08, StackDimT = 0.3,
+	Card = Color3.fromRGB(17, 19, 25), CardT = 0.42, CardRim = 0.55,
+	Control = Color3.fromRGB(26, 29, 39), ControlT = 0.5, ControlRim = 0.85,
+	Track = Color3.fromRGB(42, 45, 56), TrackT = 0.3,
+	Separator = WHITE, SeparatorT = 0.88,
+	Highlight = WHITE, HighlightT = 0.9, PressT = 0.88,
+	Knob = WHITE, Shadow = 0.55, Rim = 1,
+	Overlay = BLACK, OverlayT = 0.6,
+	Field = BLACK, FieldT = 0.55,
+	Accent = Color3.fromRGB(242, 35, 69),
+	Switch = Color3.fromRGB(242, 35, 69),
+	Danger = Color3.fromRGB(255, 59, 72),
+	Warning = Color3.fromRGB(255, 159, 10),
+	Success = Color3.fromRGB(48, 209, 88),
+	OnAccent = WHITE,
+})
+Library:AddTheme("Crimson", "DYXNET", {})
+
+local _origSetTheme = Library.SetTheme
+function Library:SetTheme(name)
+	if name == nil and type(self) == "string" then
+		name = self
+	end
+	if type(name) == "string" then
+		local lt = name:lower()
+		if lt == "crimson" or lt == "dyxnet" or lt == "dyx" or lt == "luxury" or lt == "crimsonluxury" then
+			name = "DYXNET"
+		elseif lt == "dark" then
+			name = "Dark"
+		elseif lt == "light" then
+			name = "Light"
+		end
+	end
+	return _origSetTheme(self, name)
+end
+Library:SetTheme("DYXNET")
+
+---------------------------------------------------------------------------
+-- Notifications on/off (DYXNET bell semantics, LiquidGlass toasts)
+---------------------------------------------------------------------------
+local _origNotify = Library.Notify
+function Library:Notify(o)
+	if type(o) == "string" then
+		o = { Title = o }
+	end
+	o = o or {}
+	if Library._notifyEnabled == false and not o._fusionForce then
+		return { Close = function() end, Dismiss = function() end }
+	end
+	local n = {}
+	for k, v in pairs(o) do
+		n[k] = v
+	end
+	local title = F.pick(o, "title")
+	if title == "" then title = F.pick(o, "name") end
+	if title ~= "" then n.Title = title end
+	local content = F.pick(o, "message")
+	if content == "" then content = F.pick(o, "content") end
+	if content == "" then content = F.pick(o, "text") end
+	if content == "" then content = F.pick(o, "desc") end
+	if content ~= "" then n.Content = content end
+	if o.duration ~= nil and n.Duration == nil then n.Duration = o.duration end
+	if o.kind ~= nil and n.Type == nil then n.Type = o.kind end
+	local icon = o.icon or o.Icon or o.image or o.Image
+	if icon ~= nil then n.Icon = F.icon(icon) end
+	return _origNotify(self, n)
+end
+
+function Library:GetNotificationsEnabled()
+	return Library._notifyEnabled ~= false
+end
+
+function Library:SetNotificationsEnabled(on, silent)
+	Library._notifyEnabled = (on ~= false)
+	if Library._fusionNotifyToggle then
+		pcall(function()
+			Library._fusionNotifyToggle:Set(Library._notifyEnabled, true)
+		end)
+	end
+	if not silent then
+		local key = Library._notifyEnabled and "notifyOn" or "notifyOff"
+		Library:Notify({ Title = Library:_sys(key), _fusionForce = true, Duration = 2.5 })
+	end
+end
+
+---------------------------------------------------------------------------
+-- Discord (official DYXNET opener: RPC -> executor opener -> clipboard)
+---------------------------------------------------------------------------
+local function openDiscordDirect(win, url)
+	url = tostring(url or (win and win._fusion and win._fusion.discordUrl) or Library.DefaultDiscordUrl)
+	local inviteCode = url:match("discord%.gg/([%w%-]+)")
+		or url:match("discord%.com/invite/([%w%-]+)")
+		or url:match("discordapp%.com/invite/([%w%-]+)")
+	local opened = false
+	local req = (type(request) == "function" and request)
+		or (type(http_request) == "function" and http_request)
+		or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
+		or (type(http) == "table" and type(http.request) == "function" and http.request)
+		or (type(fluxus) == "table" and type(fluxus.request) == "function" and fluxus.request)
+	if inviteCode and req then
+		task.spawn(function()
+			for port = 6463, 6465 do
+				local ok, res = pcall(req, {
+					Url = "http://127.0.0.1:" .. port .. "/rpc?v=1",
+					Method = "POST",
+					Headers = { ["Content-Type"] = "application/json", ["Origin"] = "https://discord.com" },
+					Body = HttpService:JSONEncode({
+						cmd = "INVITE_BROWSER",
+						nonce = HttpService:GenerateGUID(false),
+						args = { code = inviteCode },
+					}),
+				})
+				if ok and type(res) == "table" and tonumber(res.StatusCode or res.status_code or 0) == 200 then
+					break
+				end
+			end
+		end)
+		opened = true
+	end
+	for _, fnName in ipairs({ "openurl", "OpenURL", "browseurl" }) do
+		local fn = env[fnName] or rawget(_G, fnName)
+		if type(fn) == "function" then
+			if pcall(fn, url) then
+				opened = true
+				break
+			end
+		end
+	end
+	local copied = false
+	if type(setclipboard) == "function" then
+		copied = pcall(setclipboard, url)
+	elseif type(toclipboard) == "function" then
+		copied = pcall(toclipboard, url)
+	end
+	local msg = opened and Library:_sys("discordOpen")
+		or (copied and Library:_sys("discordCopy"))
+		or (Library:_sys("discordFail") .. url)
+	if win then
+		win:SetStatus(msg)
+	end
+	Library:Notify({ Title = "Discord · DYXNET", Content = msg, Icon = "external", Duration = 4, _fusionForce = true })
+	return opened
+end
+Library.OpenDiscord = function(a, url)
+	if url == nil and type(a) == "string" then
+		url = a
+	end
+	return openDiscordDirect(nil, url)
+end
+
+---------------------------------------------------------------------------
+-- Header: Discord button + telemetry pills (DYXNET header semantics)
+---------------------------------------------------------------------------
+function F.layoutHeader(win)
+	if not win or win.Destroyed or not win._fusion or not win.Header then
+		return
+	end
+	local fus = win._fusion
+	local g, btn = S.Gutter, S.IconButton
+	local pillW, count = 0, 0
+	for _, e in pairs(fus.headerItems) do
+		count += 1
+		pillW += (e.width or 112)
+	end
+	if count > 1 then
+		pillW += (count - 1) * 6
+	end
+	local discordW = fus.discordBtn and (btn + 8) or 0
+	local extraW = pillW + discordW + ((pillW > 0 and fus.discordBtn) and 8 or 0)
+	local hasSearch = (win.NavMode == "TabBar" and win.Search and win.Search.Root and win.Search.Root.Visible) or false
+	pcall(function()
+		if win._fitHeaderTitle then
+			win:_fitHeaderTitle(hasSearch)
+		end
+	end)
+	local cur = g
+	if win.CloseButton and win.CloseButton.Root then
+		win.CloseButton.Root.Position = UDim2.new(1, -cur, 0.5, 0)
+	end
+	cur += btn + 8
+	if win.NavMode == "TabBar" then
+		cur = g + 2 * btn + 16 + (hasSearch and 178 or 0)
+	else
+		if win.MinimizeButton and win.MinimizeButton.Root then
+			win.MinimizeButton.Root.Position = UDim2.new(1, -cur - extraW, 0.5, 0)
+		end
+		cur += btn + 8 + extraW
+	end
+	if fus.discordBtn and fus.discordBtn.Root then
+		fus.discordBtn.Root.Position = UDim2.new(1, -cur, 0.5, 0)
+		cur += btn + 8
+	end
+	if fus.pillContainer then
+		fus.pillContainer.Position = UDim2.new(1, -cur, 0.5, 0)
+		fus.pillContainer.Visible = count > 0
+	end
+	if win.PageTitle and extraW > 0 then
+		local sz = win.PageTitle.Size
+		win.PageTitle.Size = UDim2.new(sz.X.Scale, sz.X.Offset - extraW, sz.Y.Scale, sz.Y.Offset)
+	end
+end
+
+function F.buildHeaderExtras(win, o)
+	local fus = win._fusion
+	if not fus.discordUrl then
+		if o.discord == false or o.Discord == false or o._fusionDiscord == false then
+			fus.discordUrl = false
+		else
+			fus.discordUrl = o._fusionDiscord or o.discordUrl or o.DiscordUrl
+				or (type(o.discord) == "string" and o.discord) or Library.DefaultDiscordUrl
+		end
+	end
+	if fus.discordUrl and win.Header and not fus.discordBtn then
+		local btn = S.IconButton
+		local ok, discordBtn = pcall(function()
+			return Glass.iconButton({
+				Parent = win.Header, Icon = "chat", Size = btn, IconSize = 15,
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), ZIndex = 8,
+				Callback = function()
+					win:OpenDiscord()
+				end,
+			})
+		end)
+		if ok then
+			fus.discordBtn = discordBtn
+			pcall(function()
+				if Overlay and Overlay.attachTooltip and discordBtn.Root then
+					Overlay.attachTooltip(discordBtn.Root, function()
+						return "Discord · DYXNET"
+					end)
+				end
+			end)
+		end
+	end
+	if win.Header and not fus.pillContainer then
+		fus.pillContainer = new("Frame", {
+			Name = "FusionHeaderPills", BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.new(0, 0, 0, 34), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 8, Parent = win.Header,
+		}, { Util.list(Enum.FillDirection.Horizontal, 6, { VerticalAlignment = Enum.VerticalAlignment.Center }) })
+	end
+	F.layoutHeader(win)
+end
+
+function F.refreshTaskCount(win)
+	if not win or not win._fusion then
+		return
+	end
+	local count = 0
+	for _, entry in ipairs(win._fusion.toggles) do
+		local el = entry.el
+		if not entry.system and el and el.Value == true and el.Row and el.Row.Frame and el.Row.Frame.Parent then
+			count += 1
+		end
+	end
+	win._fusion.activeCount = count
+	local pill = win._fusion.headerItems["_sys_tasks"]
+	if pill and pill.value then
+		pill.value.Text = tostring(count)
+	end
+end
+
+function F.initWindowFusion(win, o)
+	o = o or win.Opts or {}
+	if win._fusion then
+		F.buildHeaderExtras(win, o)
+		return win._fusion
+	end
+	local fus = {
+		toggles = {},
+		headerItems = {},
+		headerOrder = 0,
+		stopKey = o._fusionStopKey or o.stopKey or Enum.KeyCode.F8,
+		onStopAll = o.onStopAll or o.OnStopAll,
+		onAfkPreset = o.onAfkPreset or o.OnAfkPreset,
+		activeCount = 0,
+		statusToken = 0,
+	}
+	win._fusion = fus
+	win._lang = Library.Lang
+	fus.origSubtitle = win.Subtitle
+	Util.track(UserInputService.InputBegan:Connect(function(input)
+		if Library.Unloaded or win.Destroyed then
+			return
+		end
+		if fus.stopKey and input.KeyCode == fus.stopKey and not UserInputService:GetFocusedTextBox() then
+			win:StopAll()
+		end
+	end))
+	F.buildHeaderExtras(win, o)
+	local items = o.headerItems or o.HeaderItems or o.telemetry
+	if type(items) == "table" then
+		for _, spec in ipairs(items) do
+			if type(spec) == "table" then
+				win:AddHeaderItem(spec)
+			end
+		end
+	end
+	if o.tasksPill == true then
+		pcall(function()
+			win:AddHeaderItem({ id = "_sys_tasks", label = Library:_sys("tasksActive"), value = "0", icon = "zap" })
+		end)
+	end
+	pcall(function()
+		if win.SearchBox then
+			win.SearchBox.PlaceholderText = Library:_sys("search")
+		end
+	end)
+	return fus
+end
+
+-- Window fusion methods ------------------------------------------------------
+function Window:_sys(key)
+	return Library:_sys(key)
+end
+
+function Window:_pickText(tbl, field)
+	return F.pick(tbl, field)
+end
+
+function Window:GetLanguage()
+	return Library.Lang or "en"
+end
+
+function Window:SetLanguage(code)
+	return Library:SetLanguage(code)
+end
+
+function Window:SetStatus(text)
+	local fus = self._fusion or F.initWindowFusion(self, {})
+	fus.statusToken += 1
+	local tok = fus.statusToken
+	self._fusionStatus = tostring(text or "")
+	pcall(function()
+		self:SetSubtitle(self._fusionStatus)
+	end)
+	task.delay(4, function()
+		if fus.statusToken == tok and not self.Destroyed then
+			pcall(function()
+				self:SetSubtitle(fus.origSubtitle)
+			end)
+		end
+	end)
+	return self._fusionStatus
+end
+
+function Window:OpenDiscord(customUrl)
+	local fus = self._fusion or F.initWindowFusion(self, {})
+	return openDiscordDirect(self, customUrl or fus.discordUrl)
+end
+
+function Window:GetTasksActive()
+	F.refreshTaskCount(self)
+	return self._fusion.activeCount
+end
+
+function Window:StopAll()
+	local fus = self._fusion or F.initWindowFusion(self, {})
+	local n = 0
+	for _, entry in ipairs(fus.toggles) do
+		local el = entry.el
+		if not entry.system and el and el.Value == true and el.Set then
+			el:Set(false)
+			n += 1
+		end
+	end
+	F.refreshTaskCount(self)
+	self:SetStatus(Library:_sys("stoppedAll"))
+	Library:Notify({ Title = Library:_sys("stop"), Content = Library:_sys("stoppedAll"), Icon = "power", Duration = 3 })
+	if fus.onStopAll then
+		Util.fire(fus.onStopAll)
+	end
+	return n
+end
+
+function Window:EnableAfkPreset()
+	local fus = self._fusion or F.initWindowFusion(self, {})
+	if fus.onAfkPreset then
+		return Util.fire(fus.onAfkPreset)
+	end
+	local n = 0
+	for _, entry in ipairs(fus.toggles) do
+		local el = entry.el
+		if entry.afk and not entry.system and el and el.Value ~= true and el.Set then
+			el:Set(true)
+			n += 1
+		end
+	end
+	F.refreshTaskCount(self)
+	self:SetStatus(Library:_sys("afkDone"))
+	Library:Notify({
+		Title = Library:_sys("afk"),
+		Content = string.format(Library:_sys("afkEnabled"), n),
+		Type = "Success", Icon = "bolt", Duration = 4,
+	})
+	return n
+end
+
+function Window:SetCollapsed(collapsed)
+	if collapsed then
+		self:Minimize()
+	else
+		self:Restore()
+	end
+end
+
+function Window:AddHeaderItem(spec)
+	spec = spec or {}
+	local fus = self._fusion or F.initWindowFusion(self, {})
+	if not fus.pillContainer then
+		F.buildHeaderExtras(self, {})
+	end
+	local id = tostring(spec.id or spec.Id or ("hdr_" .. tostring(fus.headerOrder + 1)))
+	if fus.headerItems[id] then
+		self:RemoveHeaderItem(id)
+	end
+	fus.headerOrder += 1
+	local w = tonumber(spec.width or spec.Width) or 112
+	local labelText = F.pick(spec, "label")
+	if labelText == "" then labelText = F.pick(spec, "title") end
+	local val = spec.value
+	if val == nil then val = spec.Value end
+	if type(val) == "table" then val = F.resolve(val) end
+	local g = Glass.new({
+		Kind = "Control", Name = "HeaderItem_" .. id, Parent = fus.pillContainer,
+		Radius = 10, Size = UDim2.fromOffset(w, 34), Shadow = false, ZIndex = 8, LayoutOrder = fus.headerOrder,
+	})
+	local content = g.Content
+	local tx = 10
+	local iconName = spec.icon or spec.Icon
+	if iconName then
+		Glass.icon({
+			Parent = content, Icon = F.icon(iconName), Size = 15,
+			Position = UDim2.fromOffset(17, 17),
+			Color = (spec.accent and "Accent" or nil), ZIndex = 9,
+		})
+		tx = 32
+	end
+	local lLbl = Glass.text({
+		Parent = content, Text = labelText:upper(), Level = 2, TextSize = S.Caption,
+		Weight = Enum.FontWeight.SemiBold, Truncate = true,
+		Position = UDim2.fromOffset(tx, 4), Size = UDim2.new(1, -tx - 6, 0, 11), ZIndex = 9,
+	})
+	local vLbl = Glass.text({
+		Parent = content, Text = tostring(val == nil and "--" or val), TextSize = S.Subhead,
+		Weight = Enum.FontWeight.Bold, Truncate = true,
+		Position = UDim2.fromOffset(tx, 16), Size = UDim2.new(1, -tx - 6, 0, 15), ZIndex = 9,
+	})
+	if spec.accent then
+		Theme.bind(vLbl, { TextColor3 = "Accent" })
+	end
+	local onClick = spec.onClick or spec.OnClick or spec.callback or spec.Callback
+	if type(onClick) == "function" then
+		pcall(function()
+			Glass.pressable(g, { OnClick = onClick })
+		end)
+	end
+	fus.headerItems[id] = { glass = g, root = g.Root, label = lLbl, value = vLbl, spec = spec, width = w }
+	F.registerLang(function()
+		if g.Root and g.Root.Parent then
+			local t = F.pick(spec, "label")
+			if t == "" then t = F.pick(spec, "title") end
+			if t ~= "" then
+				lLbl.Text = t:upper()
+			end
+		end
+	end)
+	F.layoutHeader(self)
+	return fus.headerItems[id]
+end
+
+function Window:SetHeaderItem(id, val, newLabel)
+	local fus = self._fusion
+	if not fus then return end
+	local entry = fus.headerItems[tostring(id)]
+	if not entry then return end
+	if val ~= nil then
+		entry.value.Text = tostring(val)
+	end
+	if newLabel ~= nil then
+		entry.label.Text = tostring(newLabel):upper()
+	end
+end
+
+function Window:RemoveHeaderItem(id)
+	local fus = self._fusion
+	if not fus then return end
+	local entry = fus.headerItems[tostring(id)]
+	if not entry then return end
+	if entry.root and entry.root.Parent then
+		entry.root:Destroy()
+	end
+	fus.headerItems[tostring(id)] = nil
+	F.layoutHeader(self)
+end
+
+function Window:ClearHeaderItems()
+	local fus = self._fusion
+	if not fus then return end
+	for id in pairs(fus.headerItems) do
+		self:RemoveHeaderItem(id)
+	end
+end
+
+Window.AddTelemetry = Window.AddHeaderItem
+Window.SetTelemetry = Window.SetHeaderItem
+Window.AddHeaderPill = Window.AddHeaderItem
+
+-- wrap layout so header extras re-flow after responsive relayouts/search toggles
+local _origLayout = Window._layout
+function Window:_layout(instant)
+	_origLayout(self, instant)
+	F.layoutHeader(self)
+end
+
+-- SelectTab by DYXNET id / title string -------------------------------------
+local _origSelectTab = Window.SelectTab
+function Window:SelectTab(t, instant)
+	if type(t) == "string" then
+		local found = nil
+		for _, tab in ipairs(self.Tabs) do
+			if tab._fusionId == t or tab.Title == t then
+				found = tab
+				break
+			end
+		end
+		if not found then
+			return
+		end
+		t = found
+	end
+	return _origSelectTab(self, t, instant)
+end
+
+---------------------------------------------------------------------------
+-- Element fusion helpers (DYXNET handle API on LiquidGlass elements)
+---------------------------------------------------------------------------
+function Element:GetPick()
+	if self.Type == "Dropdown" and type(self.Value) == "table" then
+		local out = {}
+		for k, v in pairs(self.Value) do
+			if v then
+				table.insert(out, k)
+			end
+		end
+		table.sort(out, function(a, b)
+			return tostring(a) < tostring(b)
+		end)
+		return out
+	end
+	return self.Value
+end
+
+function Element:SetPick(v)
+	if self.Set then
+		local ok = pcall(function()
+			self:Set(v)
+		end)
+		if not ok then
+			pcall(function()
+				self:Set(v, true)
+			end)
+		end
+	end
+end
+
+function Element:SetStatus(msg)
+	if not self.Row or not self.Row.Frame or not self.Row.Frame.Parent then
+		return
+	end
+	local old = self.TitleText or ""
+	if self.SetTitle then
+		pcall(function()
+			self:SetTitle(tostring(msg))
+		end)
+	end
+	local tok = (self._fusionStatusToken or 0) + 1
+	self._fusionStatusToken = tok
+	task.delay(1.6, function()
+		if self._fusionStatusToken == tok and self.Row and self.Row.Frame and self.Row.Frame.Parent then
+			pcall(function()
+				self:SetTitle(old)
+			end)
+		end
+	end)
+end
+
+function Element:Enable()
+	if self.Type == "Toggle" and self.Set then
+		self:Set(true)
+	end
+end
+
+function Element:Disable()
+	if self.Type == "Toggle" and self.Set then
+		self:Set(false)
+	end
+end
+
+function Element:GetState()
+	return self.Value
+end
+
+---------------------------------------------------------------------------
+-- Section element wrappers (both dialects -> LiquidGlass specs)
+---------------------------------------------------------------------------
+function F.afterElement(el, n, kind, section)
+	if not el then
+		return el
+	end
+	local orig = n._fusionOrig or n
+	el._fusionOrig = orig
+	el._fusionKind = kind
+	if F.hasLocalized(orig) then
+		F.registerLang(function()
+			if not el.Row or not el.Row.Frame or not el.Row.Frame.Parent then
+				return
+			end
+			local t = ""
+			if kind == "Button" then
+				t = F.pick(orig, "buttonText")
+			end
+			if t == "" then t = F.pick(orig, "title") end
+			if t == "" then t = F.pick(orig, "name") end
+			if t == "" then t = F.pick(orig, "label") end
+			if t ~= "" and el.SetTitle then
+				pcall(function()
+					el:SetTitle(t)
+				end)
+			end
+			local d = F.pick(orig, "desc")
+			if d == "" then d = F.pick(orig, "description") end
+			if d ~= "" and el.SetDescription then
+				pcall(function()
+					el:SetDescription(d)
+				end)
+			end
+			if kind == "Input" and el.SetPlaceholder then
+				local ph = F.pick(orig, "placeholder")
+				if ph ~= "" then
+					pcall(function()
+						el:SetPlaceholder(ph)
+					end)
+				end
+			end
+		end)
+	end
+	if kind == "Dropdown" and type(n._fusionOptionMap) == "table" then
+		local map = n._fusionOptionMap
+		local rev = {}
+		for lbl, idv in pairs(map) do
+			rev[idv] = lbl
+		end
+		local baseGetPick = el.GetPick
+		el.GetPick = function(self)
+			local v = self.Value
+			if type(v) == "table" then
+				local out = {}
+				for k, on in pairs(v) do
+					if on then
+						table.insert(out, map[k] or k)
+					end
+				end
+				table.sort(out, function(a, b)
+					return tostring(a) < tostring(b)
+				end)
+				return out
+			end
+			return map[v] or v or baseGetPick(self)
+		end
+		el.SetPick = function(self, v)
+			if type(v) == "table" then
+				for i, x in ipairs(v) do
+					v[i] = rev[x] or x
+				end
+			else
+				v = rev[v] or v
+			end
+			if self.Set then
+				self:Set(v, true)
+			end
+		end
+	end
+	if kind == "Toggle" and section and section.Tab and section.Tab.Window then
+		local win = section.Tab.Window
+		local fus = win._fusion
+		if fus then
+			local entry = {
+				el = el,
+				id = n.Flag,
+				system = (orig.system == true or fus._buildingSettings == true),
+				afk = false,
+			}
+			if orig.afk == true then
+				entry.afk = true
+			elseif orig.afk ~= false and orig.system ~= true and not fus._buildingSettings then
+				entry.afk = true
+			end
+			table.insert(fus.toggles, entry)
+			el:OnChanged(function()
+				F.refreshTaskCount(win)
+			end)
+			task.defer(function()
+				F.refreshTaskCount(win)
+			end)
+		end
+	end
+	return el
+end
+
+local EXTRA_ALIASES = { AddTextBox = "AddInput", AddBind = "AddKeybind" }
+local wrappedSet = {}
+
+local function wrapElement(name, kind)
+	local orig = Section[name]
+	if not orig or wrappedSet[name] then
+		return
+	end
+	wrappedSet[name] = true
+	local wrapper = function(self, a, b, c)
+		local specOrig = a
+		if type(a) == "function" then
+			return orig(self, a, b, c)
+		end
+		if type(a) == "string" then
+			if type(b) == "table" then
+				b.Flag = b.Flag or a
+				a, b = b, nil
+			elseif type(b) == "function" then
+				a, b = { Title = a, Callback = b }, nil
+			elseif kind == "Label" then
+				a, b, c = { Title = a, Icon = b, Color = c }, nil, nil
+			elseif kind == "Paragraph" then
+				a, b, c = { Title = a, Content = b }, nil, nil
+			elseif kind == "Code" then
+				a, b, c = { Title = a, Code = b }, nil, nil
+			elseif kind == "Image" then
+				a, b, c = { Image = a, Title = b }, nil, nil
+			else
+				a, b = { Title = a, Icon = (type(b) == "string" and b or nil) }, nil
+			end
+			specOrig = a
+		end
+		local n = F.normalize(a, kind)
+		if kind == "Button" then
+			local bt = F.pick(specOrig, "buttonText")
+			if bt ~= "" then
+				n.Title = bt
+			end
+			local style = n.Style or n.Variant
+			if style and type(style) == "string" then
+				local ls = style:lower()
+				if ls == "danger" or ls == "destructive" then
+					n.Style = "Destructive"
+				elseif ls == "primary" then
+					n.Style = "Primary"
+				elseif ls == "success" then
+					n.Style = "Success"
+				elseif ls == "secondary" then
+					n.Style = "Secondary"
+				end
+			end
+			if bt ~= "" and not n.Style and not n.Variant then
+				n.Style = "Primary"
+			end
+			local userCb = n.Callback
+			if userCb then
+				local sectionRef = self
+				n.Callback = function(...)
+					local ok, ret = pcall(userCb, ...)
+					if not ok then
+						warn("[DYXGLASS] button callback error: " .. tostring(ret))
+						return nil
+					end
+					if type(ret) == "string" and ret ~= "" then
+						local win = sectionRef.Tab and sectionRef.Tab.Window
+						if win and win.SetStatus then
+							pcall(function()
+								win:SetStatus(ret)
+							end)
+						end
+					end
+					return ret
+				end
+			end
+		elseif kind == "Dropdown" then
+			local optsList = n.Options or n.Values or n.List or n.Items
+			if type(optsList) == "table" then
+				local labels, map = {}, nil
+				for i, op in ipairs(optsList) do
+					if type(op) == "table" then
+						local lbl = F.pick(op, "label")
+						if lbl == "" then lbl = F.pick(op, "title") end
+						if lbl == "" then lbl = F.pick(op, "name") end
+						if lbl == "" then lbl = F.resolve(op) end
+						if lbl == "" then lbl = tostring(op.value or op.id or op.Value or i) end
+						labels[i] = lbl
+						map = map or {}
+						map[lbl] = op.id or op.value or op.Id or op.Value or lbl
+					else
+						labels[i] = op
+					end
+				end
+				n.Options = labels
+				n._fusionOptionMap = map
+				if map then
+					local function toLabel(v)
+						for lbl, idv in pairs(map) do
+							if idv == v then
+								return lbl
+							end
+						end
+						return v
+					end
+					if n.Default ~= nil then n.Default = toLabel(n.Default) end
+					if type(n.Value) ~= "table" then n.Value = toLabel(n.Value) end
+					if type(n.Selected) ~= "table" then n.Selected = toLabel(n.Selected) end
+				end
+			end
+		elseif kind == "Input" then
+			if n.Finished == nil and type(specOrig) == "table" then
+				for k, v in pairs(specOrig) do
+					if tostring(k):lower() == "onenter" then
+						n.Finished = v
+					end
+				end
+			end
+		end
+		local el = orig(self, n, b, c)
+		return F.afterElement(el, n, kind, self)
+	end
+	Section[name] = wrapper
+	local aliasKeys = {}
+	for k, v in pairs(Section) do
+		if v == orig and k ~= name then
+			table.insert(aliasKeys, k)
+		end
+	end
+	for _, k in ipairs(aliasKeys) do
+		Section[k] = wrapper
+	end
+	Tab[name] = function(self, ...)
+		local s = self:_section()
+		return wrapper(s, ...)
+	end
+	if type(ALIASES) == "table" then
+		for alias, target in pairs(ALIASES) do
+			if target == name then
+				Tab[alias] = Tab[name]
+			end
+		end
+	end
+	for alias, target in pairs(EXTRA_ALIASES) do
+		if target == name then
+			Tab[alias] = Tab[name]
+		end
+	end
+end
+
+for method, kind in pairs({
+	AddToggle = "Toggle", AddSlider = "Slider", AddDropdown = "Dropdown",
+	AddInput = "Input", AddKeybind = "Keybind", AddColorPicker = "ColorPicker",
+	AddButton = "Button", AddLabel = "Label", AddParagraph = "Paragraph",
+	AddCode = "Code", AddImage = "Image", AddSegmented = "Segmented",
+	AddProgress = "Progress", AddStepper = "Stepper", AddCustom = "Custom",
+}) do
+	wrapElement(method, kind)
+end
+
+-- Buttons row: normalize each button spec (either dialect)
+local _origAddButtons = Section.AddButtons
+local function normalizeButtonList(list)
+	local out = {}
+	for i, b in ipairs(list or {}) do
+		if type(b) == "table" then
+			local title = F.pick(b, "buttonText")
+			if title == "" then title = F.pick(b, "label") end
+			if title == "" then title = F.pick(b, "title") end
+			if title == "" then title = F.pick(b, "name") end
+			local style = b.Style or b.style or b.Variant or b.variant
+			if type(style) == "string" then
+				local ls = style:lower()
+				if ls == "danger" or ls == "destructive" then style = "Destructive"
+				elseif ls == "primary" then style = "Primary"
+				elseif ls == "success" then style = "Success"
+				elseif ls == "secondary" then style = "Secondary" end
+			end
+			out[i] = {
+				Title = title,
+				Icon = F.icon(b.Icon or b.icon),
+				Style = style,
+				Size = b.Size or b.size,
+				Callback = b.Callback or b.onClick or b.OnClick or b.onclick,
+			}
+		else
+			out[i] = b
+		end
+	end
+	return out
+end
+Section.AddButtons = function(self, list, o)
+	local el = _origAddButtons(self, normalizeButtonList(list), o)
+	if el then
+		el._fusionOrig = list
+	end
+	return el
+end
+Tab.AddButtons = function(self, ...)
+	local s = self:_section()
+	return Section.AddButtons(s, ...)
+end
+Section.AddButtonRow = function(self, list, o)
+	return Section.AddButtons(self, list, o)
+end
+Tab.AddButtonRow = function(self, ...)
+	local s = self:_section()
+	return Section.AddButtonRow(s, ...)
+end
+
+-- Stats widget (DYXNET) built on the LiquidGlass Custom element
+function Section:AddStats(a, b)
+	local spec = (type(a) == "table" and a) or {}
+	local items = spec.stats or spec.items or spec.Stats or spec.Items
+		or (type(a) == "table" and #a > 0 and a or nil)
+		or (type(b) == "table" and b) or {}
+	local title = F.pick(spec, "title")
+	if title == "" then title = F.pick(spec, "name") end
+	local icon = F.icon(spec.icon or spec.Icon)
+	local count = #items
+	local cols = math.min(3, math.max(count, 1))
+	local rows = math.ceil(math.max(count, 1) / cols)
+	local tileH, totalH = 62, rows * 62 + (rows - 1) * 8
+	local values = {}
+	local el = self:AddCustom({
+		Title = (title ~= "" and title or nil), Icon = icon, Height = totalH,
+		Build = function(container)
+			container.Size = UDim2.new(1, 0, 0, totalH)
+			local grid = new("Frame", {
+				Name = "StatsGrid", BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 0, totalH), Parent = container,
+			})
+			new("UIGridLayout", {
+				CellSize = UDim2.new(1 / cols, -6, 0, tileH),
+				CellPadding = UDim2.fromOffset(6, 8),
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Left,
+				VerticalAlignment = Enum.VerticalAlignment.Top,
+				SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid,
+			})
+			for i, item in ipairs(items) do
+				if type(item) == "table" then
+					local key = item.id or item.key or item.Id or item.Key
+					local ititle = F.pick(item, "label")
+					if ititle == "" then ititle = F.pick(item, "title") end
+					if ititle == "" then ititle = F.pick(item, "name") end
+					if key == nil then
+						key = (ititle ~= "" and ititle) or ("stat" .. i)
+					end
+					local ival = item.value
+					if ival == nil then ival = item.Value end
+					if ival == nil then ival = item.text end
+					if type(ival) == "table" then ival = F.resolve(ival) end
+					local tile = new("Frame", {
+						Name = "StatTile", BackgroundColor3 = WHITE, BackgroundTransparency = 0.45,
+						BorderSizePixel = 0, LayoutOrder = i, ZIndex = 7, Parent = grid,
+					}, { Util.corner(12) })
+					Theme.bind(tile, { BackgroundColor3 = "Control", BackgroundTransparency = "ControlT" })
+					local stroke = new("UIStroke", {
+						Thickness = 1, Transparency = 0.6,
+						ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = tile,
+					})
+					Theme.bind(stroke, { Color = "Separator", Transparency = "SeparatorT" })
+					local tx = 12
+					local iicon = item.icon or item.Icon
+					if iicon then
+						Glass.icon({
+							Parent = tile, Icon = F.icon(iicon), Size = 16,
+							Position = UDim2.fromOffset(20, 31), ZIndex = 8,
+							Color = (item.accent and "Accent" or nil),
+						})
+						tx = 36
+					end
+					local tLbl = Glass.text({
+						Parent = tile, Text = ititle:upper(), Level = 2, TextSize = S.Caption,
+						Weight = Enum.FontWeight.SemiBold, Truncate = true,
+						Position = UDim2.fromOffset(tx, 9), Size = UDim2.new(1, -tx - 8, 0, 12), ZIndex = 8,
+					})
+					local vLbl = Glass.text({
+						Parent = tile, Text = tostring(ival == nil and "--" or ival), TextSize = S.Subhead,
+						Weight = Enum.FontWeight.Bold, Truncate = true,
+						Position = UDim2.fromOffset(tx, 24), Size = UDim2.new(1, -tx - 8, 0, 20), ZIndex = 8,
+					})
+					if item.accent then
+						Theme.bind(vLbl, { TextColor3 = "Accent" })
+					end
+					local entry = { valueLabel = vLbl, titleLabel = tLbl, item = item, current = ival }
+					values[tostring(key)] = entry
+					values[tostring(i)] = entry
+				end
+			end
+		end,
+	})
+	el._stats = values
+	function el:Set(key, val)
+		if type(key) == "table" then
+			for k, v in pairs(key) do
+				self:Set(k, v)
+			end
+			return
+		end
+		local entry = values[tostring(key)]
+		if entry then
+			entry.current = val
+			entry.valueLabel.Text = tostring(val == nil and "--" or val)
+		end
+	end
+	function el:SetValue(...)
+		return self:Set(...)
+	end
+	function el:Get(key)
+		local entry = values[tostring(key)]
+		return entry and entry.current or nil
+	end
+	F.registerLang(function()
+		for _, entry in pairs(values) do
+			local item = entry.item
+			local t = F.pick(item, "label")
+			if t == "" then t = F.pick(item, "title") end
+			if t == "" then t = F.pick(item, "name") end
+			if t ~= "" and entry.titleLabel and entry.titleLabel.Parent then
+				entry.titleLabel.Text = t:upper()
+			end
+		end
+	end)
+	if spec.id or spec.Id or spec.flag or spec.Flag then
+		local flag = spec.id or spec.Id or spec.flag or spec.Flag
+		el.Flag = flag
+		Library.Options[flag] = el
+		Library.Flags[flag] = el
+	end
+	return el
+end
+Tab.AddStats = function(self, ...)
+	local s = self:_section()
+	return Section.AddStats(s, ...)
+end
+
+-- Spacer accepting a table spec ----------------------------------------------
+local _origAddSpacer = Section.AddSpacer
+Section.AddSpacer = function(self, h)
+	if type(h) == "table" then
+		h = h.height or h.Height or h.value or h.Value
+	end
+	return _origAddSpacer(self, h)
+end
+Tab.AddSpacer = function(self, ...)
+	local s = self:_section()
+	return Section.AddSpacer(s, ...)
+end
+
+---------------------------------------------------------------------------
+-- Window / Tab / Section wrappers (DYXNET dialect)
+---------------------------------------------------------------------------
+local _origCreateWindow = Library.CreateWindow
+function Library:CreateWindow(o)
+	-- tolerate DYXNET dot-call style: DYXUI.CreateWindow({...})
+	if o == nil and type(self) == "table" and self ~= Library then
+		o = self
+	end
+	self = Library
+	o = (type(o) == "table" and o) or {}
+	local n = {}
+	for k, v in pairs(o) do
+		n[k] = v
+	end
+	if o.lang or o.language or o.Language then
+		Library:SetLanguage(o.lang or o.language or o.Language)
+	end
+	local theme = o.Theme or o.theme
+	if type(theme) == "string" then
+		local lt = theme:lower()
+		if lt == "crimson" or lt == "dyxnet" or lt == "dyx" or lt == "luxury" or lt == "crimsonluxury" then
+			theme = "DYXNET"
+		elseif lt == "dark" then
+			theme = "Dark"
+		elseif lt == "light" then
+			theme = "Light"
+		end
+		n.Theme = theme
+	end
+	if not n.Theme then
+		n.Theme = "DYXNET"
+	end
+	local title = F.pick(o, "title")
+	if title == "" then title = F.pick(o, "name") end
+	if title ~= "" then n.Title = title end
+	local sub = F.pick(o, "subtitle")
+	if sub ~= "" then n.Subtitle = sub end
+	if o.icon or o.Icon then
+		n.Icon = F.icon(o.icon or o.Icon)
+	end
+	if not n.Icon and (o.logoId or o.LogoId) then
+		local digits = tostring(o.logoId or o.LogoId):match("(%d+)")
+		if digits then
+			n.Icon = "rbxassetid://" .. digits
+		end
+	end
+	if not n.Icon then
+		local logoUrl = o.logoUrl or o.LogoUrl or o.logo or o.Logo
+		if type(logoUrl) == "string" and logoUrl ~= "" then
+			n.Icon = logoUrl
+		end
+	end
+	if o.toggleKey and not n.ToggleKey then
+		n.ToggleKey = o.toggleKey
+	end
+	if o.notifyEnabled ~= nil then
+		Library._notifyEnabled = (o.notifyEnabled ~= false)
+	elseif o.notifications ~= nil then
+		Library._notifyEnabled = (o.notifications ~= false)
+	end
+	n._fusionDiscord = o.discordUrl or o.DiscordUrl or (type(o.discord) == "string" and o.discord or nil)
+	if o.discord == false then
+		n._fusionDiscord = false
+	end
+	n._fusionStopKey = o.stopKey or o.StopKey
+	local win = _origCreateWindow(self, n)
+	F.initWindowFusion(win, n)
+	if F.hasLocalized(o) then
+		local origTitleSpec = o
+		F.registerLang(function()
+			if win.Destroyed then return end
+			local t = F.pick(origTitleSpec, "title")
+			if t == "" then t = F.pick(origTitleSpec, "name") end
+			if t ~= "" then
+				pcall(function() win:SetTitle(t) end)
+			end
+			local s = F.pick(origTitleSpec, "subtitle")
+			if s ~= "" then
+				pcall(function() win:SetSubtitle(s) end)
+			end
+		end)
+	end
+	return win
+end
+
+local _origAddTab = Window.AddTab
+function Window:AddTab(o, icon)
+	local specOrig = o
+	if type(o) == "string" then
+		o = { Title = o, Icon = icon }
+		specOrig = o
+	end
+	o = o or {}
+	local n = F.normalize(o, "Tab")
+	local tab = _origAddTab(self, n, icon)
+	tab._fusionSpec = specOrig
+	tab._fusionId = o.id or o.Id or n.Flag or tab.Title
+	if F.hasLocalized(specOrig) then
+		local tabRef = tab
+		F.registerLang(function()
+			if tabRef.Window and not tabRef.Window.Destroyed then
+				local t = F.pick(specOrig, "title")
+				if t == "" then t = F.pick(specOrig, "name") end
+				if t == "" then t = F.pick(specOrig, "label") end
+				if t ~= "" then
+					pcall(function()
+						tabRef:SetTitle(t)
+					end)
+				end
+			end
+		end)
+	end
+	return tab
+end
+Window.CreateTab = Window.AddTab
+
+local _origAddSection = Tab.AddSection
+function Tab:AddSection(o)
+	local specOrig = o
+	if type(o) == "string" then
+		o = { Title = o }
+		specOrig = o
+	end
+	o = o or {}
+	local n = F.normalize(o, "Section")
+	local sec = _origAddSection(self, n)
+	sec._fusionOrig = specOrig
+	sec._fusionIcon = n.Icon
+	if F.hasLocalized(specOrig) then
+		local secRef = sec
+		F.registerLang(function()
+			if secRef.Frame and secRef.Frame.Parent then
+				local t = F.pick(specOrig, "title")
+				if t == "" then t = F.pick(specOrig, "name") end
+				if t == "" then t = F.pick(specOrig, "label") end
+				if t ~= "" then
+					pcall(function()
+						secRef:SetTitle(t)
+					end)
+				end
+			end
+		end)
+	end
+	return sec
+end
+Tab.CreateSection = Tab.AddSection
+
+---------------------------------------------------------------------------
+-- Settings tab: original LiquidGlass settings + DYXNET Super VIP section
+---------------------------------------------------------------------------
+local _origAddSettingsTab = Window.AddSettingsTab
+function Window:AddSettingsTab(o)
+	local fus = self._fusion or F.initWindowFusion(self, {})
+	fus._buildingSettings = true
+	local tab = _origAddSettingsTab(self, o or {})
+	fus._buildingSettings = false
+	if not tab then
+		return tab
+	end
+	local ok, err = pcall(function()
+		local sec = tab:AddSection({
+			Title = { en = "DYXNET Super VIP", vi = "DYXNET Siêu VIP", th = "DYXNET Super VIP", id = "DYXNET Super VIP", ph = "DYXNET Super VIP" },
+		})
+		sec:AddDropdown({
+			id = "_sys_language", icon = "globe",
+			name = { en = "Language", vi = "Ngôn Ngữ", th = "ภาษา", id = "Bahasa", ph = "Wika" },
+			desc = { en = "Switch the whole interface language instantly.", vi = "Đổi toàn bộ ngôn ngữ giao diện ngay lập tức.", th = "เปลี่ยนภาษาทั้งอินเทอร์เฟซทันที", id = "Ganti bahasa seluruh antarmuka seketika.", ph = "Palitan agad ang wika ng buong interface." },
+			options = { "EN", "VI", "TH", "ID", "PH" },
+			default = (Library.Lang or "en"):upper(),
+			onChange = function(v)
+				if type(v) == "string" then
+					Library:SetLanguage(v:lower())
+				end
+			end,
+		})
+		local notifyToggle = sec:AddToggle({
+			id = "_sys_notify", icon = "bell", system = true, afk = false,
+			name = { en = "Show Notifications", vi = "Hiển Thị Thông Báo", th = "แสดงการแจ้งเตือน", id = "Tampilkan Notifikasi", ph = "Ipakita ang mga Abiso" },
+			desc = { en = "Toggle pop-up notifications across the whole interface.", vi = "Bật/tắt thông báo bật lên trên toàn bộ giao diện.", th = "เปิด/ปิดการแจ้งเตือนทั่วอินเทอร์เฟซ", id = "Aktif/nonaktifkan notifikasi di seluruh antarmuka.", ph = "I-on/off ang mga pop-up sa buong interface." },
+			default = Library:GetNotificationsEnabled(),
+			onChange = function(on)
+				Library:SetNotificationsEnabled(on, true)
+			end,
+		})
+		Library._fusionNotifyToggle = notifyToggle
+		sec:AddButton({
+			icon = "chat", variant = "primary",
+			buttonText = { en = "DISCORD", vi = "DISCORD", th = "DISCORD", id = "DISCORD", ph = "DISCORD" },
+			name = { en = "Join Discord · DYXNET", vi = "Tham Gia Discord · DYXNET", th = "เข้าร่วม Discord · DYXNET", id = "Gabung Discord · DYXNET", ph = "Sumali sa Discord · DYXNET" },
+			desc = { en = "Opens the DYXNET Discord invite (also copies the link).", vi = "Mở link mời Discord DYXNET (đồng thời sao chép link).", th = "เปิดลิงก์เชิญ Discord ของ DYXNET (คัดลอกลิงก์ด้วย)", id = "Membuka undangan Discord DYXNET (juga menyalin tautan).", ph = "Bubuksan ang Discord invite ng DYXNET (kokopyahin din ang link)." },
+			onClick = function()
+				self:OpenDiscord()
+			end,
+		})
+		sec:AddButtonRow({
+			{
+				label = { en = "AFK AUTO", vi = "TREO MÁY AUTO", th = "ออโต้ AFK", id = "MODE AFK", ph = "AFK AUTO" },
+				icon = "zap", variant = "primary",
+				onClick = function()
+					self:EnableAfkPreset()
+				end,
+			},
+			{
+				label = { en = "STOP ALL", vi = "DỪNG TẤT CẢ", th = "หยุดทั้งหมด", id = "HENTIKAN", ph = "ITIGIL LAHAT" },
+				icon = "power", variant = "destructive",
+				onClick = function()
+					self:StopAll()
+				end,
+			},
+		})
+		sec:AddKeybind({
+			id = "_sys_stopkey", icon = "power",
+			name = { en = "Emergency Stop Key", vi = "Phím Dừng Tất Cả", th = "ปุ่มหยุดฉุกเฉิน", id = "Tombol Berhenti Darurat", ph = "Emergency Stop Key" },
+			desc = { en = "Instantly turns off every running automation task.", vi = "Tắt ngay lập tức mọi tác vụ tự động đang chạy.", th = "หยุดทุกงานอัตโนมัติที่กำลังทำงานทันที", id = "Langsung mematikan semua tugas otomatis yang berjalan.", ph = "Agad na pinapatay lahat ng tumatakbong automation." },
+			default = fus.stopKey,
+			onChange = function(k)
+				fus.stopKey = k
+			end,
+		})
+		sec:AddDropdown({
+			id = "_sys_density", icon = "layers",
+			name = { en = "Density", vi = "Mật Độ", th = "ความหนาแน่น", id = "Kepadatan", ph = "Density" },
+			desc = { en = "Applies to elements created afterwards.", vi = "Áp dụng cho các phần tử tạo sau đó.", th = "มีผลกับองค์ประกอบที่สร้างหลังจากนี้", id = "Berlaku untuk elemen yang dibuat setelah ini.", ph = "Magkakaroon ng bisa sa mga elementong gagawin pagkatapos." },
+			options = { "Regular", "Compact", "Large" },
+			default = Library.Settings.Density or "Regular",
+			onChange = function(v)
+				if type(v) == "string" then
+					Library:SetDensity(v)
+					Library:Notify({ Title = Library:_sys("density"), Content = v, Type = "Success", Duration = 2 })
+				end
+			end,
+		})
+	end)
+	if not ok then
+		warn("[DYXGLASS] fusion settings section failed: " .. tostring(err))
+	end
+	return tab
+end
+Window.AddSettings = Window.AddSettingsTab
+
+---------------------------------------------------------------------------
+-- Config: reset + global stop (Save/Load/List/Autoload come from LiquidGlass)
+---------------------------------------------------------------------------
+function Library:ResetConfig(name)
+	local ok = false
+	pcall(function()
+		ok = Library:DeleteConfig(name or "default")
+	end)
+	for _, el in pairs(Library.Options) do
+		local opts = el.Opts or {}
+		local d = opts.Default
+		if d == nil then d = opts.Value end
+		if d ~= nil and el.Set then
+			if el.Type == "ColorPicker" then
+				pcall(function() el:Set(d, nil, true) end)
+			else
+				pcall(function() el:Set(d, true) end)
+			end
+		end
+	end
+	return ok
+end
+
+function Library:StopAll()
+	for _, win in ipairs(Library.Windows) do
+		pcall(function()
+			win:StopAll()
+		end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Declarative Mount (DYXUI.Mount schema, LiquidGlass engine)
+---------------------------------------------------------------------------
+function Library:Mount(schema)
+	-- tolerate DYXNET dot-call style: DYXUI.Mount({...})
+	if schema == nil and type(self) == "table" and self ~= Library then
+		schema = self
+	end
+	schema = schema or {}
+	local winOpts = {}
+	local src = schema.window or schema.Window or schema
+	for k, v in pairs(src) do
+		winOpts[k] = v
+	end
+	local win = Library:CreateWindow(winOpts)
+	local controls, kinds, tabsById, tabsList = {}, {}, {}, {}
+	local tabSpecs = schema.tabs or schema.Tabs or {}
+	for _, tSpec in ipairs(tabSpecs) do
+		if type(tSpec) == "table" then
+			local tab = win:AddTab(tSpec)
+			tabsById[tostring(tSpec.id or tSpec.Id or tab._fusionId or tab.Title)] = tab
+			table.insert(tabsList, tab)
+			local sections = tSpec.sections or tSpec.Sections
+			if not sections and (tSpec.items or tSpec.Items) then
+				sections = { { title = tSpec.sectionTitle or tSpec.Title, items = tSpec.items or tSpec.Items } }
+			end
+			for _, sSpec in ipairs(sections or {}) do
+				local sec = tab:AddSection(sSpec)
+				local items = sSpec.items or sSpec.Items or sSpec.elements or {}
+				for _, item in ipairs(items) do
+					if type(item) == "table" then
+						local kind = string.lower(tostring(item.type or item.kind or item.Type or "toggle"))
+						local call = {}
+						for k, v in pairs(item) do
+							call[k] = v
+						end
+						call.type, call.kind, call.Type = nil, nil, nil
+						local handle = nil
+						if kind == "toggle" or kind == "switch" or kind == "checkbox" then
+							handle = sec:AddToggle(call)
+						elseif kind == "button" then
+							handle = sec:AddButton(call)
+						elseif kind == "button_row" or kind == "buttons" or kind == "buttonrow" then
+							handle = sec:AddButtonRow(call.buttons or call.items or call.list or {})
+						elseif kind == "dropdown" or kind == "select" then
+							handle = sec:AddDropdown(call)
+						elseif kind == "slider" then
+							handle = sec:AddSlider(call)
+						elseif kind == "input" or kind == "textbox" or kind == "text" then
+							handle = sec:AddInput(call)
+						elseif kind == "keybind" or kind == "bind" then
+							handle = sec:AddKeybind(call)
+						elseif kind == "stats" or kind == "stat" then
+							handle = sec:AddStats(call)
+						elseif kind == "colorpicker" or kind == "color" then
+							handle = sec:AddColorPicker(call)
+						elseif kind == "segmented" then
+							handle = sec:AddSegmented(call)
+						elseif kind == "paragraph" or kind == "textblock" then
+							handle = sec:AddParagraph(call)
+						elseif kind == "label" then
+							handle = sec:AddLabel(call)
+						elseif kind == "progress" then
+							handle = sec:AddProgress(call)
+						elseif kind == "stepper" then
+							handle = sec:AddStepper(call)
+						elseif kind == "divider" or kind == "separator" then
+							handle = sec:AddDivider()
+						elseif kind == "spacer" then
+							handle = sec:AddSpacer(call.height or call.Height or call.value or call.Value)
+						elseif kind == "image" or kind == "picture" then
+							handle = sec:AddImage(call)
+						elseif kind == "code" then
+							handle = sec:AddCode(call)
+						elseif kind == "custom" then
+							handle = sec:AddCustom(call)
+						end
+						local cid = item.id or item.Id or item.flag or item.Flag
+						if cid and handle then
+							controls[tostring(cid)] = handle
+							kinds[tostring(cid)] = kind
+						end
+					end
+				end
+			end
+		end
+	end
+	if schema.settings ~= false and winOpts.settings ~= false then
+		pcall(function()
+			win:AddSettingsTab({})
+		end)
+	end
+	if schema.defaultTab ~= nil then
+		win:SelectTab(schema.defaultTab)
+	end
+	local cfgName = schema.config or winOpts.config or "default"
+	local function ctrl(id)
+		return controls[tostring(id)]
+	end
+	return {
+		win = win,
+		window = win,
+		tabs = tabsById,
+		tabsList = tabsList,
+		controls = controls,
+		kinds = kinds,
+		get = function(id)
+			local c = ctrl(id)
+			if c and c.Get then
+				local ok, v = pcall(function() return c:Get() end)
+				if ok then return v end
+			end
+			return c and c.Value or nil
+		end,
+		set = function(id, val, silent)
+			local c = ctrl(id)
+			if c and c.Set then
+				c:Set(val, silent)
+			end
+		end,
+		pick = function(id)
+			local c = ctrl(id)
+			if c and c.GetPick then
+				local ok, v = pcall(function() return c:GetPick() end)
+				if ok then return v end
+			end
+			return c and c.Value or nil
+		end,
+		setPick = function(id, val)
+			local c = ctrl(id)
+			if c and c.SetPick then
+				c:SetPick(val)
+			elseif c and c.Set then
+				c:Set(val)
+			end
+		end,
+		status = function(id, msg)
+			local c = ctrl(id)
+			if c and c.SetStatus then
+				c:SetStatus(msg)
+			end
+		end,
+		stat = function(statsId, key, val)
+			local c = ctrl(statsId)
+			if c and c.Set then
+				if val == nil and type(key) == "table" then
+					c:Set(key)
+				else
+					c:Set(key, val)
+				end
+			end
+		end,
+		addHeader = function(spec) return win:AddHeaderItem(spec) end,
+		setHeader = function(id, val, lbl) win:SetHeaderItem(id, val, lbl) end,
+		removeHeader = function(id) win:RemoveHeaderItem(id) end,
+		telemetry = function(id, val) win:SetHeaderItem(id, val) end,
+		say = function(msg) win:SetStatus(msg) end,
+		notify = function(spec) return win:Notify(spec) end,
+		clearNotify = function() return true end,
+		setNotify = function(on, silent) Library:SetNotificationsEnabled(on, silent) end,
+		getNotify = function() return Library:GetNotificationsEnabled() end,
+		saveConfig = function(name) return Library:SaveConfig(name or cfgName) end,
+		loadConfig = function(name) return Library:LoadConfig(name or cfgName) end,
+		resetConfig = function() return Library:ResetConfig(cfgName) end,
+		openDiscord = function(u) win:OpenDiscord(u) end,
+		stopAll = function() win:StopAll() end,
+		enableAfk = function() win:EnableAfkPreset() end,
+		setLanguage = function(code) return Library:SetLanguage(code) end,
+		getLanguage = function() return Library:GetLanguage() end,
+		selectTab = function(id) win:SelectTab(id) end,
+		destroy = function() win:Destroy() end,
+	}
+end
+Library.MountDYX = Library.Mount
+
+-- global aliases: old DYXNET scripts (DYXUI.CreateWindow / DYXUI.Mount) and
+-- LiquidGlass scripts (LiquidGlass:CreateWindow) both keep working.
+env.LiquidGlass = Library
+env.DYXUI = Library
+env.DYXGLASS = Library
+env.SuperVIP = Library
+Library.DYXUI = Library
+Library.DYXGLASS = Library
+Library.SuperVIPUI = Library
+
+end
 return Library
