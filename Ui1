@@ -7006,6 +7006,9 @@ local function createBundledUI()
 			if self._dialog or self:_overPopout(point) then
 				return true
 			end
+			if self._islandPill and self._islandPill.Visible and pointInGui(point, self._islandPill) then
+				return true
+			end
 			if self._controlsDirty then
 				self:_refreshControls()
 			end
@@ -21155,8 +21158,8 @@ local function createBundledUI()
 			})
 			local pill = createInstance("TextButton", {
 				Name = "IslandPill",
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 10),
+				AnchorPoint = Vector2.new(0, 0),
+				Position = UDim2.new(0.5, -98, 0, -64),
 				Size = UDim2.fromOffset(196, 44),
 				BackgroundColor3 = Color3.fromRGB(2, 2, 4),
 				BackgroundTransparency = 0.05,
@@ -21177,7 +21180,7 @@ local function createBundledUI()
 				}),
 				Parent = pill,
 			})
-			createInstance("ImageLabel", {
+			local logoImage = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = UDim2.fromOffset(10, 22),
 				Size = UDim2.fromOffset(30, 30),
@@ -21186,6 +21189,8 @@ local function createBundledUI()
 				ScaleType = Enum.ScaleType.Fit,
 				Parent = pill,
 			})
+			createCorner(logoImage, UDim.new(1, 0))
+			createStroke(logoImage, Color3.fromRGB(200, 212, 225), 0.35, 1)
 			createLabel({
 				Position = UDim2.fromOffset(48, 0),
 				Size = UDim2.new(1, -56, 1, 0),
@@ -21204,29 +21209,87 @@ local function createBundledUI()
 				Parent = pill,
 			})
 			createCorner(dot, UDim.new(1, 0))
-			local uiScale = createInstance("UIScale", { Parent = pill })
+			pill:SetAttribute("NoDrag", true)
+			local dragging = false
+			local dragMoved = false
+			local dragStartMouse = Vector2.new()
+			local dragOffset = Vector2.new()
+			pill.InputBegan:Connect(function(input)
+				if not isPrimaryInput(input) or self.Minimized or self._destroyed then
+					return
+				end
+				dragging = true
+				dragMoved = false
+				local mouse = getMousePosition()
+				dragStartMouse = mouse
+				dragOffset = mouse - pill.AbsolutePosition
+				tween(glow, { ImageTransparency = 0.12 }, 0.25)
+				tween(pillStroke, { Transparency = 0.05 }, 0.25)
+			end)
 			table.insert(
 				self._connections,
-				runService.Heartbeat:Connect(function()
-					local visible = not self.Minimized and not self._destroyed
-					pill.Visible = visible
-					glow.Visible = visible
+				userInputService.InputChanged:Connect(function(input)
+					if not dragging then
+						return
+					end
+					if
+						input.UserInputType ~= Enum.UserInputType.MouseMovement
+						and input.UserInputType ~= Enum.UserInputType.Touch
+					then
+						return
+					end
+					local mouse = getMousePosition()
+					if not dragMoved and (mouse - dragStartMouse).Magnitude > 5 then
+						dragMoved = true
+					end
+					local screenSize = islandGui.AbsoluteSize
+					local pillSize = pill.AbsoluteSize
+					local x = math.clamp(mouse.X - dragOffset.X, 0, math.max(screenSize.X - pillSize.X, 0))
+					local y = math.clamp(mouse.Y - dragOffset.Y, 0, math.max(screenSize.Y - pillSize.Y, 0))
+					pill.Position = UDim2.fromOffset(x, y)
+				end)
+			)
+			table.insert(
+				self._connections,
+				userInputService.InputEnded:Connect(function(input)
+					if not dragging or not isPrimaryInput(input) then
+						return
+					end
+					dragging = false
+					tween(pillStroke, { Transparency = 0.45 }, 0.3)
+					if dragMoved then
+						-- Snap back to the top edge like a real Dynamic Island, keeping X
+						tween(
+							pill,
+							{ Position = UDim2.fromOffset(pill.AbsolutePosition.X, 10) },
+							0.4,
+							Enum.EasingStyle.Quint
+						)
+					end
 				end)
 			)
 			pill.MouseEnter:Connect(function()
-				tween(pill, { Size = UDim2.fromOffset(228, 50) }, 0.25, Enum.EasingStyle.Quint)
-				tween(pillStroke, { Transparency = 0.12 }, 0.25)
+				if not dragging then
+					tween(pillStroke, { Transparency = 0.12 }, 0.25)
+				end
 			end)
 			pill.MouseLeave:Connect(function()
-				tween(pill, { Size = UDim2.fromOffset(196, 44) }, 0.25, Enum.EasingStyle.Quint)
-				tween(pillStroke, { Transparency = 0.45 }, 0.25)
+				if not dragging then
+					tween(pillStroke, { Transparency = 0.45 }, 0.25)
+				end
 			end)
 			pill.MouseButton1Click:Connect(function()
-				if self._destroyed then
+				if self._destroyed or dragMoved then
+					dragMoved = false
 					return
 				end
-				tween(uiScale, { Scale = 0.92 }, 0.08)
-				tween(uiScale, { Scale = 1 }, 0.22, Enum.EasingStyle.Back)
+				spawnRipple(pill)
+				tween(pillStroke, { Transparency = 0.05 }, 0.08)
+				task.delay(0.14, function()
+					if not self._destroyed and not dragging then
+						tween(pillStroke, { Transparency = 0.45 }, 0.35)
+					end
+				end)
 				if self.Minimized then
 					self:Restore()
 				elseif self.Open then
@@ -21235,17 +21298,23 @@ local function createBundledUI()
 					self:Toggle(true)
 				end
 			end)
+			-- Drop-in entrance animation (no size/scale changes afterwards)
+			tween(pill, { Position = UDim2.new(0.5, -98, 0, 10) }, 0.65, Enum.EasingStyle.Back)
 			task.spawn(function()
 				while not self._destroyed and islandGui.Parent do
 					sheen.Rotation = 0
 					tween(sheen, { Rotation = 360 }, 2.8, Enum.EasingStyle.Linear)
-					tween(glow, { ImageTransparency = 0.32 }, 1.4, Enum.EasingStyle.Sine)
+					if not dragging then
+						tween(glow, { ImageTransparency = 0.32 }, 1.4, Enum.EasingStyle.Sine)
+					end
 					tween(dot, { BackgroundTransparency = 0.35 }, 0.7, Enum.EasingStyle.Sine)
 					task.wait(1.4)
 					if self._destroyed or not islandGui.Parent then
 						break
 					end
-					tween(glow, { ImageTransparency = 0.62 }, 1.4, Enum.EasingStyle.Sine)
+					if not dragging then
+						tween(glow, { ImageTransparency = 0.62 }, 1.4, Enum.EasingStyle.Sine)
+					end
 					tween(dot, { BackgroundTransparency = 0 }, 0.7, Enum.EasingStyle.Sine)
 					task.wait(1.4)
 				end
