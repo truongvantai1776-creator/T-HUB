@@ -6700,7 +6700,7 @@ local function createBundledUI()
 			})
 			local textButton = createInstance("TextButton", {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -14, 0, 14),
+				Position = UDim2.new(1, -56, 0, 14),
 				Size = UDim2.fromOffset(34, 34),
 				BackgroundColor3 = theme.Surface2,
 				BackgroundTransparency = 1,
@@ -6740,6 +6740,55 @@ local function createBundledUI()
 				parent:Minimize()
 			end)
 			parent.MinimizeButton = textButton
+			local closeButton = createInstance("TextButton", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -14, 0, 14),
+				Size = UDim2.fromOffset(34, 34),
+				BackgroundColor3 = theme.Surface2,
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 5,
+				Parent = frame9,
+			})
+			closeButton:SetAttribute("NoDrag", true)
+			local closeIcon = createInstance("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(20, 20),
+				BackgroundTransparency = 1,
+				ImageColor3 = theme.Muted,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = closeButton,
+			})
+			applyIcon(closeIcon, "x")
+			closeButton.MouseEnter:Connect(function()
+				tween(
+					closeIcon,
+					{ ImageColor3 = theme.Error, Size = UDim2.fromOffset(18, 18) },
+					0.2,
+					Enum.EasingStyle.Quint
+				)
+			end)
+			closeButton.MouseLeave:Connect(function()
+				tween(
+					closeIcon,
+					{ ImageColor3 = theme.Muted, Size = UDim2.fromOffset(20, 20) },
+					0.25,
+					Enum.EasingStyle.Quint
+				)
+			end)
+			closeButton.MouseButton1Click:Connect(function()
+				parent:Confirm({
+					Title = "Close UI?",
+					Content = "This will close the UI completely and turn off all features.",
+					ConfirmText = "Close",
+					Callback = function()
+						parent:Destroy()
+					end,
+				})
+			end)
+			parent.CloseButton = closeButton
 			if options.Search ~= false then
 				parent:_buildSearch(frame9)
 			end
@@ -7776,38 +7825,6 @@ local function createBundledUI()
 				}),
 				Parent = loaderRingStroke,
 			})
-			local loaderRays = createInstance("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(value2 / 2, 116),
-				Size = UDim2.fromOffset(2, 2),
-				BackgroundTransparency = 1,
-				Parent = canvasGroup2,
-			})
-			for rayIndex = 1, 12 do
-				local rayAngle = (rayIndex - 1) * 30
-				local rayRad = math.rad(rayAngle)
-				local rayLong = rayIndex % 2 == 0
-				local ray = createInstance("Frame", {
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.fromOffset(math.sin(rayRad) * 70, -math.cos(rayRad) * 70),
-					Size = UDim2.fromOffset(rayLong and 5 or 3, rayLong and 34 or 20),
-					BackgroundColor3 = Color3.fromRGB(200, 212, 225),
-					BackgroundTransparency = rayLong and 0.25 or 0.5,
-					BorderSizePixel = 0,
-					Rotation = rayAngle,
-					Parent = loaderRays,
-				})
-				createCorner(ray, UDim.new(1, 0))
-				createInstance("UIGradient", {
-					Rotation = 90,
-					Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 1),
-						NumberSequenceKeypoint.new(0.35, 0),
-						NumberSequenceKeypoint.new(1, 0.85),
-					}),
-					Parent = ray,
-				})
-			end
 			local imageLabel2 = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromOffset(value2 / 2, 116),
@@ -7972,7 +7989,6 @@ local function createBundledUI()
 				Enum.EasingStyle.Quint
 			)
 			tween(uiScale, { Scale = 1 }, 0.5, Enum.EasingStyle.Back)
-			tween(imageLabel, { ImageTransparency = 0.55 }, 0.4)
 			tween(frame2, { Size = UDim2.fromScale(0.85, 1) }, duration * 0.8, Enum.EasingStyle.Quart)
 			local connection
 			connection = runService.RenderStepped:Connect(function(value8)
@@ -7982,7 +7998,6 @@ local function createBundledUI()
 				end
 				label3.Text = math.floor(frame2.Size.X.Scale * 100 + 0.5) .. "%"
 				loaderRing.Rotation = (loaderRing.Rotation + value8 * 160) % 360
-				loaderRays.Rotation = (loaderRays.Rotation - value8 * 45) % 360
 				loaderSheen.Rotation = (loaderSheen.Rotation + value8 * 90) % 360
 				for index, item in ipairs(map) do
 					if item.State == "active" then
@@ -8427,6 +8442,77 @@ local function createBundledUI()
 				flag.PaddingBottom = UDim.new(0, library._spaced(value[4], value2))
 			end
 			return flag
+		end
+		library._language = "en"
+		library._translationEntries = {}
+		function library:SetTranslations(translations)
+			local entries = {}
+			if type(translations) == "table" then
+				for key, value in pairs(translations) do
+					if type(key) == "string" then
+						if type(value) == "table" then
+							table.insert(entries, {
+								en = value.en or value[1] or key,
+								vi = value.vi or value[2] or key,
+							})
+						elseif type(value) == "string" then
+							table.insert(entries, { en = key, vi = value })
+						end
+					end
+				end
+			end
+			library._translationEntries = entries
+			if library._language == "vi" then
+				library:SetLanguage("vi")
+			end
+		end
+		function library:GetLanguage()
+			return library._language or "en"
+		end
+		function library:T(key)
+			for _, entry in ipairs(library._translationEntries or {}) do
+				if entry.en == key then
+					return (library._language == "vi" and entry.vi) or entry.en
+				end
+			end
+			return key
+		end
+		function library:SetLanguage(language)
+			local target = (type(language) == "string" and language:sub(1, 2):lower() == "vi") and "vi"
+				or "en"
+			if #library._translationEntries == 0 then
+				library:Notify({
+					Title = "T-HUB",
+					Content = "No translations yet - call Library:SetTranslations({...}) in your script first.",
+					Duration = 3,
+				})
+				return false
+			end
+			library._language = target
+			for _, window in ipairs(library.Windows) do
+				local gui = window.Gui
+				if gui then
+					for _, descendant in ipairs(gui:GetDescendants()) do
+						if
+							(descendant:IsA("TextLabel") or descendant:IsA("TextButton"))
+							and not descendant:GetAttribute("NoTranslate")
+						then
+							local text = descendant.Text
+							for _, entry in ipairs(library._translationEntries) do
+								if text == entry.en or text == entry.vi then
+									descendant.Text = target == "vi" and entry.vi or entry.en
+									break
+								end
+							end
+						end
+					end
+				end
+				if window._languageButton then
+					window._languageButton.Text = target == "vi" and "🇻🇳 Tiếng Việt"
+						or "🇬🇧 English"
+				end
+			end
+			return true
 		end
 		function library:SetDensity(density)
 			if type(density) == "string" then
@@ -16095,7 +16181,7 @@ local function createBundledUI()
 			end
 		end
 		function windowPrototype:_fitTitle(flag)
-			local value = self.SearchBox and (self._searchWidth or defaultSearchWidth) + 72 or 56
+			local value = self.SearchBox and (self._searchWidth or defaultSearchWidth) + 246 or 98
 			local value2 = flag._titleX + value
 			flag._title.Size = UDim2.new(1, -value2, 0, 24)
 			if flag._desc then
@@ -16105,7 +16191,7 @@ local function createBundledUI()
 		function windowPrototype:_buildSearch(parent)
 			local frame = createInstance("Frame", {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -56, 0, 14),
+				Position = UDim2.new(1, -98, 0, 14),
 				Size = UDim2.fromOffset(defaultSearchWidth, 34),
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
@@ -16177,6 +16263,35 @@ local function createBundledUI()
 				end
 			end)
 			self.SearchBox = textBox
+			local languageButton = createInstance("TextButton", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -106, 0, 17),
+				Size = UDim2.fromOffset(124, 28),
+				BackgroundColor3 = theme.Surface2,
+				BackgroundTransparency = 0.2,
+				Text = library._language == "vi" and "🇻🇳 Tiếng Việt" or "🇬🇧 English",
+				TextColor3 = theme.Text,
+				TextSize = 13,
+				FontFace = fonts.Bold,
+				AutoButtonColor = false,
+				BorderSizePixel = 0,
+				ZIndex = 6,
+				Parent = parent,
+			})
+			languageButton:SetAttribute("NoTranslate", true)
+			languageButton:SetAttribute("NoDrag", true)
+			createCorner(languageButton, UDim.new(0, 6))
+			local languageStroke = createStroke(languageButton, theme.Stroke, 0, 1)
+			self._languageButton = languageButton
+			languageButton.MouseEnter:Connect(function()
+				tween(languageStroke, { Color = theme.StrokeHover }, 0.15)
+			end)
+			languageButton.MouseLeave:Connect(function()
+				tween(languageStroke, { Color = theme.Stroke }, 0.2)
+			end)
+			languageButton.MouseButton1Click:Connect(function()
+				library:SetLanguage(library._language == "vi" and "en" or "vi")
+			end)
 			local height = touchOnly and 40 or 34
 			local value = 8
 			local frame3 = createInstance("Frame", {
