@@ -31,6 +31,8 @@ end
 local LocalPlayer = Players.LocalPlayer
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
+-- T HUB logo (chrome silver trên nền đen)
+local LOGO_URL = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
 
 local Library = {
 	Version = VERSION,
@@ -543,12 +545,20 @@ function Assets.apply(img, src, tint)
 			img.ImageColor3 = tint
 		end
 	end
+	-- web URL: Roblox load trực tiếp được, hiện ngay; asset cache (nếu executor
+	-- có quyền ghi file) sẽ thay thế sau khi tải xong
+	local direct = type(src) == "string" and src:lower():match("^https?://") ~= nil
+	if direct then
+		img.Image = src
+	end
 	local r = Assets.resolve(src, set)
 	if r then
 		set(r)
 		return true, r
 	end
-	img.Image = ""
+	if not direct then
+		img.Image = ""
+	end
 	return false
 end
 
@@ -716,9 +726,9 @@ local THEMES = {
 		Knob = WHITE, Shadow = 0.36, Rim = 1,
 		Overlay = BLACK, OverlayT = 0.55,
 		Field = BLACK, FieldT = 0.82,
-		Accent = Color3.fromRGB(10, 132, 255), Switch = Color3.fromRGB(48, 209, 88),
+		Accent = Color3.fromRGB(192, 200, 208), Switch = Color3.fromRGB(48, 209, 88),
 		Danger = Color3.fromRGB(255, 69, 58), Warning = Color3.fromRGB(255, 159, 10),
-		Success = Color3.fromRGB(48, 209, 88), OnAccent = WHITE,
+		Success = Color3.fromRGB(48, 209, 88), OnAccent = Color3.fromRGB(18, 18, 22),
 	},
 	Light = {
 		Name = "Light",
@@ -731,9 +741,9 @@ local THEMES = {
 		Knob = WHITE, Shadow = 0.22, Rim = 1,
 		Overlay = BLACK, OverlayT = 0.75,
 		Field = BLACK, FieldT = 0.94,
-		Accent = Color3.fromRGB(0, 122, 255), Switch = Color3.fromRGB(52, 199, 89),
+		Accent = Color3.fromRGB(192, 200, 208), Switch = Color3.fromRGB(52, 199, 89),
 		Danger = Color3.fromRGB(255, 59, 48), Warning = Color3.fromRGB(255, 149, 0),
-		Success = Color3.fromRGB(52, 199, 89), OnAccent = WHITE,
+		Success = Color3.fromRGB(52, 199, 89), OnAccent = Color3.fromRGB(18, 18, 22),
 	},
 }
 Library.Themes = THEMES
@@ -2417,7 +2427,7 @@ function Library:CreateWindow(o)
 
 	local self = setmetatable({
 		Tabs = {},
-		Title = opt(o, "LiquidGlass", "Title", "Name"),
+		Title = opt(o, "T HUB", "Title", "Name"),
 		Subtitle = opt(o, nil, "Subtitle", "SubTitle", "LoadingSubtitle"),
 		Visible = true,
 		Minimized = false,
@@ -2561,7 +2571,7 @@ function Window:_buildSidebar(o)
 
 	-- brand: same height as the page header so both rows share one center line
 	local brand = new("Frame", { Name = "Brand", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, S.Header), ZIndex = 6, Parent = c })
-	local iconSrc = opt(o, "layers", "Icon", "Logo", "Image")
+	local iconSrc = opt(o, LOGO_URL, "Icon", "Logo", "Image")
 	local appIcon
 	local iconProps = { Parent = brand, Radius = S.BadgeRadius, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(iconX, S.Header / 2), Size = UDim2.fromOffset(S.Badge, S.Badge), Shadow = false, ZIndex = 6 }
 	if Assets.isIcon(iconSrc) then
@@ -2721,7 +2731,7 @@ function Window:_buildMain(o)
 	local titleX = g + 4
 	if self.NavMode == "TabBar" then
 		-- no sidebar: the app badge leads the header
-		local iconSrc = opt(o, "layers", "Icon", "Logo", "Image")
+		local iconSrc = opt(o, LOGO_URL, "Icon", "Logo", "Image")
 		local badgeProps = { Parent = header, Radius = S.BadgeRadius, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, g + 2, 0.5, 0), Size = UDim2.fromOffset(S.Badge, S.Badge), Shadow = false, ZIndex = 6 }
 		if Assets.isIcon(iconSrc) then
 			badgeProps.Kind = "Tinted"
@@ -5715,7 +5725,7 @@ Section.AddBind = Section.AddKeybind
 ---------------------------------------------------------------------------
 function Section:AddColorPicker(a, b)
 	local o = normalize(a, b)
-	local color = opt(o, Color3.fromRGB(10, 132, 255), "Default", "Color", "Value")
+	local color = opt(o, Color3.fromRGB(192, 200, 208), "Default", "Color", "Value")
 	if type(color) == "string" then
 		color = Util.fromHex(color) or WHITE
 	end
@@ -6367,7 +6377,7 @@ end
 ---------------------------------------------------------------------------
 local PRESETS = {
 	Color3.fromRGB(255, 59, 48), Color3.fromRGB(255, 149, 0), Color3.fromRGB(255, 204, 0), Color3.fromRGB(52, 199, 89),
-	Color3.fromRGB(0, 199, 190), Color3.fromRGB(10, 132, 255), Color3.fromRGB(94, 92, 230), Color3.fromRGB(255, 45, 85),
+	Color3.fromRGB(0, 199, 190), Color3.fromRGB(192, 200, 208), Color3.fromRGB(96, 102, 112), Color3.fromRGB(255, 45, 85),
 }
 
 function Overlay.colorPicker(o)
@@ -6922,7 +6932,7 @@ function Window:Notify(o)
 end
 
 ---------------------------------------------------------------------------
--- Intro: "made by Entity" in real 3D liquid glass, played once before the
+-- Intro: "made by T HUB" (chữ 2D), played once before the
 -- first window opens. The word is a glass mesh (exact font outlines with a
 -- rounded bevel) rebuilt at runtime with EditableMesh: clear glass faces, glossy
 -- bevels, a slow light glint, all over a softly moving colour backdrop that the
@@ -6934,7 +6944,7 @@ local Intro = { Played = env.LiquidGlassSkipIntro == true, Active = false }
 Library._intro = Intro
 
 local AssetService = game:GetService("AssetService")
-local INTRO_CREDIT = "Entity"
+local INTRO_CREDIT = "T HUB"
 
 local BACKDROP = {
 	{ 0.1, 0.15, Color3.fromRGB(46, 32, 190), 0.5 },
@@ -6998,7 +7008,8 @@ end
 
 -- the word: returns faces mesh, bevel mesh, and the word's aspect (width / height)
 local function buildWord()
-	local raw = PACK["logo.mesh"]
+	-- T HUB: tắt chữ 3D "Entity" — intro dùng chữ 2D (INTRO_CREDIT) thay thế
+	local raw = nil
 	if not raw then
 		return nil
 	end
@@ -7132,10 +7143,10 @@ function Intro.play(o)
 		-- 2D fallback: a colour wash and a big word with a moving sheen
 		fallback = new("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = holder })
 		new("UIGradient", { Rotation = 35, Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 32, 190)),
-			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(92, 58, 210)),
-			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(196, 36, 140)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(238, 112, 40)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 15, 18)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(52, 56, 63)),
+			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(132, 138, 147)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 219, 226)),
 		}), Parent = fallback })
 		local word = new("TextLabel", { BackgroundTransparency = 1, Text = INTRO_CREDIT, FontFace = Util.font(Enum.FontWeight.Bold), TextScaled = true, TextColor3 = WHITE, TextTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.24), ZIndex = 2, Parent = holder })
 		new("UIGradient", { Name = "Sheen", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.45, 0.25), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0.25) }), Rotation = 20, Offset = Vector2.new(-1, 0), Parent = word })
@@ -7473,9 +7484,6 @@ function Window:AddSettingsTab(o)
 	ap:AddColorPicker({ Title = "Accent color", Icon = "palette", IconColor = "Accent", Default = Theme.value("Accent"), Callback = function(c)
 		Library:SetAccent(c)
 	end })
-	ap:AddToggle({ Title = "Background blur", Description = "Frosted liquid glass behind every surface", Icon = "layers", IconColor = Color3.fromRGB(94, 92, 230), Default = Library.Settings.Blur, Callback = function(v)
-		Library:SetBlur(v)
-	end })
 	ap:AddSlider({ Title = "Interface scale", Min = 0.6, Max = 1.4, Step = 0.05, Default = Library.Settings.Scale, Suffix = "×", Released = function(v)
 		Library:SetScale(v)
 	end })
@@ -7488,12 +7496,12 @@ function Window:AddSettingsTab(o)
 				self:SetTabBarPosition(v)
 			end
 		end })
-		local floatToggle = nav:AddToggle({ Title = "Detached", Description = "Floats next to the window instead of inside it", Icon = "external", IconColor = Color3.fromRGB(94, 92, 230), Default = bar.Floating, Callback = function(v)
+		local floatToggle = nav:AddToggle({ Title = "Detached", Description = "Floats next to the window instead of inside it", Icon = "external", IconColor = Color3.fromRGB(192, 200, 208), Default = bar.Floating, Callback = function(v)
 			if bar.Floating ~= v then
 				bar:setFloating(v)
 			end
 		end })
-		local screenToggle = nav:AddToggle({ Title = "Pin to screen edge", Description = "Sits on the edge of the screen like a dock", Icon = "monitor", IconColor = Color3.fromRGB(10, 132, 255), Default = bar.Screen, Callback = function(v)
+		local screenToggle = nav:AddToggle({ Title = "Pin to screen edge", Description = "Sits on the edge of the screen like a dock", Icon = "monitor", IconColor = Color3.fromRGB(192, 200, 208), Default = bar.Screen, Callback = function(v)
 			if bar.Screen ~= v then
 				bar:setScreen(v)
 			end
