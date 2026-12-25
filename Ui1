@@ -6862,6 +6862,9 @@ local function createBundledUI()
 			if options.Home ~= false then
 				parent:_buildHome(type(options.Home) == "table" and options.Home or {})
 			end
+			if options.Settings ~= false then
+				parent:_buildSettings(type(options.Settings) == "table" and options.Settings or {})
+			end
 			local loading = options.Loading
 			if type(loading) == "table" then
 				options.LoadingDuration = loading.Duration or options.LoadingDuration
@@ -16869,9 +16872,6 @@ local function createBundledUI()
 				Parent = frame,
 			})
 			local tier = properties.Tier
-			if tier == nil then
-				tier = "Free"
-			end
 			if tier then
 				local result, secondResult, thirdResult = self:_homeChip(
 					frame,
@@ -18197,6 +18197,41 @@ local function createBundledUI()
 				groupbox._noSearch = true
 			end
 		end
+		function windowPrototype:_buildSettings(options)
+			local settingsTab = self:Tab({
+				Name = options.Name or "Settings",
+				Icon = options.Icon or "settings",
+			})
+			self._settingsTab = settingsTab
+			self.SettingsTab = settingsTab
+			local menu = settingsTab:AddLeftGroupbox({ Name = options.MenuName or "Menu", Icon = "monitor" })
+			menu:CreateKeybind({
+				Name = "Toggle UI",
+				Desc = "Phím ẩn/hiện giao diện",
+				CurrentKeybind = self.Keybind or "RightControl",
+				Flag = "ToggleUIKey",
+				Callback = function() end,
+				OnChanged = function(key)
+					self:SetKeybind(key)
+				end,
+			})
+			menu:CreateButton({
+				Name = "Unload UI",
+				Icon = "power",
+				Callback = function()
+					self:Confirm({
+						Title = "Unload?",
+						ConfirmText = "Unload",
+						Callback = function()
+							self:Destroy()
+						end,
+					})
+				end,
+			})
+			settingsTab:CreateConfigManager({ Name = options.ConfigName or "Configs", Side = "Left" })
+			settingsTab:CreateThemeManager({ Name = options.ThemeName or "Themes", Side = "Right" })
+			return settingsTab
+		end
 		function windowPrototype:_buildHome(options)
 			self._hideName = options.HideName == true
 			self._hideAvatar = options.HideAvatar == true
@@ -18425,6 +18460,24 @@ local function createBundledUI()
 						self:SelectTab(properties)
 					end
 				end)
+			end
+			-- T-HUB: keep the built-in Home tab first and the Settings tab last
+			local creationOrder = {}
+			for index, tab in ipairs(self.Tabs) do
+				creationOrder[tab] = index
+			end
+			table.sort(self.Tabs, function(first, second)
+				local firstRank = (first == self.Home and 0) or (first == self._settingsTab and 2) or 1
+				local secondRank = (second == self.Home and 0) or (second == self._settingsTab and 2) or 1
+				if firstRank ~= secondRank then
+					return firstRank < secondRank
+				end
+				return creationOrder[first] < creationOrder[second]
+			end)
+			for index, tab in ipairs(self.Tabs) do
+				if tab._button then
+					tab._button.LayoutOrder = index
+				end
 			end
 			return properties
 		end
