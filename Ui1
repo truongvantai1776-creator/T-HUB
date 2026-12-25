@@ -7722,9 +7722,9 @@ local function createBundledUI()
 			local duration = icon.LoadingDuration or 1.6
 			local gui = self.Gui
 			local value = icon.LoadingSteps or { "Preparing interface", "Loading icons", "Almost there" }
-			local value2, value3, value4 = 440, 22, 24
+			local value2, value3, value4 = 360, 22, 24
 			local value5 = 104
-			local value6 = value5 + #value * value4 + 18
+			local value6 = 240
 			local canvasGroup = createInstance("CanvasGroup", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0.5, 0, 0.5, 10),
@@ -7756,8 +7756,8 @@ local function createBundledUI()
 			)
 			local loaderGlow = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(value3 + 32, value3 + 32),
-				Size = UDim2.fromOffset(160, 160),
+				Position = UDim2.fromOffset(value2 / 2, 116),
+				Size = UDim2.fromOffset(280, 280),
 				BackgroundTransparency = 1,
 				Image = assets.Glow,
 				ImageColor3 = Color3.fromRGB(170, 190, 212),
@@ -7765,8 +7765,9 @@ local function createBundledUI()
 				Parent = canvasGroup2,
 			})
 			local loaderRing = createInstance("Frame", {
-				Position = UDim2.fromOffset(value3 - 6, value3 - 6),
-				Size = UDim2.fromOffset(76, 76),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(value2 / 2, 116),
+				Size = UDim2.fromOffset(124, 124),
 				BackgroundTransparency = 1,
 				Parent = canvasGroup2,
 			})
@@ -7785,9 +7786,42 @@ local function createBundledUI()
 				}),
 				Parent = loaderRingStroke,
 			})
+			local loaderRays = createInstance("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(value2 / 2, 116),
+				Size = UDim2.fromOffset(2, 2),
+				BackgroundTransparency = 1,
+				Parent = canvasGroup2,
+			})
+			for rayIndex = 1, 12 do
+				local rayAngle = (rayIndex - 1) * 30
+				local rayRad = math.rad(rayAngle)
+				local rayLong = rayIndex % 2 == 0
+				local ray = createInstance("Frame", {
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.fromOffset(math.sin(rayRad) * 70, -math.cos(rayRad) * 70),
+					Size = UDim2.fromOffset(rayLong and 5 or 3, rayLong and 34 or 20),
+					BackgroundColor3 = Color3.fromRGB(200, 212, 225),
+					BackgroundTransparency = rayLong and 0.25 or 0.5,
+					BorderSizePixel = 0,
+					Rotation = rayAngle,
+					Parent = loaderRays,
+				})
+				createCorner(ray, UDim.new(1, 0))
+				createInstance("UIGradient", {
+					Rotation = 90,
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.35, 0),
+						NumberSequenceKeypoint.new(1, 0.85),
+					}),
+					Parent = ray,
+				})
+			end
 			local imageLabel2 = createInstance("ImageLabel", {
-				Position = UDim2.fromOffset(value3, value3),
-				Size = UDim2.fromOffset(64, 64),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(value2 / 2, 116),
+				Size = UDim2.fromOffset(104, 104),
 				BackgroundTransparency = 1,
 				ImageColor3 = theme.Accent,
 				ScaleType = Enum.ScaleType.Fit,
@@ -7801,6 +7835,7 @@ local function createBundledUI()
 				Position = UDim2.fromOffset(value7, value3 + 10),
 				Size = UDim2.new(1, -(value7 + 70), 0, 26),
 				Text = icon.LoadingTitle or icon.Title or "T-HUB",
+				Visible = false,
 				TextSize = 20,
 				FontFace = fonts.Bold,
 				Parent = canvasGroup2,
@@ -7809,6 +7844,7 @@ local function createBundledUI()
 				Position = UDim2.fromOffset(value7, value3 + 38),
 				Size = UDim2.new(1, -(value7 + 70), 0, 16),
 				Text = icon.LoadingText or icon.Subtitle or "Loading",
+				Visible = false,
 				TextSize = 13,
 				FontFace = fonts.Regular,
 				TextColor3 = theme.Muted,
@@ -7819,6 +7855,7 @@ local function createBundledUI()
 				Position = UDim2.new(1, -value3, 0, value3 + 6),
 				Size = UDim2.fromOffset(56, 16),
 				Text = "0%",
+				Visible = false,
 				TextSize = 15,
 				FontFace = fonts.Medium,
 				TextColor3 = theme.Muted,
@@ -7828,6 +7865,7 @@ local function createBundledUI()
 			createInstance("Frame", {
 				Position = UDim2.fromOffset(value3, value5 - 14),
 				Size = UDim2.new(1, -value3 * 2, 0, 1),
+				Visible = false,
 				BackgroundColor3 = theme.Stroke,
 				BorderSizePixel = 0,
 				Parent = canvasGroup2,
@@ -7837,6 +7875,7 @@ local function createBundledUI()
 				local frame = createInstance("Frame", {
 					Position = UDim2.fromOffset(value3, value5 + (properties - 1) * value4),
 					Size = UDim2.new(1, -value3 * 2, 0, value4),
+					Visible = false,
 					BackgroundTransparency = 1,
 					Parent = canvasGroup2,
 				})
@@ -7955,6 +7994,7 @@ local function createBundledUI()
 				label3.Text = math.floor(frame2.Size.X.Scale * 100 + 0.5) .. "%"
 				loaderRing.Rotation = (loaderRing.Rotation + value8 * 160) % 360
 				loaderGlow.ImageTransparency = 0.5 + math.sin(os.clock() * 3) * 0.18
+				loaderRays.Rotation = (loaderRays.Rotation - value8 * 45) % 360
 				loaderSheen.Rotation = (loaderSheen.Rotation + value8 * 90) % 360
 				for index, item in ipairs(map) do
 					if item.State == "active" then
@@ -8494,6 +8534,7 @@ local function createBundledUI()
 				Parent = textButton,
 			})
 			applyIcon(imageLabel, icon.Icon or assets.Logo, true)
+			createCorner(imageLabel, UDim.new(1, 0))
 			createLabel({
 				Position = UDim2.fromOffset(28, 0),
 				Size = UDim2.new(0, 0, 1, 0),
@@ -8606,7 +8647,7 @@ local function createBundledUI()
 				ZIndex = 30,
 				Parent = gui,
 			})
-			createCorner(textButton, UDim.new(0, 12))
+			createCorner(textButton, UDim.new(1, 0))
 			local stroke = createStroke(textButton, theme.Stroke)
 			local imageLabel = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -8618,6 +8659,7 @@ local function createBundledUI()
 				ZIndex = 31,
 				Parent = textButton,
 			})
+			createCorner(imageLabel, UDim.new(1, 0))
 			local uiScale = createInstance("UIScale", { Parent = textButton })
 			self.ToggleButton = textButton
 			self._toggleStroke = stroke
@@ -19814,6 +19856,7 @@ local function createBundledUI()
 				Parent = frame,
 			})
 			applyIcon(imageLabel, self._logoIcon, true)
+			createCorner(imageLabel, UDim.new(1, 0))
 			local label = createLabel({
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = UDim2.new(0, miniBarMetrics.Height + 2, 0.5, 0),
@@ -21249,8 +21292,8 @@ local function createBundledUI()
 			self._islandGui = islandGui
 			local glow = createInstance("ImageLabel", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 0, 0, 25),
-				Size = UDim2.fromOffset(232, 78),
+				Position = UDim2.new(0.5, 0, 0, 32),
+				Size = UDim2.fromOffset(128, 128),
 				BackgroundTransparency = 1,
 				Image = assets.Glow,
 				ImageColor3 = Color3.fromRGB(170, 190, 212),
@@ -21260,8 +21303,8 @@ local function createBundledUI()
 			local pill = createInstance("TextButton", {
 				Name = "IslandPill",
 				AnchorPoint = Vector2.new(0, 0),
-				Position = UDim2.new(0.5, -88, 0, -54),
-				Size = UDim2.fromOffset(176, 34),
+				Position = UDim2.new(0.5, -24, 0, -56),
+				Size = UDim2.fromOffset(48, 48),
 				BackgroundColor3 = Color3.fromRGB(2, 2, 4),
 				BackgroundTransparency = 0.05,
 				Text = "",
@@ -21282,9 +21325,9 @@ local function createBundledUI()
 				Parent = pill,
 			})
 			local logoImage = createInstance("ImageLabel", {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.fromOffset(8, 17),
-				Size = UDim2.fromOffset(24, 24),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(40, 40),
 				BackgroundTransparency = 1,
 				Image = assets.Logo,
 				ScaleType = Enum.ScaleType.Fit,
@@ -21292,24 +21335,6 @@ local function createBundledUI()
 			})
 			createCorner(logoImage, UDim.new(1, 0))
 			createStroke(logoImage, Color3.fromRGB(200, 212, 225), 0.35, 1)
-			createLabel({
-				Position = UDim2.fromOffset(40, 0),
-				Size = UDim2.new(1, -48, 1, 0),
-				Text = self.Title or "T-HUB",
-				TextSize = 13,
-				FontFace = fonts.Bold,
-				TextColor3 = Color3.fromRGB(238, 241, 245),
-				Parent = pill,
-			})
-			local dot = createInstance("Frame", {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -10, 0.5, 0),
-				Size = UDim2.fromOffset(7, 7),
-				BackgroundColor3 = Color3.fromRGB(200, 212, 225),
-				BorderSizePixel = 0,
-				Parent = pill,
-			})
-			createCorner(dot, UDim.new(1, 0))
 			table.insert(
 				self._connections,
 				runService.Heartbeat:Connect(function()
@@ -21415,7 +21440,7 @@ local function createBundledUI()
 				end
 			end)
 			-- Drop-in entrance animation (no size/scale changes afterwards)
-			tween(pill, { Position = UDim2.new(0.5, -88, 0, 8) }, 0.65, Enum.EasingStyle.Back)
+			tween(pill, { Position = UDim2.new(0.5, -24, 0, 8) }, 0.65, Enum.EasingStyle.Back)
 			task.spawn(function()
 				while not self._destroyed and islandGui.Parent do
 					sheen.Rotation = 0
@@ -21423,7 +21448,6 @@ local function createBundledUI()
 					if not dragging then
 						tween(glow, { ImageTransparency = 0.32 }, 1.4, Enum.EasingStyle.Sine)
 					end
-					tween(dot, { BackgroundTransparency = 0.35 }, 0.7, Enum.EasingStyle.Sine)
 					task.wait(1.4)
 					if self._destroyed or not islandGui.Parent then
 						break
@@ -21431,7 +21455,6 @@ local function createBundledUI()
 					if not dragging then
 						tween(glow, { ImageTransparency = 0.62 }, 1.4, Enum.EasingStyle.Sine)
 					end
-					tween(dot, { BackgroundTransparency = 0 }, 0.7, Enum.EasingStyle.Sine)
 					task.wait(1.4)
 				end
 			end)
