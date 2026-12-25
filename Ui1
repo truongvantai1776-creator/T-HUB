@@ -1,11 +1,11 @@
 --[[
-    T HUB // SHARED UI MENU LIBRARY v3.2 - PURE BLACK LUXURY EDITION
+    T HUB // SHARED UI MENU LIBRARY v3.3 - PURE BLACK LUXURY EDITION
     ----------------------------------------------------------------------------
     Bo GUI Menu dung chung cho toan bo script Roblox T HUB (PC + Mobile).
     - Nen Den tuyen Luxury (07080B / 0A0B0F / 111319) + vien & hao quang
       Chrome Silver T HUB (#8490A4 / #A8B6CC / #464E5E) - mau theo logo TH kim loai.
     - Mac dinh co san 2 tab: Home (dau tien - thong tin game/player/FPS/Ping)
-      va Settings (cuoi cung - luu/tai config + auto-load nhu LiquidGlass).
+      va Settings (cuoi cung - ho so cau hinh dat ten: tao ten -> luu -> tai -> xoa + auto-load).
       Game chi can them tab tinh nang o giua; tat ca bang opts.showHome /
       opts.showSettings = false neu khong muon dung mat dinh.
     - Nut Discord tich hop mac dinh tren Header: bam mo thang app Discord (RPC)
@@ -20,7 +20,7 @@
 
 
 local THUB = {}
-THUB.Version = "3.2.0"
+THUB.Version = "3.3.0"
 THUB.DefaultLogoId = nil
 THUB.DefaultLogoUrl = "https://raw.githubusercontent.com/truongvantai1776-creator/Anh/refs/heads/main/images/F910B5A2-9A5F-40D9-A5B6-4690601E1153.jpeg"
 THUB.DefaultDiscordUrl = "https://discord.gg/ZaXbvjhnrm"
@@ -3094,6 +3094,7 @@ local function buildSidebarAndDeck(W, panel, PANEL_W, PANEL_H)
         BorderSizePixel = 0,
     }, side)
     corner(afkBtn, 9)
+    afkBtn.Visible = false -- T HUB: bo nut AFK AUTO o sidebar (chi giu STOP ALL)
     attachPressFeedback(afkBtn, afkBtn, function(s, f) return W:_listen(s, f) end)
     createSvgIcon(afkBtn, "zap", 12, 8, 16, C.ink, 4)
     local afkLbl = label(afkBtn, {
@@ -4551,10 +4552,11 @@ end
 -- T HUB FUSION LAYER (grafted onto the main base engine)
 -- Adds: legacy-dialect tolerant Mount + dropdown string options, AddParagraph
 -- widget, header-pill aliases, CreateWindow option aliases, global exports,
--- plus the built-in DEFAULT TABS: "Home" (first: game info hero card, player,
--- live FPS/Ping) and "Settings" (last: engine config save/load/auto-load).
+-- built-in DEFAULT TABS: "Home" (first: game info hero card, player, live
+-- FPS/Ping) and "Settings" (last: NAMED config profiles - create by name ->
+-- save -> load/use -> delete, plus auto-load, like LiquidGlass).
 -- Runs inside the same chunk so it can reuse the engine's internal helpers
--- (new/label/corner/stroke/C/attachDefaultSettings) as upvalues.
+-- (new/label/corner/stroke/C) as upvalues.
 -- ============================================================================
 (function()
     local env = (type(getgenv) == "function" and getgenv()) or _G
@@ -4858,9 +4860,13 @@ end
                 if info then
                     nameLbl.Text = tostring(info.Name or "Unknown Game")
                     local creatorName = (type(info.Creator) == "table" and info.Creator.Name) or "Roblox"
-                    subLbl.Text = "by " .. tostring(creatorName) .. "  •  " .. tostring(info.Genre or "")
+                    local sub = "by " .. tostring(creatorName)
+                    local genre = tostring(info.Genre or "")
+                    if genre ~= "" then sub ..= "  •  " .. genre end
+                    subLbl.Text = sub
                     metaLbl.Text = "Visits " .. fmtNum(info.Visits) .. "  •  Favorites " .. fmtNum(info.FavoritedCount)
-                    idLbl.Text = "PlaceId " .. tostring(placeId) .. "  •  Universe " .. tostring(info.UniverseId or "?")
+                    local universeId = (game.GameId and game.GameId ~= 0 and game.GameId) or info.UniverseId or "?"
+                    idLbl.Text = "PlaceId " .. tostring(placeId) .. "  •  Universe " .. tostring(universeId)
                     local iconId = tonumber(info.IconImageAssetId) or 0
                     if iconId > 0 then
                         gameImg.Image = "rbxassetid://" .. tostring(iconId)
@@ -4897,8 +4903,8 @@ end
         sec:AddParagraph({
             title = { en = "T HUB v" .. tostring(THUB.Version), vi = "T HUB v" .. tostring(THUB.Version) },
             text = {
-                en = "Home shows the current game, your player and live FPS/Ping. Your feature tabs sit between Home and Settings. Settings (last tab) saves/loads all toggles & options per game, like LiquidGlass.",
-                vi = "Trang Chủ hiển thị game hiện tại, người chơi và FPS/Ping trực tiếp. Các tab tính năng nằm giữa Trang Chủ và Cài Đặt. Cài Đặt (tab cuối) lưu/tải mọi toggle & tùy chọn theo từng game, giống LiquidGlass.",
+                en = "Home shows the current game, your player and live FPS/Ping. Your feature tabs sit between Home and Settings. Settings (last tab) stores NAMED config profiles per game: create a name, save, load/use, delete - like LiquidGlass.",
+                vi = "Trang Chủ hiển thị game hiện tại, người chơi và FPS/Ping trực tiếp. Các tab tính năng nằm giữa Trang Chủ và Cài Đặt. Cài Đặt (tab cuối) lưu hồ sơ cấu hình ĐẶT TÊN theo từng game: tạo tên -> lưu -> tải dùng -> xóa, giống LiquidGlass.",
                 th = "หน้าแรกแสดงเกมปัจจุบัน ผู้เล่น และ FPS/Ping แบบเรียลไทม์ แท็บฟีเจอร์อยู่ระหว่าง หน้าแรก และ การตั้งค่า",
                 id = "Beranda menampilkan game saat ini, pemain, dan FPS/Ping langsung. Tab fitur berada di antara Beranda dan Pengaturan.",
                 ph = "Ipinapakita ng Home ang kasalukuyang laro, player, at live FPS/Ping. Ang mga feature tab ay nasa pagitan ng Home at Settings.",
@@ -4934,8 +4940,294 @@ end
     end
 
     -- ------------------------------------------------------------------------
+    -- SETTINGS TAB (default tab last): NAMED config profiles like LiquidGlass
+    -- Type a name -> Save (stores every toggle/option under that name) ->
+    -- pick from the list -> Load/use it -> Delete removes it. One JSON file
+    -- per window id holds all profiles + last-used + auto-load flag.
+    -- ------------------------------------------------------------------------
+    local function attachNamedSettings(win, controls, winOpts)
+        winOpts = winOpts or {}
+        controls = controls or {}
+        local winId = tostring(winOpts.id or "THUB_SharedMenu")
+        local cfgFile = "THUB_configs_" .. winId:gsub("[^%w_%-]", "_") .. ".json"
+        local tkCtrl, skCtrl
+
+        local function pick(tbl)
+            return (type(tbl) == "table" and (tbl[win._lang] or tbl.en)) or tostring(tbl or "")
+        end
+
+        local function readStore()
+            local store = { profiles = {}, last = nil, autoLoad = false }
+            if type(readfile) ~= "function" then return store end
+            local ok, raw = pcall(readfile, cfgFile)
+            if not ok or type(raw) ~= "string" or raw == "" then return store end
+            local okJ, data = pcall(function() return HttpService:JSONDecode(raw) end)
+            if okJ and type(data) == "table" then
+                if type(data.profiles) == "table" then store.profiles = data.profiles end
+                store.last = data.last
+                store.autoLoad = (data.autoLoad == true)
+            end
+            return store
+        end
+
+        local function writeStore(store)
+            if type(writefile) ~= "function" then return false end
+            local ok = pcall(function() writefile(cfgFile, HttpService:JSONEncode(store)) end)
+            return ok
+        end
+
+        local function notify(msg, kind, icon)
+            pcall(function()
+                win:Notify({ title = "T HUB", message = msg, kind = kind or "info", icon = icon or "save", duration = 3, force = true })
+            end)
+            pcall(function() win:SetStatus(msg) end)
+        end
+
+        local function snapshot()
+            local toggles, picks, values = {}, {}, {}
+            for id, h in pairs(controls) do
+                if type(id) == "string" and id:sub(1, 9) ~= "_thubset_" and type(h) == "table" and h.Get then
+                    local ok, v = pcall(h.Get)
+                    if ok then
+                        if h.GetPick then
+                            if type(v) == "boolean" then toggles[id] = v end
+                            local okP, pv = pcall(h.GetPick)
+                            if okP and pv ~= nil then picks[id] = pv end
+                        elseif type(v) == "boolean" then
+                            toggles[id] = v
+                        elseif type(v) == "number" or type(v) == "string" then
+                            values[id] = v
+                        elseif type(v) == "EnumItem" or (type(v) == "table" and type(v.Name) == "string" and v._enum ~= nil) then
+                            values[id] = { __key = v.Name }
+                        elseif type(v) == "table" then
+                            values[id] = v -- multi-select set / plain JSON-safe table
+                        end
+                    end
+                end
+            end
+            return {
+                version = 1,
+                toggles = toggles, picks = picks, values = values,
+                lang = win._lang,
+                notify = win:GetNotificationsEnabled(),
+                toggleKey = (win._toggleKey and win._toggleKey.Name) or "RightShift",
+                stopKey = (win._stopKey and win._stopKey.Name) or "F8",
+                savedAt = os.time(),
+            }
+        end
+
+        local function applyProfile(snap)
+            if type(snap) ~= "table" then return false end
+            if type(snap.lang) == "string" then pcall(function() win:SetLanguage(snap.lang) end) end
+            if type(snap.notify) == "boolean" then pcall(function() win:SetNotificationsEnabled(snap.notify, true) end) end
+            if type(snap.toggleKey) == "string" and Enum.KeyCode[snap.toggleKey] then
+                win._toggleKey = Enum.KeyCode[snap.toggleKey]
+                if tkCtrl then pcall(function() tkCtrl:Set(win._toggleKey) end) end
+            end
+            if type(snap.stopKey) == "string" and Enum.KeyCode[snap.stopKey] then
+                win._stopKey = Enum.KeyCode[snap.stopKey]
+                if skCtrl then pcall(function() skCtrl:Set(win._stopKey) end) end
+            end
+            -- picks & values BEFORE toggles, so features start with saved modes
+            for id, pv in pairs(snap.picks or {}) do
+                local h = controls[id]
+                if h and h.SetPick then pcall(function() h:SetPick(pv) end) end
+            end
+            for id, v in pairs(snap.values or {}) do
+                local h = controls[id]
+                if h and h.Set then
+                    if type(v) == "table" and type(v.__key) == "string" and Enum.KeyCode[v.__key] then
+                        local kc = Enum.KeyCode[v.__key]
+                        pcall(function() h:Set(kc) end)
+                    else
+                        pcall(function() h:Set(v) end)
+                    end
+                end
+            end
+            for id, st in pairs(snap.toggles or {}) do
+                local h = controls[id]
+                if h and h.Set then pcall(function() h:Set(st == true, false) end) end
+            end
+            return true
+        end
+
+        local store = readStore()
+
+        local tab = win:AddTab({
+            id = "settings",
+            icon = "settings",
+            label = { en = "Settings", vi = "Cài đặt", th = "ตั้งค่า", id = "Pengaturan", ph = "Setting" },
+            title = { en = "Settings", vi = "Cài Đặt", th = "ตั้งค่า", id = "Pengaturan", ph = "Mga Setting" },
+        })
+        if tab and tab._btn then tab._btn.LayoutOrder = 9999 end
+
+        local secP = tab:AddSection({
+            title = { en = "Config Profiles", vi = "Hồ Sơ Cấu Hình", th = "โปรไฟล์การตั้งค่า", id = "Profil Konfigurasi", ph = "Mga Profile ng Config" },
+            icon = "save",
+        })
+
+        local nameInput = secP:AddInput({
+            id = "_thubset_name",
+            icon = "key",
+            name = { en = "Profile Name", vi = "Tên Hồ Sơ" },
+            placeholder = { en = "Type a profile name...", vi = "Nhập tên hồ sơ..." },
+            default = store.last or "",
+        })
+
+        local function profileOptions()
+            local st = readStore()
+            local names = {}
+            for n in pairs(st.profiles or {}) do table.insert(names, tostring(n)) end
+            table.sort(names)
+            if #names == 0 then
+                return { { id = "__none", label = { en = "(No saved profile)", vi = "(Chưa có hồ sơ)" }, disabled = true } }
+            end
+            local out = {}
+            for i, n in ipairs(names) do out[i] = { id = n, label = n } end
+            return out
+        end
+
+        local listDD = secP:AddDropdown({
+            id = "_thubset_list",
+            icon = "sliders",
+            name = { en = "Saved Profiles", vi = "Hồ Sơ Đã Lưu" },
+            options = profileOptions(),
+            default = store.last or "__none",
+        })
+
+        local function refreshList(selectName)
+            pcall(function() listDD:SetOptions(profileOptions()) end)
+            if selectName then pcall(function() listDD:Set(selectName) end) end
+        end
+
+        local function cleanName(s)
+            return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+        end
+
+        local function saveNamed()
+            local name = cleanName(nameInput:Get())
+            if name == "" then
+                notify(pick({ en = "Type a profile name first!", vi = "Hãy nhập tên hồ sơ trước!" }), "error", "alert-triangle")
+                return
+            end
+            local st = readStore()
+            st.profiles[name] = snapshot()
+            st.last = name
+            if writeStore(st) then
+                refreshList(name)
+                notify(string.format(pick({ en = "Saved profile '%s'!", vi = "Đã lưu hồ sơ '%s'!" }), name), "success", "save")
+            else
+                notify(pick({ en = "Executor does not support saving files (writefile missing).", vi = "Executor không hỗ trợ lưu file (thiếu writefile)." }), "error", "alert-triangle")
+            end
+        end
+
+        local function loadNamed()
+            local st = readStore()
+            local name = listDD:Get()
+            local snap = (type(name) == "string") and st.profiles[name] or nil
+            if not snap then
+                notify(pick({ en = "No saved profile selected.", vi = "Chưa chọn hồ sơ nào để tải." }), "error", "alert-triangle")
+                return
+            end
+            applyProfile(snap)
+            st.last = name
+            writeStore(st)
+            notify(string.format(pick({ en = "Loaded profile '%s'!", vi = "Đã tải hồ sơ '%s'!" }), tostring(name)), "success", "download")
+        end
+
+        local function deleteNamed()
+            local st = readStore()
+            local name = listDD:Get()
+            if type(name) ~= "string" or not st.profiles[name] then
+                notify(pick({ en = "No profile to delete.", vi = "Không có hồ sơ để xóa." }), "error", "trash-2")
+                return
+            end
+            st.profiles[name] = nil
+            if st.last == name then st.last = nil end
+            writeStore(st)
+            refreshList()
+            notify(string.format(pick({ en = "Deleted profile '%s'.", vi = "Đã xóa hồ sơ '%s'." }), name), "info", "trash-2")
+        end
+
+        secP:AddButtonRow({
+            { label = { en = "Save", vi = "Lưu" }, icon = "save", variant = "primary", onClick = saveNamed },
+            { label = { en = "Load", vi = "Tải" }, icon = "download", onClick = loadNamed },
+            { label = { en = "Delete", vi = "Xóa" }, icon = "trash-2", onClick = deleteNamed },
+        })
+
+        secP:AddToggle({
+            id = "_thubset_autoload",
+            icon = "refresh-cw",
+            system = true,
+            afk = false,
+            name = { en = "Auto-Load Last Profile", vi = "Tự Động Tải Hồ Sơ Cuối" },
+            desc = { en = "Every time you join this game, the last used profile is applied automatically.", vi = "Mỗi lần vào lại game này, hồ sơ dùng gần nhất sẽ tự được áp dụng." },
+            default = (store.autoLoad == true),
+            onChange = function(on)
+                local st = readStore()
+                st.autoLoad = (on == true)
+                if st.autoLoad and not st.last then
+                    for n in pairs(st.profiles or {}) do st.last = n break end
+                end
+                writeStore(st)
+            end,
+        })
+
+        secP:AddParagraph({
+            text = {
+                en = "Type a name, press Save to store every toggle/option under that name, pick it in the list and press Load to use it. Delete removes the profile.",
+                vi = "Nhập tên, bấm Lưu để lưu toàn bộ toggle/tùy chọn vào hồ sơ đó, chọn trong danh sách rồi bấm Tải để dùng. Xóa sẽ xóa hồ sơ.",
+            },
+        })
+
+        local secU = tab:AddSection({
+            title = { en = "Interface", vi = "Giao Diện" },
+            icon = "settings",
+        })
+        tkCtrl = secU:AddKeybind({
+            id = "_thubset_togglekey",
+            icon = "key",
+            name = { en = "Toggle UI Key", vi = "Phím Ẩn/Hiện UI" },
+            default = win._toggleKey,
+            onChange = function(kc) win._toggleKey = kc end,
+        })
+        skCtrl = secU:AddKeybind({
+            id = "_thubset_stopkey",
+            icon = "octagon",
+            name = { en = "Stop All Key", vi = "Phím Dừng Hết" },
+            default = win._stopKey,
+            onChange = function(kc) win._stopKey = kc end,
+        })
+        secU:AddToggle({
+            id = "_thubset_notify",
+            icon = "bell",
+            name = { en = "Notifications", vi = "Thông Báo" },
+            default = win:GetNotificationsEnabled(),
+            onChange = function(on) pcall(function() win:SetNotificationsEnabled(on, true) end) end,
+        })
+
+        -- Auto-load last profile shortly after the window is built
+        if store.autoLoad and store.last and store.profiles and store.profiles[store.last] then
+            local snap = store.profiles[store.last]
+            task.delay(0.4, function()
+                if win._alive then applyProfile(snap) end
+            end)
+        end
+
+        return {
+            tab = tab,
+            file = cfgFile,
+            save = saveNamed,
+            load = loadNamed,
+            drop = deleteNamed,
+            snapshot = snapshot,
+            apply = applyProfile,
+        }
+    end
+
+    -- ------------------------------------------------------------------------
     -- Wrap CreateWindow: option aliases + default tabs (Home first,
-    -- Settings last) + control registry for the Settings save system
+    -- Settings last) + control registry for the named-profile save system
     -- ------------------------------------------------------------------------
     local origCreateWindow = THUB.CreateWindow
     function THUB.CreateWindow(opts)
@@ -5016,35 +5308,41 @@ end
                 end
             end
 
-            -- Default tab last: Settings with engine save/load (imperative path;
-            -- Mount attaches its own Settings at the end, so skip when mounting)
+            -- Default tab last: Settings with NAMED profiles (imperative path;
+            -- Mount path attaches it after origMount returns, see below)
             local showSettings = not (type(opts) == "table" and opts.showSettings == false)
             if showSettings and not _mounting then
-                local okS, errS = pcall(function()
-                    attachDefaultSettings(win, win._thubControls, {}, win._thubKinds, opts or {})
+                local okS, apiS = pcall(function()
+                    return attachNamedSettings(win, win._thubControls, opts or {})
                 end)
-                if not okS then
-                    warn("[T HUB] Settings tab init:", errS)
+                if okS then
+                    win._thubSettingsApi = apiS
+                else
+                    warn("[T HUB] Settings tab init:", apiS)
                 end
-                local st = win._tabs and win._tabs["settings"]
-                if st and st._btn then st._btn.LayoutOrder = 9999 end
             end
         end
         return win
     end
 
     -- ------------------------------------------------------------------------
-    -- Wrap Mount: normalize legacy-dialect schemas before delegating
+    -- Wrap Mount: normalize legacy-dialect schemas, delegate, then attach
+    -- the named-profile Settings tab last (engine's own single-slot settings
+    -- are suppressed via showSettings=false injection)
     -- ------------------------------------------------------------------------
     local origMount = THUB.Mount
     if origMount then
         function THUB.Mount(schema)
+            local wo = nil
+            local wantSettings = true
             if type(schema) == "table" then
-                local wo = schema.window or schema
+                wo = schema.window or schema
                 if type(wo) == "table" then
+                    wantSettings = (wo.showSettings ~= false)
                     if wo.brand == nil then wo.brand = wo.Title or wo.title or wo.Name end
                     if wo.logoUrl == nil then wo.logoUrl = wo.LogoUrl or wo.logo end
                     if wo.discordUrl == nil then wo.discordUrl = wo.Discord or wo.discord end
+                    if wantSettings then wo.showSettings = false end
                 end
                 for _, t in ipairs(schema.tabs or {}) do
                     if type(t) == "table" then
@@ -5082,11 +5380,22 @@ end
             local okM, resM = pcall(origMount, schema)
             _mounting = false
             if not okM then error(resM, 0) end
+            if wantSettings and type(resM) == "table" and resM.win then
+                local okS, apiS = pcall(function()
+                    return attachNamedSettings(resM.win, resM.controls or {}, wo or {})
+                end)
+                if okS then
+                    resM.win._thubSettingsApi = apiS
+                    resM.settings = apiS
+                else
+                    warn("[T HUB] Settings tab init:", apiS)
+                end
+            end
             return resM
         end
     end
 
-    THUB.FusionVersion = "3.2.0"
+    THUB.FusionVersion = "3.3.0"
 end)()
 
 return THUB
